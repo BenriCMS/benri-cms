@@ -51,6 +51,13 @@ External Rust components have their own manifests/tests. For example:
 cargo test --manifest-path plugins/slider/Cargo.toml
 ```
 
+For Feature Grid inline text interactions, run
+`npm --prefix builder run test:feature-grid-e2e`. This builds the native render
+fixture and runs the actual canvas editing helper in headless Google Chrome.
+It checks section and card text, saved array indices after reordering, Enter,
+Escape, blur, multiline descriptions, link arrows, and drag restoration.
+This isolated fixture does not establish a live Builder save/reload flow.
+
 Some plugin source expects generated `src/bindings.rs`; from a clean checkout
 build that component with `cargo component` first, following the
 [plugin guide](../plugins/README.md). A native block needs no WASM build.

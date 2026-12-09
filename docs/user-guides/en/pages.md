@@ -20,6 +20,15 @@ before saving.
 For recent layout changes, click outside any text field and use **Ctrl+Z**
 (**Command+Z** on a Mac) to undo. This editing history is temporary; it is not
 a saved backup of earlier versions of your website.
+## Edit Feature Grid text
+
+Double-click a Feature Grid heading, subtitle, description, card title,
+card description, or link label to edit it directly on the canvas. You can also
+focus the text with Tab and press Enter or F2. Press Enter or click outside to
+apply the edit; Escape cancels it. In descriptions, Shift+Enter adds a line break.
+Card text is also available in the sidebar alongside its styling controls.
+Choose **Save Page** to save these changes to the website.
+
 ## Create a new page
 
 Creating a page adds it at the address you choose. It is not a private draft.

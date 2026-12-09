@@ -34,6 +34,7 @@ import {
   type ComparisonTextField,
 } from './pageEditor/dataTableUtils';
 import { CANVAS_IMAGE_EDITOR_CSS, installCanvasImageEditing } from './pageEditor/canvasImageEditing';
+import { installFeatureGridInlineEditing } from './pageEditor/featureGridInlineEditing';
 import { loadRevisionedPluginCss } from './pageEditor/pagePluginCssCache';
 import {
   sliderCanvasWidth,
@@ -3281,6 +3282,12 @@ function BlockContentRenderer({
           cursor: grab !important;
         }
 
+        [contenteditable="true"] {
+          cursor: text !important;
+          user-select: text;
+          white-space: pre-wrap;
+        }
+
         [data-feature-grid-item-element-key].feature-grid-editor-dragging {
           opacity: 0.45 !important;
         }
@@ -4031,6 +4038,10 @@ function BlockContentRenderer({
         element.draggable = true;
         const handleDragStart = (event: DragEvent) => {
           event.stopPropagation();
+          if (element.isContentEditable || element.querySelector('[contenteditable="true"]')) {
+            event.preventDefault();
+            return;
+          }
           event.dataTransfer?.setData(
             'application/x-feature-grid-card-element',
             JSON.stringify({ featureIndex, key })
@@ -4914,6 +4925,17 @@ function BlockContentRenderer({
         container.removeEventListener('click', handleComparisonOptionSelect)
       );
     }
+
+    const featureGridInlineEditCleanup =
+      isEditingEnabled && block.plugin === 'feature-grid' && latestBlockContentRef.current.onBlockUpdate
+        ? installFeatureGridInlineEditing(
+            container,
+            () => latestBlockContentRef.current.blockData || {},
+            data => latestBlockContentRef.current.onBlockUpdate?.(block.id, data),
+            target => latestBlockContentRef.current.onFeatureGridElementSelect?.(block.id, target),
+            text('Double-click or press Enter to edit')
+          )
+        : () => {};
 
     const sliderInlineEditCleanup: Array<() => void> = [];
     if (
@@ -5960,6 +5982,11 @@ function BlockContentRenderer({
     // navigate away and lose their changes.
     const preventNavigation = (e: Event) => {
       const target = e.target as HTMLElement;
+      if (block.plugin === 'feature-grid' && target.closest('[contenteditable="true"]')) {
+        if (target.closest('a')) e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       // FAQ controls stop their click event inside the shadow root so accordion
       // behavior and inline editing do not leak into the canvas. Select the block
       // here first so clicking any part of the FAQ still opens its settings panel.
@@ -6615,6 +6642,7 @@ function BlockContentRenderer({
       cardInlineEditCleanup.forEach((cleanup) => cleanup());
       comparisonInlineEditCleanup.forEach((cleanup) => cleanup());
       sliderInlineEditCleanup.forEach((cleanup) => cleanup());
+      featureGridInlineEditCleanup();
       buttonInlineEditCleanup.forEach((cleanup) => cleanup());
     };
   }, [html, pagePluginCss, isEditingEnabled, selected, block.id, block.plugin, galleryEditorTarget, text]);

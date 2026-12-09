@@ -19,6 +19,16 @@ sekcji może też usunąć jej zawartość. Sprawdź efekt przed zapisaniem.
 Aby cofnąć ostatnie zmiany układu, kliknij poza polem tekstowym i użyj
 **Ctrl+Z** (**Command+Z** na Macu). Ta historia edycji jest tymczasowa; nie
 zastępuje zapisanej kopii wcześniejszej wersji witryny.
+## Edytuj tekst listy wyróżników
+
+Kliknij dwukrotnie nagłówek, tekst nad nagłówkiem, opis sekcji, tytuł karty,
+opis karty lub tekst odnośnika, aby edytować go bezpośrednio na podglądzie strony.
+Możesz też przejść do tekstu klawiszem Tab i nacisnąć Enter lub F2.
+Enter lub kliknięcie poza tekstem zatwierdza edycję, a Escape ją anuluje.
+W opisach Shift+Enter dodaje nowy wiersz. Treść kart jest też dostępna
+w panelu bocznym obok ustawień wyglądu. Wybierz **Zapisz stronę**, aby zapisać
+zmiany w witrynie.
+
 ## Utwórz nową stronę
 
 Utworzenie strony dodaje ją pod wybranym adresem. Nie jest to prywatny szkic.

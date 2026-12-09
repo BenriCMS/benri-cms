@@ -572,6 +572,7 @@ export default function FeatureGridSettingsEditor({
     } else if (target.element === 'title') {
       editorTitle = 'Heading';
       editorContent = renderFeatureForm(`feature-grid-${featureIndex}-title`, [
+        'title',
         'title_font_family',
         'title_text_decoration',
         'title_color',
@@ -581,6 +582,7 @@ export default function FeatureGridSettingsEditor({
       editorContent = renderFeatureForm(
         `feature-grid-${featureIndex}-description`,
         [
+          'description',
           'description_font_family',
           'description_text_decoration',
           'description_color',
@@ -589,6 +591,7 @@ export default function FeatureGridSettingsEditor({
     } else {
       editorTitle = 'Link';
       editorContent = renderFeatureForm(`feature-grid-${featureIndex}-link`, [
+        'link_text',
         'link_font_family',
         'link_text_decoration',
         'link_color',
