@@ -47,19 +47,12 @@ pozycji. Dokładnie sprawdź nazwę. Nie ma ekranu przywracania wcześniejszych
 wersji stron; jeśli usuniesz coś przez pomyłkę, zapytaj administratora o
 możliwość odzyskania treści.
 
-## Połącz sekcje i wersje językowe
+## Odnośniki do sekcji
 
 Wybierz pozycję menu nawigacji, zaznacz **Przewiń do sekcji** i wskaż sekcję.
 Aby otworzyć inną stronę lub witrynę, wybierz **Otwórz adres URL** i podaj jej
 adres. Zmiana działania usuwa poprzedni adres docelowy. Zapisz stronę i sprawdź
 odnośnik w podglądzie.
-
-W sekcji **Strona → Języki strony** podaj język treści (`pl`, `en` itd.). Dla
-każdego tłumaczenia utwórz i zapisz osobną stronę z własnym adresem i językiem.
-Wybierz ją w polu **Przetłumaczona strona** i kliknij **Połącz tłumaczenie**.
-Powtórz te kroki na każdej wersji, aby odwiedzający mogli wrócić. Treści tłumaczysz
-samodzielnie. Po ustawieniu języka i zapisaniu strony zmiany jej nawigacji oraz
-stopki dotyczą tylko tej strony.
 
 W sekcji **Nawigacja → Elementy** wybierz **+ → Przełącznik wyglądu**.
 Przełącznik pojawi się w nawigacji na podglądzie strony. Kliknij go lub jego

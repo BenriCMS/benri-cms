@@ -1,22 +1,6 @@
 //! Published section anchors and responsive visitor navigation controls.
 use cms_plugin_utils::escape_html;
 
-/// Put controls before the navigation's mobile toggle. Keep a fallback
-/// for third-party navigation markup; links remain functional without JavaScript.
-pub(crate) fn insert_controls(navigation: &str, controls: &str) -> String {
-    if controls.is_empty() {
-        return navigation.into();
-    }
-    let controls = format!("<div class=\"cms-navigation-controls\">{controls}</div>");
-    if let Some(at) = navigation.find("<button type=\"button\" class=\"navbar__mobile-toggle\"") {
-        return format!("{}{}{}", &navigation[..at], controls, &navigation[at..]);
-    }
-    if let Some(at) = navigation.find("</nav>") {
-        return format!("{}{}{}", &navigation[..at], controls, &navigation[at..]);
-    }
-    format!("{navigation}{controls}")
-}
-
 /// Anchor the actual block box, without adding a flex/grid child or changing
 /// its dimensions. Preserve an authored root ID by placing a second anchor
 /// inside that root instead.
@@ -90,19 +74,6 @@ pub(crate) fn add_block_anchor(fragment: &str, id: &str) -> String {
 }
 
 pub(crate) const CONTROL_STYLES: &str = r#"<style>
-.cms-language-switcher{display:flex;align-items:center;gap:.3rem;flex-wrap:wrap}
-.cms-language-switcher a{font:inherit;font-size:.8rem;color:inherit;padding:.45rem;border:1px solid currentColor;border-radius:.4rem;text-decoration:none}
-.cms-language-switcher a[aria-current]{font-weight:700;text-decoration:underline;text-underline-offset:.2em}
-.cms-language-switcher a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
-.cms-navigation-controls{display:flex;align-items:center;gap:.6rem;grid-column:4;grid-row:1;justify-self:end;flex-wrap:wrap;color:var(--theme-text,#172b24)}
-.navbar.navbar .navbar__container:has(>.cms-navigation-controls){grid-template-columns:auto minmax(0,1fr) auto auto auto}
-.navbar.navbar .navbar__container:has(>.cms-navigation-controls)>.navbar__mobile-toggle{grid-column:5}
-@media(max-width:1024px){
- .navbar.navbar .navbar__container:has(>.cms-navigation-controls){grid-template-columns:1fr auto}
- .navbar.navbar .navbar__container:has(>.cms-navigation-controls)>.navbar__mobile-toggle{grid-column:2;grid-row:1}
- .navbar.navbar .navbar__container:has(>.cms-navigation-controls)>.cms-navigation-controls{grid-column:2;grid-row:2;justify-self:end}
- .navbar.navbar .navbar__container:has(>.cms-navigation-controls)>.navbar__actions:has(>.navbar__appearance){grid-column:1;grid-row:2;justify-self:start}
-}
 .cms-section-anchor{display:block;position:absolute;height:0;width:0;pointer-events:none;scroll-margin-top:var(--cms-navigation-offset,110px)}
 .page-content [id]{scroll-margin-top:var(--cms-navigation-offset,110px)}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}

@@ -115,7 +115,7 @@ Data-rendering components resolve records through their declared plugin
 capabilities/dependencies. For component and data-model changes, use the
 [plugin guide](../plugins/README.md).
 
-## Section navigation, translations and visitor appearance
+## Section navigation and visitor appearance
 
 In a navigation menu item's settings, choose **Scroll to section**, then select
 the section. Alternatively, choose **Open URL** to enter a path or website
@@ -127,21 +127,9 @@ its **Section link** for use in buttons. Keep node IDs stable when editing JSON.
 The public renderer supplies block anchors, measures navigation height for the
 scroll offset, respects reduced motion, and closes the mobile menu on link use.
 
-Under **Page → Page languages**, set a content language code such as `en`, `pl`
-or `pt-BR`. Create a separate page at an explicit route for every translation,
-save its language, then select that page under **Translated page** and link it.
-Configure links on each version. The navigation shows the current language and
-available translations; there is no automatic content translation or redirect.
-References use page IDs, so renamed paths resolve on the next render. Deleted
-pages, dynamic routes and targets whose declared language no longer matches are
-omitted. A version without available translations has no language switcher.
-The document emits `lang` and alternate-language links independently of SEO.
-
-Once a page has a content language, saving it stores its own navigation/footer
-snapshot in `localization.site_elements`. Edit those elements in that page's
-Builder to translate their labels without changing other pages. Unlocalized
-pages continue using the shared site elements. Language links are managed per
-page, rather than as an automatically synchronized translation group.
+Website multilingual authoring and a language switcher are deferred to a separate
+plugin PR. The launch uses one content language. Builder's English/Polish
+interface and the separate documentation language choices remain available.
 
 Under **Navigation → Elements**, use **+ → Appearance switch** to add the public
 sun/moon toggle for light and dark appearance. Click its row or the switch on the canvas to choose

@@ -65,14 +65,12 @@ interactive editor or a visitor demo. Refresh the capture when the editor change
 - Self-hosting, source and status links currently use the project's GitHub
   repository so they are usable before the documentation domain launches.
 
-Both language templates contain complete, independent content, declare their
-content language and include a visitor System/Light/Dark switch as a navigation element. On an empty
-installation, `init-starter-site benri benri-home` creates English at `/` and
-Polish at `/pl`, with reciprocal language links and independent navigation/footer
-content. Selecting `benri-home-pl` makes Polish the homepage and English `/en`.
-Rerunning initialization preserves existing saved content; it does not migrate
-an already initialized website. For an existing site, create the translated page
-in Builder and configure [page languages](../../docs/authoring.md#section-navigation-translations-and-visitor-appearance).
+The English and Polish templates are alternative single-language starters.
+`init-starter-site benri benri-home` creates one English homepage at `/`;
+`benri-home-pl` creates one Polish homepage instead. Neither creates additional
+language versions or a language switcher. Both include the navigation appearance
+toggle. Rerunning initialization preserves existing saved content.
+Website internationalization is deferred to a separate plugin PR after launch.
 
 ## Verification boundaries
 

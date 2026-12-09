@@ -301,8 +301,9 @@ fixture, then checks same-page links, submenu links and Escape in headless Chrom
 It requires `/usr/bin/google-chrome` and permission to launch its browser sockets.
 This fixture does not establish Builder save/reopen acceptance.
 
-Core's default tests cover localization metadata, deleted/mismatched translation
-references, section anchors, and bilingual starter creation. Builder tests execute
+Core's default tests cover section anchors, appearance, and compatibility with
+previously saved page-local navigation/footer metadata. Starter initialization
+creates one selected homepage. Builder tests execute
 the actual appearance runtime with browser API doubles (storage errors, OS
 changes and cross-tab events). The opt-in homepage render test above exercises
 all controls with the real WASM components. Final acceptance still needs a live

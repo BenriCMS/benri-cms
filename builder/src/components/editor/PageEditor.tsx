@@ -2,7 +2,6 @@ import { ActionButton, Input, Textarea, NativeSelect } from '../ui/primitives';
 import { getPluginLabel, useI18n } from '../../i18n';
 import { useAuth } from '../../contexts/AuthContext';
 import { renderDemoPreview } from './pageEditor/demoPreview';
-import PageLanguageSettings from './pageEditor/PageLanguageSettings';
 import { useState, useEffect, useRef } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import {
@@ -317,7 +316,7 @@ export default function PageEditor() {
   const siteNavigationEditedRef = useRef(false);
   const siteFooterEditedRef = useRef(false);
   const siteElementsLoadRef = useRef<Promise<SiteElements | null> | null>(null);
-  const localizedSiteElementsRef = useRef<SiteElements | undefined>();
+  const legacySiteElementsRef = useRef<SiteElements | undefined>();
   const legacyAppearanceRef = useRef<PageLayout['appearance']>();
   const [siteElementsLoaded, setSiteElementsLoaded] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -412,7 +411,7 @@ export default function PageEditor() {
   const loadData = async () => {
     try {
       setLoading(true);
-      localizedSiteElementsRef.current = undefined;
+      legacySiteElementsRef.current = undefined;
       legacyAppearanceRef.current = undefined;
       siteElementsLoadRef.current = null;
       setSiteElementsLoaded(false);
@@ -451,7 +450,7 @@ export default function PageEditor() {
         setPagePath(pageData.path || '');
         setPageTitle(pageData.layout?.title || '');
         const pageLayout = pageData.layout || { root: createDefaultRoot() };
-        localizedSiteElementsRef.current = pageLayout.localization?.site_elements;
+        legacySiteElementsRef.current = pageLayout.localization?.site_elements;
         legacyAppearanceRef.current = pageLayout.appearance;
         setLayout({
           ...pageLayout,
@@ -479,7 +478,7 @@ export default function PageEditor() {
     const request = (async () => {
       try {
         const defaults = await siteElementsApi.get();
-        const data = { ...defaults, ...localizedSiteElementsRef.current };
+        const data = { ...defaults, ...legacySiteElementsRef.current };
         if (!data.navigation.appearance && legacyAppearanceRef.current) {
           data.navigation = { ...data.navigation, appearance: legacyAppearanceRef.current };
         }
@@ -1534,7 +1533,7 @@ export default function PageEditor() {
       if (JSON.stringify(footerData) !== JSON.stringify(savedSiteFooterRef.current)) {
         siteElementChanges.footer = footerData;
       }
-      if (Object.keys(siteElementChanges).length > 0 && !layout.localization?.language) {
+      if (Object.keys(siteElementChanges).length > 0 && !layout.localization?.site_elements) {
         await siteElementsApi.update(siteElementChanges);
         if (siteElementChanges.navigation) savedSiteNavigationRef.current = navigationData;
         if (siteElementChanges.footer) savedSiteFooterRef.current = footerData;
@@ -1546,7 +1545,7 @@ export default function PageEditor() {
       const layoutWithTitle: PageLayout = {
         ...layout,
         title: pageTitle || undefined,
-        ...(layout.localization?.language ? {
+        ...(layout.localization?.site_elements ? {
           localization: { ...layout.localization, site_elements: { navigation: navigationData, footer: footerData } },
         } : {}),
       };
@@ -2363,8 +2362,6 @@ export default function PageEditor() {
                           </div>
                         </div>
                       </div>
-                      <PageLanguageSettings pageId={id || ''} value={layout.localization}
-                          onChange={(localization) => setLayout((current) => current ? { ...current, localization: localization.language ? localization : undefined } : current)} />
                       {seoPlugin && (
                       <div className="page-settings-section page-plugin-settings-card page-plugin-settings-card--seo">
                         <div className="page-plugin-settings-header">

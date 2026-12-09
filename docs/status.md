@@ -16,8 +16,8 @@ index](README.md) and [release checklist](alpha-implementation-plan.md).
 | External components | Local manifests, lazy/cached WASM loading, UI/DB UI/core types and declared DB ownership/dependencies | [Plugin guide](../plugins/README.md), [WIT](../wit/README.md) |
 | Optional extensions | Local catalog with install/enable/disable/update/uninstall state; retained settings | [API](API.md), [plugin guide](../plugins/README.md) |
 | Website presentation | Theme CSS/assets/templates, colors/fonts, site title/favicon, shared navigation/footer and custom HTTP 404 design | [Authoring](authoring.md) |
-| Visitor controls | Section target picker; linked translated pages with per-page navigation/footer; addable System/Light/Dark navigation element | [Authoring](authoring.md#section-navigation-translations-and-visitor-appearance) |
-| Product/docs starters | Linked EN/PL BenriCMS homepage templates; configurable Markdown docs with search, code highlighting and independent Core docs-server mode | [Documentation sites](documentation-sites.md) |
+| Visitor controls | Section target picker and an addable light/dark navigation toggle; website multilingual authoring deferred to a separate plugin PR | [Authoring](authoring.md#section-navigation-and-visitor-appearance) |
+| Product/docs starters | Alternative English/Polish BenriCMS homepage starters (one homepage per installation); configurable Markdown docs with search, code highlighting and independent Core docs-server mode | [Documentation sites](documentation-sites.md) |
 | Local demo tooling | Loopback visitor app with isolated demo creation, starter seeding, prepared spares, automatic editor entry, browser recovery and expiry; no public provisioning service | [Visitor trial](trying-benri.md), [demo operator guide](../deploy/demos/README.md) |
 | SEO | Optional Core metadata/public-route provider gated by the SEO package; descriptions, canonical/social tags, robots and sitemap/index/shards | [SEO](../plugins/seo/README.md) |
 | Consent | Optional WASM banner plus Core bootstrap, script classification, revisioned settings/integrations and GA4 preset | [Cookie consent](../plugins/cookie-consent/README.md) |

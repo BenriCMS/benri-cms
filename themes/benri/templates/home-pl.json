@@ -4,7 +4,7 @@
   "icon": "layout",
   "layout": {
     "title": "BenriCMS — Twórz swobodnie. Wybierz swój hosting.",
-    "localization": {"language": "pl", "translations": []},
+    "lang": "pl",
     "hideNavigation": false,
     "hideFooter": false,
     "root": {

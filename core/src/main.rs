@@ -28,7 +28,6 @@ mod routing;
 mod security_repository;
 mod settings_repository;
 mod site_identity;
-mod site_localization;
 mod site_navigation;
 mod site_appearance;
 mod starter_site;

@@ -4,7 +4,7 @@
   "icon": "layout",
   "layout": {
     "title": "BenriCMS — Build freely. Host your way.",
-    "localization": {"language": "en", "translations": []},
+    "lang": "en",
     "hideNavigation": false,
     "hideFooter": false,
     "root": {

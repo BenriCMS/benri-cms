@@ -163,15 +163,6 @@ pub async fn initialize(arguments: &[String]) -> Result<()> {
         .get_template(&arguments.theme, &arguments.template)
         .await
         .context("Requested starter template is not available")?;
-    let companion_id = match (arguments.theme.as_str(), arguments.template.as_str()) {
-        ("benri", "benri-home") => Some("benri-home-pl"),
-        ("benri", "benri-home-pl") => Some("benri-home"),
-        _ => None,
-    };
-    let mut companion = match companion_id {
-        Some(id) => Some(registry.get_template(&arguments.theme, id).await.context("Translated starter template is not available")?),
-        None => None,
-    };
     if !template.layout.get("root").is_some_and(Value::is_object)
         || !crate::site_identity::valid_browser_title(&template.layout)
     {
@@ -193,10 +184,6 @@ pub async fn initialize(arguments: &[String]) -> Result<()> {
         if let Some(ref mut site_elements) = template.site_elements {
             rewrite_documentation_links(site_elements, docs_url);
         }
-        if let Some(other) = &mut companion {
-            rewrite_documentation_links(&mut other.layout, docs_url);
-            if let Some(elements) = &mut other.site_elements { rewrite_documentation_links(elements, docs_url); }
-        }
     }
     if let Ok(app_url) = std::env::var("CMS_STARTER_APP_URL") {
         let app_url = validate_base_url(&app_url)?;
@@ -213,10 +200,6 @@ pub async fn initialize(arguments: &[String]) -> Result<()> {
         rewrite(&mut template.layout, &app_url);
         if let Some(ref mut site_elements) = template.site_elements {
             rewrite(site_elements, &app_url);
-        }
-        if let Some(other) = &mut companion {
-            rewrite(&mut other.layout, &app_url);
-            if let Some(elements) = &mut other.site_elements { rewrite(elements, &app_url); }
         }
     }
     let public_url = std::env::var("CMS_PUBLIC_URL")
@@ -242,7 +225,6 @@ pub async fn initialize(arguments: &[String]) -> Result<()> {
         &database,
         &arguments.theme,
         &template,
-        companion.as_ref(),
         &identity,
         public_url.as_deref(),
         &marker,
@@ -262,7 +244,6 @@ async fn seed(
     database: &PostgresDatabase,
     theme_id: &str,
     template: &crate::theme::PageTemplate,
-    companion: Option<&crate::theme::PageTemplate>,
     identity: &crate::site_identity::SiteIdentity,
     public_url: Option<&str>,
     marker: &str,
@@ -298,10 +279,15 @@ async fn seed(
         );
     }
     let now = chrono::Utc::now().timestamp();
-    for (id, path, layout) in starter_pages(template, companion) {
-        sqlx::query("INSERT INTO pages (id, path, layout, created_at, updated_at) VALUES ($1, $2, $3, $4, $4)")
-            .bind(id).bind(path).bind(layout).bind(now).execute(&mut *transaction).await?;
-    }
+    let id = uuid::Uuid::new_v4().to_string();
+    sqlx::query(
+        "INSERT INTO pages (id, path, layout, created_at, updated_at) VALUES ($1, '/', $2, $3, $3)",
+    )
+    .bind(id)
+    .bind(&template.layout)
+    .bind(now)
+    .execute(&mut *transaction)
+    .await?;
     insert_setting(&mut transaction, "active_theme", theme_id, now).await?;
     insert_setting(
         &mut transaction,
@@ -331,37 +317,9 @@ async fn seed(
     Ok(true)
 }
 
-fn starter_pages(template: &crate::theme::PageTemplate, companion: Option<&crate::theme::PageTemplate>) -> Vec<(String, String, Value)> {
-    let id = uuid::Uuid::new_v4().to_string();
-    let mut layout = template.layout.clone();
-    let Some(other) = companion else { return vec![(id, "/".into(), layout)] };
-    let other_id = uuid::Uuid::new_v4().to_string();
-    let mut other_layout = other.layout.clone();
-    let language = crate::site_localization::language(&layout);
-    let other_language = crate::site_localization::language(&other_layout);
-    layout["localization"] = json!({"language":language,"translations":[{"language":other_language,"page_id":other_id}],"site_elements":template.site_elements});
-    other_layout["localization"] = json!({"language":other_language,"translations":[{"language":language,"page_id":id}],"site_elements":other.site_elements});
-    vec![(id, "/".into(), layout), (other_id, format!("/{other_language}"), other_layout)]
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn bilingual_starter_pages_keep_independent_content_and_reciprocal_links() {
-        let en: crate::theme::PageTemplate = serde_json::from_str(include_str!("../../themes/benri/templates/home-en.json")).unwrap();
-        let pl: crate::theme::PageTemplate = serde_json::from_str(include_str!("../../themes/benri/templates/home-pl.json")).unwrap();
-        let pages = starter_pages(&en, Some(&pl));
-        assert_eq!(pages.len(), 2);
-        assert_eq!(pages[0].1, "/");
-        assert_eq!(pages[1].1, "/pl");
-        assert_eq!(pages[0].2["localization"]["translations"][0]["page_id"], pages[1].0);
-        assert_eq!(pages[1].2["localization"]["translations"][0]["page_id"], pages[0].0);
-        assert_ne!(pages[0].2["localization"]["site_elements"], pages[1].2["localization"]["site_elements"]);
-        assert!(pages.iter().all(|(_,_,layout)| crate::site_localization::valid_localization(layout)));
-        assert_eq!(starter_pages(&en, None).len(), 1);
-    }
 
     #[test]
     fn validates_identifiers_and_documentation_base_urls() {
@@ -444,34 +402,34 @@ mod tests {
             let identity = crate::site_identity::SiteIdentity { title:"Fixture".into(), favicon_url:String::new() };
             let marker = r#"{"version":1,"theme":"fixture","template":"home"}"#;
             let (left, right) = tokio::join!(
-                seed(&database, "fixture", &template, None, &identity, None, marker),
-                seed(&database, "fixture", &template, None, &identity, None, marker)
+                seed(&database, "fixture", &template, &identity, None, marker),
+                seed(&database, "fixture", &template, &identity, None, marker)
             );
             anyhow::ensure!(left? != right?, "only one concurrent initializer may create the site");
             let count: i64 = sqlx::query_scalar("SELECT count(*) FROM pages").fetch_one(database.pool()).await?;
             anyhow::ensure!(count == 1);
             sqlx::query("UPDATE pages SET layout = jsonb_set(layout, '{title}', '\"User edited\"'::jsonb) WHERE path = '/'").execute(database.pool()).await?;
             sqlx::query("UPDATE settings SET value = '{\"logo_text\":\"Authored\",\"menu_items\":[]}' WHERE key = 'site_navigation'").execute(database.pool()).await?;
-            anyhow::ensure!(!seed(&database, "fixture", &template, None, &identity, None, marker).await?);
+            anyhow::ensure!(!seed(&database, "fixture", &template, &identity, None, marker).await?);
             let title: String = sqlx::query_scalar("SELECT layout ->> 'title' FROM pages WHERE path = '/'").fetch_one(database.pool()).await?;
             let navigation: String = sqlx::query_scalar("SELECT value FROM settings WHERE key = 'site_navigation'").fetch_one(database.pool()).await?;
             anyhow::ensure!(title == "User edited");
             anyhow::ensure!(navigation == r#"{"logo_text":"Authored","menu_items":[]}"#);
-            anyhow::ensure!(seed(&database, "other", &template, None, &identity, None, "other marker").await.is_err());
+            anyhow::ensure!(seed(&database, "other", &template, &identity, None, "other marker").await.is_err());
 
             // Only this test's schema is reset; ordinary fixture databases and
             // the installation's public schema are never truncated.
             sqlx::query("DELETE FROM pages").execute(database.pool()).await?;
             sqlx::query("DELETE FROM settings").execute(database.pool()).await?;
             sqlx::query("INSERT INTO users (id,email,password_hash,role,created_at,updated_at) VALUES ('fixture','fixture@example.test','unused','admin',1,1)").execute(database.pool()).await?;
-            anyhow::ensure!(seed(&database, "fixture", &template, None, &identity, None, marker).await.is_err());
+            anyhow::ensure!(seed(&database, "fixture", &template, &identity, None, marker).await.is_err());
             let count: i64 = sqlx::query_scalar("SELECT count(*) FROM pages").fetch_one(database.pool()).await?;
             anyhow::ensure!(count == 0, "an existing account prevents initialization");
             sqlx::query("DELETE FROM users").execute(database.pool()).await?;
 
             sqlx::query("CREATE FUNCTION reject_starter_marker() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.key = 'starter_site.initialized' THEN RAISE EXCEPTION 'fixture rollback'; END IF; RETURN NEW; END $$").execute(database.pool()).await?;
             sqlx::query("CREATE TRIGGER reject_starter_marker BEFORE INSERT ON settings FOR EACH ROW EXECUTE FUNCTION reject_starter_marker()").execute(database.pool()).await?;
-            anyhow::ensure!(seed(&database, "fixture", &template, None, &identity, None, marker).await.is_err());
+            anyhow::ensure!(seed(&database, "fixture", &template, &identity, None, marker).await.is_err());
             let counts: (i64,i64) = sqlx::query_as("SELECT (SELECT count(*) FROM pages), (SELECT count(*) FROM settings)").fetch_one(database.pool()).await?;
             anyhow::ensure!(counts == (0,0), "a failure must roll back pages and all settings");
             Ok(())

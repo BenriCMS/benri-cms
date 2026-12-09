@@ -13,11 +13,9 @@ export interface Page {
 export interface PageLayout {
   title?: string;
   browser_title?: string;
-  localization?: {
-    language: string;
-    translations: Array<{ language: string; page_id: string }>;
-    site_elements?: SiteElements;
-  };
+  lang?: string;
+  /** Compatibility only: preserve already saved page-local site elements. */
+  localization?: { site_elements?: SiteElements; [key: string]: unknown };
   appearance?: { enabled: boolean; default_mode: 'system' | 'light' | 'dark' };
   seo?: PageSeoSettings;
   styles?: string[];

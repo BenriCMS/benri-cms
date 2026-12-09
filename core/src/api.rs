@@ -2667,7 +2667,6 @@ pub async fn create_page(
     }
     let layout = payload.get("layout").ok_or(StatusCode::BAD_REQUEST)?;
     if !valid_page_seo(layout) || !crate::site_identity::valid_browser_title(layout)
-        || !crate::site_localization::valid_localization(layout)
         || !crate::site_appearance::valid_appearance(layout) {
         return Err(StatusCode::BAD_REQUEST);
     }
@@ -2696,7 +2695,6 @@ pub async fn update_page(
 ) -> Result<Json<Value>, StatusCode> {
     let layout = payload.get("layout").ok_or(StatusCode::BAD_REQUEST)?;
     if !valid_page_seo(layout) || !crate::site_identity::valid_browser_title(layout)
-        || !crate::site_localization::valid_localization(layout)
         || !crate::site_appearance::valid_appearance(layout) {
         return Err(StatusCode::BAD_REQUEST);
     }

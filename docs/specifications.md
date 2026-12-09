@@ -82,3 +82,13 @@ resolved. Add `help wanted` or `good first issue` only after scope, prerequisite
 and verification are ready. Keep recruitment labels off policy decisions and
 unapproved proposals. Completion needs implementation evidence or an explicit
 maintainer scope decision; moving responsibility does not complete the work.
+
+## Website internationalization plugin — deferred from launch
+
+Website language versions are outside the launch scope. Define them as an
+optional plugin in a separate PR, rather than core page settings. That PR should
+cover linked author-managed translations, routing and missing-version behavior,
+an addable navigation language switcher, alternate-language metadata, and a
+compatibility plan for previously saved experimental metadata. Include actual
+Builder save/reopen and published-page acceptance across supported languages.
+Builder interface localization and bilingual documentation are independent.
