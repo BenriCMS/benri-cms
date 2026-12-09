@@ -162,6 +162,9 @@ custom component colors may need CSS using this attribute. CTA Section, Feature
 Grid and navigation CTA buttons adapt saved pale neutral backgrounds to dark
 surfaces, including neutral gradient stops, while retaining the exact original
 light colors. Saturated brand colors, dark backgrounds, images, transparent
-colors and existing CSS variables remain authored values. Old page-level
+colors and existing CSS variables remain authored values. Feature Grid’s standard
+color-background variant retains its previous theme surface in both appearances;
+legacy saved navy or pink values do not change that surface. Its gradients and
+per-card overrides retain their existing behavior. Old page-level
 `appearance` settings remain a fallback until navigation defines its own setting.
 Existing sites add the element explicitly; the Benri starter includes it by default.

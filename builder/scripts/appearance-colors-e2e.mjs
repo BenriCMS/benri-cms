@@ -22,7 +22,8 @@ const cta = render('cta-section', { headline: 'CTA', background_type: 'color', b
   { text: 'Theme', variant: 'primary', text_color: '#ffffff' },
 ] });
 const grid = render('feature-grid', { background_type: 'gradient', background_gradient: 'linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%)', card_background_color: '#ffffff', card_style: 'bordered', features: [{ title: 'Feature' }] });
-const brandGrid = render('feature-grid', { background_type: 'color', background_color: '#146c4c', features: [] });
+const legacyNavyGrid = render('feature-grid', { background_type: 'color', background_color: '#0f172a', features: [] });
+const legacyPinkGrid = render('feature-grid', { background_type: 'color', background_color: '#fce7f3', features: [] });
 const css = ['nav-bar', 'cta-section', 'feature-grid'].map(plugin => readFileSync(join(root, 'themes/default/plugin_styles', `${plugin}.css`), 'utf8')).join('\n');
 const adaptiveAppearance = readFileSync(join(root, 'core/src/site_appearance.rs'), 'utf8').match(/const APPEARANCE_CSS: &str = r#"([\s\S]*?)"#;/)[1];
 const darkColors = { ...JSON.parse(readFileSync(join(root, 'themes/default/theme.json'), 'utf8')).colors, ...JSON.parse(readFileSync(join(root, 'themes/dark-theme/theme.json'), 'utf8')).colors };
@@ -39,7 +40,8 @@ addEventListener('DOMContentLoaded', () => {
   const button = index => '.cta-section__button:nth-child(' + index + ')';
   results.lightSection = style('.cta-section').backgroundColor === 'rgb(248, 250, 252)';
   results.lightCard = style('.feature-grid__item').backgroundColor === 'rgb(255, 255, 255)';
-  results.brandGridHonored = style('#brand .feature-grid').backgroundColor === 'rgb(20, 108, 76)';
+  results.lightNavyGridUsesThemeSurface = style('#navy .feature-grid').backgroundColor === color('--theme-surface-elevated');
+  results.lightPinkGridUsesThemeSurface = style('#pink .feature-grid').backgroundColor === color('--theme-surface-elevated');
   document.querySelector('[data-cms-appearance]').click();
   results.darkSection = style('.cta-section').backgroundColor === color('--theme-surface');
   results.darkCard = style('.feature-grid__item').backgroundColor === color('--theme-surface-elevated');
@@ -49,14 +51,17 @@ addEventListener('DOMContentLoaded', () => {
   results.darkThemeButtonText = style(button(3)).color === color('--theme-background');
   results.darkNavbarCta = style('.navbar__cta--primary').backgroundColor === color('--theme-surface-elevated');
   results.brandButtonPreserved = style(button(2)).backgroundColor === 'rgb(20, 108, 76)' && style(button(2)).color === 'rgb(255, 255, 255)';
-  results.brandGridPreserved = style('#brand .feature-grid').backgroundColor === 'rgb(20, 108, 76)';
+  results.darkNavyGridUsesThemeSurface = style('#navy .feature-grid').backgroundColor === color('--theme-surface-elevated');
+  results.darkPinkGridUsesThemeSurface = style('#pink .feature-grid').backgroundColor === color('--theme-surface-elevated');
   document.querySelector('[data-cms-appearance]').click();
   results.lightRestored = style('.cta-section').backgroundColor === 'rgb(248, 250, 252)' && style('.feature-grid__item').backgroundColor === 'rgb(255, 255, 255)';
+  results.lightNavyGridRestored = style('#navy .feature-grid').backgroundColor === color('--theme-surface-elevated');
+  results.lightPinkGridRestored = style('#pink .feature-grid').backgroundColor === color('--theme-surface-elevated');
   document.querySelector('#results').textContent = JSON.stringify(results);
 });`;
 const directory = mkdtempSync(join(root, '.local/verification/appearance-colors-'));
 const fixture = join(directory, 'index.html');
-writeFileSync(fixture, `<!doctype html><html><head><meta charset="utf-8"><style>:root{--theme-background:#fafbf7;--theme-surface:#f0f3eb;--theme-surface-elevated:#ffffff;--theme-text:#172b24;--theme-primary:#146c4c;--theme-border:#dce4d8}${css}${appearance}*,*::before,*::after{transition:none!important;animation:none!important}</style></head><body>${navigation}${cta}<div id="neutral">${grid}</div><div id="brand">${brandGrid}</div><pre id="results"></pre><script>var cmsAppearanceDefault='light';${runtime}\n${harness}</script></body></html>`);
+writeFileSync(fixture, `<!doctype html><html><head><meta charset="utf-8"><style>:root{--theme-background:#fafbf7;--theme-surface:#f0f3eb;--theme-surface-elevated:#ffffff;--theme-text:#172b24;--theme-primary:#146c4c;--theme-border:#dce4d8}${css}${appearance}*,*::before,*::after{transition:none!important;animation:none!important}</style></head><body>${navigation}${cta}<div id="neutral">${grid}</div><div id="navy">${legacyNavyGrid}</div><div id="pink">${legacyPinkGrid}</div><pre id="results"></pre><script>var cmsAppearanceDefault='light';${runtime}\n${harness}</script></body></html>`);
 const output = run('/usr/bin/google-chrome', ['--headless=new', '--no-sandbox', '--disable-gpu', `--user-data-dir=${join(directory, 'profile')}`, '--virtual-time-budget=1000', '--dump-dom', `file://${fixture}`]);
 const match = output.match(/<pre id="results">([^<]+)<\/pre>/);
 assert.ok(match, 'Color harness did not complete');

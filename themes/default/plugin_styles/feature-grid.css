@@ -561,8 +561,10 @@
   background: transparent;
 }
 
+/* Preserve the theme surface used by existing sites in both appearances.
+ * Saved legacy --fg-bg-color values were not part of this variant's visual output. */
 .feature-grid--bg-color {
-  background-color: var(--fg-bg-color, var(--theme-surface-elevated, #f8f9fa));
+  background-color: var(--theme-surface-elevated, #f8f9fa);
 }
 
 .feature-grid--bg-gradient {
