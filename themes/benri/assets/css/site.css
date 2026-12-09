@@ -112,3 +112,102 @@ button, input, select, textarea { font: inherit; }
   .benri-closing { padding-block: 3.5rem; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* The visitor switch changes theme tokens and the starter's authored colors. */
+html[data-cms-appearance="dark"] {
+  --theme-primary: #a6d6ad;
+  --theme-secondary: #d6f279;
+  --theme-accent: #d6f279;
+  --theme-background: #101a17;
+  --theme-surface: #18251f;
+  --theme-surface-elevated: #1f3028;
+  --theme-text: #eef5ef;
+  --theme-text-muted: #b1c2b6;
+  --theme-border: #3b4e41;
+}
+html[data-cms-appearance="dark"] .navbar {
+  --navbar-bg-color: var(--theme-background) !important;
+  --navbar-logo-color: var(--theme-text) !important;
+  --navbar-menu-color: var(--theme-text) !important;
+  --navbar-border-color: var(--theme-border) !important;
+}
+html[data-cms-appearance="dark"] .navbar__logo-text,
+html[data-cms-appearance="dark"] .navbar__menu-link,
+html[data-cms-appearance="dark"] .navbar__mobile-link,
+html[data-cms-appearance="dark"] .navbar__mobile-toggle { color: var(--theme-text) !important; }
+html[data-cms-appearance="dark"] .navbar__mobile-menu { --navbar-mobile-bg: var(--theme-surface); }
+html[data-cms-appearance="dark"] .benri-hero {
+  --hero-bg-color: var(--theme-background) !important;
+  --hero-title-color: var(--theme-text) !important;
+  --hero-description-color: var(--theme-text-muted) !important;
+  --hero-eyebrow-color: var(--theme-primary) !important;
+}
+html[data-cms-appearance="dark"] .benri-hero .hero__button--secondary { color: var(--theme-text) !important; border-color: var(--theme-border) !important; }
+html[data-cms-appearance="dark"] .benri-features,
+html[data-cms-appearance="dark"] .benri-workflow {
+  --fg-bg-color: var(--theme-background) !important;
+  --fg-section-title-color: var(--theme-text) !important;
+  --fg-section-description-color: var(--theme-text-muted) !important;
+  --fg-card-bg: var(--theme-surface-elevated) !important;
+  --fg-card-border: var(--theme-border) !important;
+  --fg-icon-color: var(--theme-primary) !important;
+}
+html[data-cms-appearance="dark"] .benri-features .feature-grid__item,
+html[data-cms-appearance="dark"] .benri-workflow .feature-grid__item { background-color: var(--theme-surface-elevated); border-color: var(--theme-border); }
+html[data-cms-appearance="dark"] .benri-features .feature-grid__item-title,
+html[data-cms-appearance="dark"] .benri-workflow .feature-grid__item-title,
+html[data-cms-appearance="dark"] .text-block .benri-stack strong { color: var(--theme-text); }
+html[data-cms-appearance="dark"] .benri-proof-strip,
+html[data-cms-appearance="dark"] .benri-features .feature-grid__item-description,
+html[data-cms-appearance="dark"] .benri-workflow .feature-grid__item-description,
+html[data-cms-appearance="dark"] .benri-workflow-heading p:last-child,
+html[data-cms-appearance="dark"] .benri-developers p,
+html[data-cms-appearance="dark"] .benri-closing p:not(.benri-eyebrow),
+html[data-cms-appearance="dark"] .benri-closing > span,
+html[data-cms-appearance="dark"] .benri-editor-toolbar,
+html[data-cms-appearance="dark"] .benri-editor figcaption { color: var(--theme-text-muted); }
+html[data-cms-appearance="dark"] .benri-editor,
+html[data-cms-appearance="dark"] .benri-workflow-heading,
+html[data-cms-appearance="dark"] .benri-workflow,
+html[data-cms-appearance="dark"] .benri-closing,
+html[data-cms-appearance="dark"] .benri-plan-cloud { background: var(--theme-surface); }
+html[data-cms-appearance="dark"] .benri-editor,
+html[data-cms-appearance="dark"] .benri-stack,
+html[data-cms-appearance="dark"] .benri-stack p,
+html[data-cms-appearance="dark"] .benri-cloud-notice,
+html[data-cms-appearance="dark"] .benri-faq { border-color: var(--theme-border); }
+html[data-cms-appearance="dark"] .benri-stack { background: var(--theme-surface-elevated); }
+html[data-cms-appearance="dark"] .benri-stack span,
+html[data-cms-appearance="dark"] .benri-developers .benri-eyebrow { color: var(--theme-primary); }
+html[data-cms-appearance="dark"] .benri-workflow .feature-grid__icon-wrapper,
+html[data-cms-appearance="dark"] .benri-status { background: #294631; color: var(--theme-primary); border-color: var(--theme-border); }
+html[data-cms-appearance="dark"] .benri-faq {
+  --faq-heading-color: var(--theme-text) !important;
+  --faq-description-color: var(--theme-text-muted) !important;
+  --faq-question-color: var(--theme-text) !important;
+  --faq-answer-color: var(--theme-text-muted) !important;
+  --faq-item-background: var(--theme-surface-elevated) !important;
+  --faq-border-color: var(--theme-border) !important;
+  --faq-icon-color: var(--theme-primary) !important;
+}
+html[data-cms-appearance="dark"] .footer {
+  --footer-bg: var(--theme-surface) !important;
+  --footer-text-color: var(--theme-text-muted) !important;
+  --footer-heading-color: var(--theme-text) !important;
+  --footer-link-color: var(--theme-text) !important;
+  --footer-link-hover-color: var(--theme-primary) !important;
+  --footer-logo-color: var(--theme-text) !important;
+  --footer-divider-color: var(--theme-border) !important;
+}
+/* Filled calls to action retain their dark green background and white text. */
+html[data-cms-appearance="dark"] .benri-link-button { background: #146c4c; }
+html[data-cms-appearance="dark"] .benri-link-button:hover { background: #104d39; }
+
+html[data-cms-appearance="dark"] .benri-hero .hero__title { color: var(--theme-text) !important; }
+html[data-cms-appearance="dark"] .benri-hero .hero__description { color: var(--theme-text-muted) !important; }
+html[data-cms-appearance="dark"] .benri-hero .hero__eyebrow { color: var(--theme-primary) !important; }
+html[data-cms-appearance="dark"] .benri-features .feature-grid__item { background: var(--theme-surface-elevated) !important; border-color: var(--theme-border) !important; }
+html[data-cms-appearance="dark"] .benri-features .feature-grid__item-title,
+html[data-cms-appearance="dark"] .benri-workflow .feature-grid__item-title { color: var(--theme-text) !important; }
+html[data-cms-appearance="dark"] .benri-features .feature-grid__item-description,
+html[data-cms-appearance="dark"] .benri-workflow .feature-grid__item-description { color: var(--theme-text-muted) !important; }

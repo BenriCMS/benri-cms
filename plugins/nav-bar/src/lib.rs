@@ -1157,6 +1157,14 @@ fn build_inline_script(nav: &NavBarData) -> String {
             document.body.classList.toggle('navbar-mobile-open', !expanded);
         });
         
+        // Release the scroll lock before a native link follows its fragment.
+        // Click also covers keyboard activation; submenu buttons stay open.
+        menu.addEventListener('click', (event) => {
+            if (event.target instanceof Element && event.target.closest('a[href]')) {
+                closeMenu();
+            }
+        });
+
         // Close menu when clicking on overlay (body::before)
         document.addEventListener('click', (e) => {
             if (document.body.classList.contains('navbar-mobile-open')) {

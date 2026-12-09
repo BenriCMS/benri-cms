@@ -1,0 +1,94 @@
+import runtime from '../../../../../core/src/site_appearance.js?raw';
+import { describe, expect, it, vi } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import PageAppearanceSettings from './PageAppearanceSettings';
+
+const locale = vi.hoisted(() => ({ language: 'en' }));
+vi.mock('../../../i18n', () => ({ useI18n: () => locale }));
+
+function visitor({ stored, dark = false, blockedStorage = false, defaultMode = 'system' }: {
+  stored?: string; dark?: boolean; blockedStorage?: boolean; defaultMode?: string;
+} = {}) {
+  const events: Record<string, (event?: any) => void> = {};
+  const root = { dataset: {} as Record<string, string>, style: {} as Record<string, string> };
+  const control = {
+    value: '',
+    addEventListener: (name: string, handler: () => void) => { events[`control:${name}`] = handler; },
+  };
+  const media = { matches: dark, addEventListener: (name: string, handler: () => void) => { events[`media:${name}`] = handler; } };
+  const writes: [string, string][] = [];
+  const context = {
+    cmsAppearanceDefault: defaultMode,
+    document: {
+      documentElement: root,
+      readyState: 'loading',
+      querySelectorAll: () => [control],
+      addEventListener: (name: string, handler: () => void) => { events[name] = handler; },
+    },
+    window: {
+      matchMedia: () => media,
+      addEventListener: (name: string, handler: () => void) => { events[name] = handler; },
+    },
+    localStorage: {
+      getItem: () => { if (blockedStorage) throw new Error('Storage disabled'); return stored; },
+      setItem: (key: string, value: string) => { if (blockedStorage) throw new Error('Storage disabled'); writes.push([key, value]); },
+    },
+  };
+  new Function(...Object.keys(context), runtime)(...Object.values(context));
+  return { root, control, media, events, writes };
+}
+
+describe('public visitor appearance', () => {
+  it('applies the system preference before DOMContentLoaded and follows subsequent OS changes', () => {
+    const page = visitor({ dark: true });
+    expect(page.root.dataset.cmsAppearance).toBe('dark');
+    expect(page.root.style.colorScheme).toBe('dark');
+    expect(page.writes).toEqual([]);
+    page.events.DOMContentLoaded();
+    expect(page.control.value).toBe('system');
+    page.media.matches = false;
+    page.events['media:change']();
+    expect(page.root.dataset.cmsAppearance).toBe('light');
+  });
+
+  it('restores an explicit preference, preserves it over OS changes, and permits returning to System', () => {
+    const page = visitor({ stored: 'light', dark: true });
+    expect(page.root.dataset.cmsAppearance).toBe('light');
+    page.events.DOMContentLoaded();
+    page.events['media:change']();
+    expect(page.root.dataset.cmsAppearance).toBe('light');
+    page.control.value = 'system';
+    page.events['control:change']();
+    expect(page.root.dataset.cmsAppearance).toBe('dark');
+    expect(page.writes).toEqual([['cms.appearance', 'system']]);
+  });
+
+  it('uses the configured default for invalid storage and keeps working with blocked storage', () => {
+    const invalid = visitor({ stored: 'invalid', defaultMode: 'dark' });
+    expect(invalid.root.dataset.cmsAppearance).toBe('dark');
+    const blocked = visitor({ blockedStorage: true, dark: true });
+    blocked.events.DOMContentLoaded();
+    blocked.control.value = 'light';
+    expect(() => blocked.events['control:change']()).not.toThrow();
+    expect(blocked.root.dataset.cmsAppearance).toBe('light');
+  });
+
+  it('synchronizes another tab and returns to the page default when preference is removed', () => {
+    const page = visitor({ defaultMode: 'light' });
+    page.events.storage({ key: 'cms.appearance', newValue: 'dark' });
+    expect(page.root.dataset.cmsAppearance).toBe('dark');
+    page.events.storage({ key: 'cms.appearance', newValue: null });
+    expect(page.root.dataset.cmsAppearance).toBe('light');
+  });
+
+  it('keeps new page controls disabled by default and shows paired Polish labels when enabled', () => {
+    locale.language = 'en';
+    const legacy = renderToStaticMarkup(<PageAppearanceSettings onChange={() => {}} />);
+    expect(legacy).not.toContain('Default appearance');
+    locale.language = 'pl';
+    const polish = renderToStaticMarkup(<PageAppearanceSettings value={{ enabled: true, default_mode: 'system' }} onChange={() => {}} />);
+    expect(polish).toContain('Domyślny wygląd');
+    expect(polish).toContain('Zgodny z systemem');
+    expect(polish).toContain('value="system" selected');
+  });
+});

@@ -114,3 +114,38 @@ have their own draft/published state; this is separate from saving a page layout
 Data-rendering components resolve records through their declared plugin
 capabilities/dependencies. For component and data-model changes, use the
 [plugin guide](../plugins/README.md).
+
+## Section navigation, translations and visitor appearance
+
+In a navigation menu item's settings, choose **Link to a section on this page**.
+The picker lists saved block/container IDs and stores the page path with the
+fragment, so a shared menu also works from another page. Container settings show
+its **Section link** for use in buttons. Keep node IDs stable when editing JSON.
+The public renderer supplies block anchors, measures navigation height for the
+scroll offset, respects reduced motion, and closes the mobile menu on link use.
+
+Under **Page → Page languages**, set a content language code such as `en`, `pl`
+or `pt-BR`. Create a separate page at an explicit route for every translation,
+save its language, then select that page under **Translated page** and link it.
+Configure links on each version. The navigation shows the current language and
+available translations; there is no automatic content translation or redirect.
+References use page IDs, so renamed paths resolve on the next render. Deleted
+pages, dynamic routes and targets whose declared language no longer matches are
+omitted. A version without available translations has no language switcher.
+The document emits `lang` and alternate-language links independently of SEO.
+
+Once a page has a content language, saving it stores its own navigation/footer
+snapshot in `localization.site_elements`. Edit those elements in that page's
+Builder to translate their labels without changing other pages. Unlocalized
+pages continue using the shared site elements. Language links are managed per
+page, rather than as an automatically synchronized translation group.
+
+Under **Page → Visitor appearance**, enable **Light and dark appearance switch**
+and choose a default: System, Light or Dark. The public navigation then exposes
+all three choices. The selection is stored in this site's browser local storage,
+applied before painting and synchronized between tabs; System follows OS changes.
+This is independent of Builder's own appearance preference. The renderer sets
+`data-cms-appearance="light|dark"` on `html` and supplies dark theme tokens.
+Benri's product theme also adapts its starter's authored colors. Other themes or
+custom component colors may need CSS using this attribute. Existing pages opt
+in explicitly; the Benri starter enables the switch by default.

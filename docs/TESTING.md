@@ -293,3 +293,18 @@ Run `node scripts/favicon-browser-e2e.mjs` from `builder/` with Chrome available
 ICO decoding, frame sizes, transparent padding, image formats, save/reload and
 conversion/upload failures using mocked HTTP responses. It does not certify a
 live installation or its database.
+
+## Visitor navigation and appearance
+
+`npm --prefix builder run test:navigation-e2e` builds the Nav Bar's native render
+fixture, then checks same-page links, submenu links and Escape in headless Chrome.
+It requires `/usr/bin/google-chrome` and permission to launch its browser sockets.
+This fixture does not establish Builder save/reopen acceptance.
+
+Core's default tests cover localization metadata, deleted/mismatched translation
+references, section anchors, and bilingual starter creation. Builder tests execute
+the actual appearance runtime with browser API doubles (storage errors, OS
+changes and cross-tab events). The opt-in homepage render test above exercises
+all controls with the real WASM components. Final acceptance still needs a live
+Builder save/reopen and published EN/PL pages at desktop/mobile widths, including
+keyboard navigation, scroll offsets and both color modes.

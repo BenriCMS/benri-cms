@@ -2,6 +2,8 @@ import { useI18n } from '../../i18n';
 import { useState } from 'react';
 import { ContainerNode, FlexProperties, LayoutNode, Plugin } from '../../api/client';
 import ColorPicker from '../ui/ColorPicker';
+import { Input } from '../ui/primitives';
+import { sectionFragment } from './pageEditor/sectionNavigation';
 import NestedLayoutElements from './pageEditor/NestedLayoutElements';
 import './ContainerEditor.css';
 
@@ -195,6 +197,21 @@ export default function ContainerEditor({
           </div>
         ) : (
           <>
+            <div className="form-field">
+              <label className="form-label" htmlFor={`section-link-${container.id}`}>
+                {text('Section link')}
+              </label>
+              <Input
+                id={`section-link-${container.id}`}
+                value={sectionFragment(container.id)}
+                readOnly
+                onFocus={(event) => event.target.select()}
+                aria-describedby={`section-link-hint-${container.id}`}
+              />
+              <p id={`section-link-hint-${container.id}`} className="form-help">
+                {text('Choose this section when editing a navigation menu item, or copy this link into a button.')}
+              </p>
+            </div>
             <FormField label={text("Position on page")}>
               <div className="container-editor-orientation">
                 {ORIENTATION_OPTIONS.map((option) => (

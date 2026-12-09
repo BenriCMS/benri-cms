@@ -1,4 +1,9 @@
 const translations: Record<string, string> = {
+  "Section link": "Odnośnik do sekcji",
+  "Link to a section on this page": "Odnośnik do sekcji na tej stronie",
+  "Choose a page section…": "Wybierz sekcję strony…",
+  "Visitors scroll to this section. The link also works from other pages.": "Odwiedzający przewiną stronę do tej sekcji. Odnośnik działa również z innych stron.",
+  "Choose this section when editing a navigation menu item, or copy this link into a button.": "Wybierz tę sekcję podczas edycji pozycji menu nawigacji lub skopiuj ten odnośnik do przycisku.",
   "This is a demo. Play with the editor!": "To jest demo. Wypróbuj edytor!",
   "Coming soon: save and publish your own website with {cloud}.": "Wkrótce zapiszesz i opublikujesz własną stronę z {cloud}.",
   "Get launch updates": "Powiadom mnie o starcie",

@@ -340,6 +340,8 @@ impl Renderer {
     ) -> Result<String> {
         // Pre-allocate HTML buffer (typical page ~16KB)
         let mut html = String::with_capacity(16384);
+        let localized_elements = layout.get("localization").and_then(|value| value.get("site_elements"));
+        let site_elements = site_elements.or(localized_elements);
 
         // Collect all plugins used in this layout for theme CSS
         let mut used_plugins = HashSet::new();
@@ -373,8 +375,12 @@ impl Renderer {
         let plugin_ids: Vec<&str> = used_plugins.iter().map(|s| s.as_str()).collect();
 
         // Start HTML document
-        html.push_str("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n");
+        let language = crate::site_localization::language(layout);
+        let language_links = crate::site_localization::resolve_links(layout, page_path, &*self.content_db)?;
+        html.push_str(&format!("<!DOCTYPE html>\n<html lang=\"{}\">\n<head>\n", escape_html(&language)));
         html.push_str("<meta charset=\"UTF-8\">\n");
+        html.push_str(&crate::site_localization::render_alternates(&language_links));
+        html.push_str(&crate::site_appearance::render_head(layout));
         html.push_str(
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n",
         );
@@ -486,6 +492,7 @@ impl Renderer {
             }
         }
 
+        html.push_str(crate::site_navigation::CONTROL_STYLES);
         html.push_str("</head>\n<body>\n");
 
         if !hide_navigation {
@@ -496,12 +503,15 @@ impl Renderer {
                     SITE_NAVIGATION_SETTING,
                     &route_params,
                     &query_params,
-                    false,
+                    preview_mode && site_elements.is_some(),
                     site_elements.and_then(|elements| elements.get("navigation")),
                 )
                 .await
             {
-                html.push_str(&navigation_html);
+                let controls = format!("{}{}",
+                    crate::site_localization::render_switcher(&language_links, &language),
+                    crate::site_appearance::render_control(layout, &language));
+                html.push_str(&crate::site_navigation::insert_controls(&navigation_html, &controls));
             }
         }
 
@@ -533,7 +543,7 @@ impl Renderer {
                     SITE_FOOTER_SETTING,
                     &route_params,
                     &query_params,
-                    false,
+                    preview_mode && site_elements.is_some(),
                     site_elements.and_then(|elements| elements.get("footer")),
                 )
                 .await
@@ -553,6 +563,7 @@ impl Renderer {
             }
         }
 
+        html.push_str(crate::site_navigation::NAVIGATION_RUNTIME);
         html.push_str("\n</body>\n</html>");
         Ok(html)
     }
@@ -734,11 +745,12 @@ impl Renderer {
             "data": data,
         });
 
-        self.render_block(
+        self.render_block_with_site_data(
             &block,
             route_params,
             query_params,
-            preview_mode || override_data.is_some(),
+            preview_mode,
+            true,
         )
         .await
     }
@@ -928,8 +940,10 @@ impl Renderer {
                     Ok(html)
                 }
                 RenderPlan::Block { node } => {
-                    self.render_block(&node, route_params, query_params, preview_mode)
-                        .await
+                    let fragment = self.render_block(&node, route_params, query_params, preview_mode).await?;
+                    if let Some(id) = node.get("id").and_then(Value::as_str).filter(|id| !id.is_empty()) {
+                        Ok(crate::site_navigation::add_block_anchor(&fragment, id))
+                    } else { Ok(fragment) }
                 }
             }
         })
@@ -1050,6 +1064,17 @@ impl Renderer {
         query_params: &HashMap<String, String>,
         preview_mode: bool,
     ) -> Result<String> {
+        self.render_block_with_site_data(block, route_params, query_params, preview_mode, false).await
+    }
+
+    async fn render_block_with_site_data(
+        &self,
+        block: &Value,
+        route_params: &HashMap<String, String>,
+        query_params: &HashMap<String, String>,
+        preview_mode: bool,
+        resolved_site_data: bool,
+    ) -> Result<String> {
         let plugin_id = block
             .get("plugin")
             .and_then(|v| v.as_str())
@@ -1081,7 +1106,7 @@ impl Renderer {
                 }
             }
         }
-        if !preview_mode && (plugin_id == "nav-bar" || plugin_id == "footer") {
+        if !preview_mode && !resolved_site_data && (plugin_id == "nav-bar" || plugin_id == "footer") {
             let setting_key = if plugin_id == "nav-bar" {
                 SITE_NAVIGATION_SETTING
             } else {

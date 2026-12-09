@@ -46,3 +46,20 @@ Aby usunąć całą stronę, wróć do **Stron** i użyj opcji **Usuń** przy w�
 pozycji. Dokładnie sprawdź nazwę. Nie ma ekranu przywracania wcześniejszych
 wersji stron; jeśli usuniesz coś przez pomyłkę, zapytaj administratora o
 możliwość odzyskania treści.
+
+## Połącz sekcje i wersje językowe
+
+Wybierz pozycję menu nawigacji i użyj opcji **Odnośnik do sekcji na tej stronie**, aby
+wskazać miejsce przewijania. Zapisz stronę i sprawdź odnośnik w podglądzie.
+
+W sekcji **Strona → Języki strony** podaj język treści (`pl`, `en` itd.). Dla
+każdego tłumaczenia utwórz i zapisz osobną stronę z własnym adresem i językiem.
+Wybierz ją w polu **Przetłumaczona strona** i kliknij **Połącz tłumaczenie**.
+Powtórz te kroki na każdej wersji, aby odwiedzający mogli wrócić. Treści tłumaczysz
+samodzielnie. Po ustawieniu języka i zapisaniu strony zmiany jej nawigacji oraz
+stopki dotyczą tylko tej strony.
+
+W sekcji **Strona → Wygląd dla odwiedzających** włącz przełącznik jasnego i
+ciemnego wyglądu. Wybierz wygląd początkowy. Odwiedzający mogą wybrać w nawigacji
+wygląd systemowy, jasny lub ciemny; przeglądarka zapamięta ten wybór. Sprawdź
+własne kolory w obu wariantach.

@@ -2,6 +2,8 @@ import { ActionButton, Input, Textarea, NativeSelect } from '../ui/primitives';
 import { getPluginLabel, useI18n } from '../../i18n';
 import { useAuth } from '../../contexts/AuthContext';
 import { renderDemoPreview } from './pageEditor/demoPreview';
+import PageLanguageSettings from './pageEditor/PageLanguageSettings';
+import PageAppearanceSettings from './pageEditor/PageAppearanceSettings';
 import { useState, useEffect, useRef } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import {
@@ -316,6 +318,7 @@ export default function PageEditor() {
   const siteNavigationEditedRef = useRef(false);
   const siteFooterEditedRef = useRef(false);
   const siteElementsLoadRef = useRef<Promise<SiteElements | null> | null>(null);
+  const localizedSiteElementsRef = useRef<SiteElements | undefined>();
   const [siteElementsLoaded, setSiteElementsLoaded] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [demoPreviewHtml, setDemoPreviewHtml] = useState<string>();
@@ -390,10 +393,10 @@ export default function PageEditor() {
   }, [id]);
 
   useEffect(() => {
-    if (!siteElementsLoaded) {
+    if (!loading && !siteElementsLoaded) {
       void loadSiteElements();
     }
-  }, [siteElementsLoaded]);
+  }, [loading, siteElementsLoaded]);
 
   useEffect(() => {
     if (!sidebarOpen) {
@@ -409,6 +412,11 @@ export default function PageEditor() {
   const loadData = async () => {
     try {
       setLoading(true);
+      localizedSiteElementsRef.current = undefined;
+      siteElementsLoadRef.current = null;
+      setSiteElementsLoaded(false);
+      siteNavigationEditedRef.current = false;
+      siteFooterEditedRef.current = false;
 
       // Load plugins (only those with UI capability)
       const pluginsData = await pluginsApi.list();
@@ -442,6 +450,7 @@ export default function PageEditor() {
         setPagePath(pageData.path || '');
         setPageTitle(pageData.layout?.title || '');
         const pageLayout = pageData.layout || { root: createDefaultRoot() };
+        localizedSiteElementsRef.current = pageLayout.localization?.site_elements;
         setLayout({
           ...pageLayout,
           root: pageLayout.root
@@ -467,7 +476,8 @@ export default function PageEditor() {
     if (siteElementsLoadRef.current) return siteElementsLoadRef.current;
     const request = (async () => {
       try {
-        const data = await siteElementsApi.get();
+        const defaults = await siteElementsApi.get();
+        const data = { ...defaults, ...localizedSiteElementsRef.current };
         savedSiteNavigationRef.current = data.navigation || {};
         savedSiteFooterRef.current = data.footer || {};
         if (!siteNavigationEditedRef.current) setSiteNavigationData(data.navigation || {});
@@ -1519,7 +1529,7 @@ export default function PageEditor() {
       if (JSON.stringify(footerData) !== JSON.stringify(savedSiteFooterRef.current)) {
         siteElementChanges.footer = footerData;
       }
-      if (Object.keys(siteElementChanges).length > 0) {
+      if (Object.keys(siteElementChanges).length > 0 && !layout.localization?.language) {
         await siteElementsApi.update(siteElementChanges);
         if (siteElementChanges.navigation) savedSiteNavigationRef.current = navigationData;
         if (siteElementChanges.footer) savedSiteFooterRef.current = footerData;
@@ -1531,6 +1541,9 @@ export default function PageEditor() {
       const layoutWithTitle: PageLayout = {
         ...layout,
         title: pageTitle || undefined,
+        ...(layout.localization?.language ? {
+          localization: { ...layout.localization, site_elements: { navigation: navigationData, footer: footerData } },
+        } : {}),
       };
 
       if (id === 'new' || !id) {
@@ -2164,6 +2177,8 @@ export default function PageEditor() {
                   </div>
                   {navigationPlugin ? (
                     <NavbarSettingsEditor
+                      pageRoot={layout?.root}
+                      pagePath={pagePath}
                       plugin={navigationPlugin}
                       data={siteNavigationData}
                       target={navbarEditorTarget}
@@ -2342,6 +2357,13 @@ export default function PageEditor() {
                             </span>
                           </div>
                         </div>
+                      </div>
+                      <PageLanguageSettings pageId={id || ''} value={layout.localization}
+                          onChange={(localization) => setLayout((current) => current ? { ...current, localization: localization.language ? localization : undefined } : current)} />
+                      <div className="page-settings-section">
+                        <div className="page-settings-section-title">{language === 'pl' ? 'Wygląd dla odwiedzających' : 'Visitor appearance'}</div>
+                        <PageAppearanceSettings value={layout.appearance}
+                          onChange={(appearance) => setLayout((current) => current ? { ...current, appearance } : current)} />
                       </div>
                       {seoPlugin && (
                       <div className="page-settings-section page-plugin-settings-card page-plugin-settings-card--seo">

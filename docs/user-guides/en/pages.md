@@ -46,3 +46,19 @@ existing page without checking its menu links and any links shared elsewhere.
 To remove a whole page, return to **Pages** and use its **Delete** action. Check
 the page name carefully. There is no page-version restore screen; ask your
 website administrator about recovery if you remove something by mistake.
+
+## Link sections and language versions
+
+Select a navigation menu item and use **Link to a section on this page** to
+choose where visitors should scroll. Save the page and test the link in Preview.
+
+In **Page → Page languages**, enter the content language (`en`, `pl`, and so on).
+Create and save a separate page for each translation, with its own URL and
+language. Choose it under **Translated page** and select **Link translation**.
+Repeat on each version so visitors can switch back. Write the translations
+yourself. Navigation and footer edits on a page with a language apply only to
+that page after saving.
+
+In **Page → Visitor appearance**, enable the light/dark switch. Choose the
+initial appearance; visitors can then select System, Light or Dark in navigation.
+Their browser remembers the choice. Check custom colors in both appearances.

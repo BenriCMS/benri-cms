@@ -13,6 +13,12 @@ export interface Page {
 export interface PageLayout {
   title?: string;
   browser_title?: string;
+  localization?: {
+    language: string;
+    translations: Array<{ language: string; page_id: string }>;
+    site_elements?: SiteElements;
+  };
+  appearance?: { enabled: boolean; default_mode: 'system' | 'light' | 'dark' };
   seo?: PageSeoSettings;
   styles?: string[];
   hideNavigation?: boolean;

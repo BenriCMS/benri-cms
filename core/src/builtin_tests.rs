@@ -62,12 +62,15 @@ impl SettingsRepository for Settings {
     }
 }
 
-struct Content(Value);
+struct Content {
+    layout: Value,
+    translations: HashMap<String, (String, Value)>,
+}
 
 #[allow(unused_variables)]
 impl ContentRepository for Content {
     fn get_page(&self, id: &str) -> Result<Option<(String, Value)>> {
-        Ok((id == "fixture").then(|| ("/builtin-fixture".into(), self.0.clone())))
+        Ok(if id == "fixture" { Some(("/builtin-fixture".into(), self.layout.clone())) } else { self.translations.get(id).cloned() })
     }
     fn list_pages(&self) -> Result<Vec<(String, String, Option<String>)>> {
         Ok(vec![(
@@ -134,9 +137,13 @@ struct Fixture {
 
 impl Fixture {
     async fn new(layout: Value) -> Self {
+        Self::with_translations(layout, HashMap::new()).await
+    }
+
+    async fn with_translations(layout: Value, translations: HashMap<String, (String, Value)>) -> Self {
         let directory =
             std::env::temp_dir().join(format!("benri-builtins-{}", uuid::Uuid::new_v4()));
-        let content = Arc::new(Content(layout));
+        let content = Arc::new(Content { layout, translations });
         let plugin_db = Arc::new(NoPluginDatabase);
         let settings = Arc::new(Settings::default());
         let mut registry = PluginRegistry::new(&directory).unwrap();
@@ -186,12 +193,21 @@ async fn benri_homepage_starters_render_with_real_components() {
     ] {
         let template = registry.get_template("benri", template_id).await.unwrap();
         let site_elements = template.site_elements.unwrap();
-        let fixture = Fixture::new(template.layout).await;
+        let mut layout = template.layout;
+        let language = crate::site_localization::language(&layout);
+        let other_language = if language == "en" { "pl" } else { "en" };
+        layout["localization"]["translations"] = json!([{"language":other_language,"page_id":"translated"}]);
+        layout["localization"]["site_elements"] = site_elements.clone();
+        let fixture = Fixture::with_translations(layout, HashMap::from([
+            ("translated".into(), (format!("/{other_language}"), json!({"localization":{"language":other_language}}))),
+        ])).await;
         for (field, setting) in [
             ("navigation", "site_navigation"),
             ("footer", "site_footer_block"),
         ] {
-            crate::api::save_site_element(&*fixture.settings, setting, &site_elements[field], true)
+            let mut global = site_elements[field].clone();
+            global["logo_text"] = json!("Global-only label");
+            crate::api::save_site_element(&*fixture.settings, setting, &global, true)
                 .unwrap();
         }
         fixture.themes.set_active_theme("benri").await.unwrap();
@@ -215,6 +231,13 @@ async fn benri_homepage_starters_render_with_real_components() {
                 .await
                 .unwrap();
             assert!(!html.contains("Render error"), "{html}");
+            assert!(!html.contains("Global-only label"), "Localized site elements must override global content");
+            assert!(html.contains(&format!("<html lang=\"{language}\">")));
+            assert!(html.contains("cms-language-switcher"));
+            assert!(html.contains("data-cms-appearance"));
+            assert!(html.contains(&format!("href=\"/{other_language}\" lang=\"{other_language}\"")));
+            assert!(html.contains("cms-navigation-controls"));
+            assert!(html.contains("Release the scroll lock") || html.contains("closest(\"a[href]\")") || html.contains("closest('a[href]')"));
             assert!(
                 html.contains(title),
                 "Missing homepage title in {template_id}"
@@ -558,4 +581,32 @@ async fn external_wasm_component_still_renders_alongside_builtins() {
         .unwrap();
     assert!(builtin.contains("button__text"));
     assert_eq!(fixture.plugins.loaded_count().await, 1);
+}
+
+#[tokio::test]
+async fn localized_pages_resolve_saved_paths_and_publish_block_anchors() {
+    let layout = json!({
+        "localization":{"language":"pl","translations":[
+            {"language":"en","page_id":"english"},
+            {"language":"de","page_id":"deleted"},
+            {"language":"fr","page_id":"mismatched"}
+        ]},
+        "appearance":{"enabled":true,"default_mode":"system"},
+        "root":{"type":"container","id":"root","flex":{},"children":[
+            {"type":"block","id":"section-features","plugin":"text-block","data":{"content":"Features"}}
+        ]}
+    });
+    let fixture = Fixture::with_translations(layout, HashMap::from([
+        ("english".into(), ("/renamed-english".into(), json!({"localization":{"language":"en"}}))),
+        ("mismatched".into(), ("/not-french".into(), json!({"localization":{"language":"es"}}))),
+    ])).await;
+    for preview in [false, true] {
+        let html = fixture.renderer.render_page("fixture", HashMap::new(), HashMap::new(), preview).await.unwrap();
+        assert!(html.contains("<html lang=\"pl\">"));
+        assert!(html.contains("hreflang=\"en\" href=\"/renamed-english\""));
+        assert!(!html.contains("href=\"/not-french\""));
+        assert!(!html.contains("hreflang=\"de\""));
+        assert!(html.contains("id=\"section-features\""), "{html}");
+        assert!(html.contains("cmsAppearanceDefault='system'"));
+    }
 }
