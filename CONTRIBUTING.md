@@ -32,6 +32,48 @@ occurs in the editor, saved public page, or both. Use sample content and sanitiz
 logs. Suspected vulnerabilities belong in the [private security reporting flow](SECURITY.md),
 not ordinary issues.
 
+### Issue numbers, roadmap, and priorities
+
+Use GitHub's existing issue numbers, such as `#2`, to reference work. Keep titles
+descriptive; do not add another numbering scheme or use issue numbers as a
+priority order. The [contributor index](https://github.com/BenriCMS/benri-cms/issues/1)
+is the roadmap entry point. When a contributor project is available, link it
+from that index and use these conventions.
+
+| Status | Meaning |
+| --- | --- |
+| Needs scope | A proposal or task still needs a maintainer decision, prerequisites, or acceptance criteria |
+| Ready | Scope, local setup, dependencies, and observable acceptance are clear; work can start |
+| In progress | A contributor has started and coordinated in the issue |
+| In review | A pull request is ready for maintainer review |
+| Done | The change is merged and its required acceptance is recorded, or the agreed task outcome is complete |
+
+Declined or duplicate issues should be closed with a reason; they are not
+completed implementation. A proposal does not become Ready merely because it
+has a high priority.
+
+Maintainers assign a dedicated Priority field:
+
+| Priority | Meaning |
+| --- | --- |
+| Urgent | Active security incidents, data loss, or widespread breakage |
+| High | Correctness and reliable installation |
+| Medium | Useful improvements and contributor tooling |
+| Low | Optional enhancements |
+
+Priority reflects impact, not implementation order or a delivery promise.
+Dependencies still apply. Leave untriaged work and unaccepted proposals
+unprioritized; a blank priority does not mean Low. Report suspected security
+incidents privately using [SECURITY.md](SECURITY.md).
+
+Use an optional Effort field of Small, Medium, or Large to describe the expected
+scope, not a deadline. Maintainers should keep three project views: **Start
+here** (Ready tasks with `help wanted`, sorted by priority), **Development
+board** (grouped by status), and **Proposals** (awaiting scope decisions).
+Leave tasks unassigned until someone volunteers and coordinates with a
+maintainer. Use `good first issue` only when the task has clear instructions,
+bounded scope, and suitable support for a newcomer.
+
 ## Development setup
 
 The full setup and troubleshooting reference is [development and builds](docs/development.md).
