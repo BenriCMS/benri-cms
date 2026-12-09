@@ -10,6 +10,13 @@ use serde::{Deserialize, Deserializer};
 
 struct Component;
 
+#[derive(Clone, Default, Deserialize)]
+#[serde(default)]
+struct NavigationAppearance {
+    enabled: bool,
+    default_mode: String,
+}
+
 #[derive(Clone, Copy)]
 struct IconPixelSize(f64);
 
@@ -339,6 +346,8 @@ struct NavBarData {
     // Menu
     menu_items: Vec<MenuItem>,
     element_order: Vec<String>,
+    appearance: Option<NavigationAppearance>,
+    appearance_language: String,
     additional_ctas: Vec<AdditionalCta>,
     dividers: Vec<NavbarDivider>,
     menu_align: String,
@@ -1404,6 +1413,14 @@ fn build_inline_script(nav: &NavBarData) -> String {
     .navbar__mobile-toggle--active .navbar__mobile-toggle-icon span:nth-child(1) {{ transform: translateY(6px) rotate(45deg); }}
     .navbar__mobile-toggle--active .navbar__mobile-toggle-icon span:nth-child(2) {{ opacity: 0; }}
     .navbar__mobile-toggle--active .navbar__mobile-toggle-icon span:nth-child(3) {{ transform: translateY(-6px) rotate(-45deg); }}
+    .navbar__appearance {{ display:inline-flex; align-items:center; gap:.4rem; margin-inline:.5rem; }}
+    .cms-appearance__label {{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }}
+    .navbar__appearance select {{ font:inherit; font-size:.875rem; padding:.45rem .5rem; border:1px solid var(--theme-border,#cbd5e1); border-radius:.5rem; color:var(--theme-text,#172b24); background:var(--theme-surface-elevated,#fff); min-height:44px; cursor:pointer; }}
+    .navbar__appearance select:focus-visible {{ outline:2px solid var(--theme-primary,#146c4c); outline-offset:3px; }}
+    .navbar__container:has(.navbar__appearance) {{ grid-template-columns:auto minmax(0,1fr) auto auto; }}
+    .navbar__container:has(.navbar__appearance)>.navbar__mobile-toggle {{ grid-column:4; }}
+    @media (max-width: {mobile_max}) {{ .navbar .navbar__actions:has(>.navbar__appearance) {{ display:flex; }} .navbar .navbar__actions:has(>.navbar__appearance)>:not(.navbar__appearance) {{ display:none; }} }}
+    @container (max-width: {mobile_max}) {{ .navbar .navbar__actions:has(>.navbar__appearance) {{ display:flex; }} .navbar .navbar__actions:has(>.navbar__appearance)>:not(.navbar__appearance) {{ display:none; }} }}
     body.navbar-mobile-open {{ overflow: hidden; }}
     body.navbar-mobile-open::before {{ content: ''; position: fixed !important; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 99998 !important; pointer-events: auto; animation: fadeIn 0.3s ease; }}
     @keyframes fadeIn {{ from {{ opacity: 0; }} to {{ opacity: 1; }} }}
@@ -1616,7 +1633,7 @@ fn build_ordered_navbar_elements(nav: &NavBarData) -> String {
             brand_parts.push(build_logo_part(nav, "brand"));
         } else if key.starts_with("menu:") {
             menu_keys.push(key.as_str());
-        } else if key == "cta:primary"
+        } else if key == "appearance" || key == "cta:primary"
             || key == "cta:secondary"
             || key.starts_with("cta:additional:")
         {
@@ -1655,7 +1672,9 @@ fn build_ordered_navbar_elements(nav: &NavBarData) -> String {
         actions.push(build_social_links(nav));
     }
     for key in action_keys {
-        if key == "cta:secondary" {
+        if key == "appearance" {
+            actions.push(build_appearance(nav));
+        } else if key == "cta:secondary" {
             actions.push(with_navbar_element_key(&build_secondary_cta(nav), key));
         } else if key == "cta:primary" {
             actions.push(with_navbar_element_key(&build_primary_cta(nav), key));
@@ -1683,6 +1702,18 @@ fn build_ordered_navbar_elements(nav: &NavBarData) -> String {
     }
 
     html
+}
+
+fn build_appearance(nav: &NavBarData) -> String {
+    let mode = nav.appearance.as_ref().map(|settings| settings.default_mode.as_str()).unwrap_or("system");
+    let mode = if matches!(mode, "light" | "dark") { mode } else { "system" };
+    let polish = nav.appearance_language.split('-').next() == Some("pl");
+    let label = if polish { "Wygląd" } else { "Appearance" };
+    let labels = if polish { [("system", "Systemowy"), ("light", "Jasny"), ("dark", "Ciemny")] } else { [("system", "System"), ("light", "Light"), ("dark", "Dark")] };
+    let options = labels.iter().map(|(value,label)| {
+        format!("<option value=\"{}\"{}>{}</option>", value, if *value == mode { " selected" } else { "" }, label)
+    }).collect::<String>();
+    format!(r#"<label class="navbar__appearance cms-appearance" data-navbar-element-key="appearance"><span class="cms-appearance__label">{label}</span><select data-cms-appearance aria-label="{label}">{options}</select></label>"#)
 }
 
 fn normalized_element_order(nav: &NavBarData) -> Vec<String> {
@@ -1718,6 +1749,9 @@ fn default_element_order(nav: &NavBarData) -> Vec<String> {
         if !item.label.trim().is_empty() {
             order.push(format!("menu:{}", index));
         }
+    }
+    if nav.appearance.as_ref().is_some_and(|appearance| appearance.enabled) {
+        order.push("appearance".to_string());
     }
     if nav.cta_enabled {
         order.push("cta:primary".to_string());
@@ -3052,6 +3086,22 @@ fn get_icon_svg(icon: &str) -> &'static str {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn appearance_is_a_real_ordered_navigation_element() {
+        let nav: super::NavBarData = serde_json::from_value(serde_json::json!({
+            "appearance":{"enabled":true,"default_mode":"dark"},
+            "appearance_language":"pl",
+            "cta_enabled":true,"cta_text":"Try","cta_url":"/try",
+            "element_order":["appearance","cta:primary"]
+        })).unwrap();
+        let html = super::build_ordered_navbar_elements(&nav);
+        assert_eq!(html.matches("data-navbar-element-key=\"appearance\"").count(), 1);
+        assert!(html.contains("aria-label=\"Wygląd\""));
+        assert!(html.contains("value=\"dark\" selected"));
+        assert!(html.find("data-cms-appearance").unwrap() < html.find("cta:primary").unwrap());
+        let disabled: super::NavBarData = serde_json::from_value(serde_json::json!({"appearance":{"enabled":false}})).unwrap();
+        assert!(!super::build_ordered_navbar_elements(&disabled).contains("data-cms-appearance"));
+    }
     use super::*;
 
     #[test]

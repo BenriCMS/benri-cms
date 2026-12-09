@@ -342,6 +342,15 @@ impl Renderer {
         let mut html = String::with_capacity(16384);
         let localized_elements = layout.get("localization").and_then(|value| value.get("site_elements"));
         let site_elements = site_elements.or(localized_elements);
+        let mut navigation_data = site_elements.and_then(|elements| elements.get("navigation")).cloned()
+            .or(self.settings_db.get_setting(SITE_NAVIGATION_SETTING)?.and_then(|raw| serde_json::from_str::<Value>(&raw).ok()))
+            .unwrap_or_else(|| serde_json::json!({}));
+        if !navigation_data.is_object() { navigation_data = serde_json::json!({}); }
+        navigation_data["appearance_language"] = Value::String(crate::site_localization::language(layout));
+        let appearance = crate::site_appearance::resolve_navigation(&navigation_data, layout);
+        if let Some(settings) = appearance.get("appearance") {
+            navigation_data["appearance"] = settings.clone();
+        }
 
         // Collect all plugins used in this layout for theme CSS
         let mut used_plugins = HashSet::new();
@@ -380,7 +389,7 @@ impl Renderer {
         html.push_str(&format!("<!DOCTYPE html>\n<html lang=\"{}\">\n<head>\n", escape_html(&language)));
         html.push_str("<meta charset=\"UTF-8\">\n");
         html.push_str(&crate::site_localization::render_alternates(&language_links));
-        html.push_str(&crate::site_appearance::render_head(layout));
+        html.push_str(&crate::site_appearance::render_head(&appearance));
         html.push_str(
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n",
         );
@@ -504,13 +513,11 @@ impl Renderer {
                     &route_params,
                     &query_params,
                     preview_mode && site_elements.is_some(),
-                    site_elements.and_then(|elements| elements.get("navigation")),
+                    Some(&navigation_data),
                 )
                 .await
             {
-                let controls = format!("{}{}",
-                    crate::site_localization::render_switcher(&language_links, &language),
-                    crate::site_appearance::render_control(layout, &language));
+                let controls = crate::site_localization::render_switcher(&language_links, &language);
                 html.push_str(&crate::site_navigation::insert_controls(&navigation_html, &controls));
             }
         }

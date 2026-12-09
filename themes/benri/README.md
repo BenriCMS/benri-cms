@@ -66,7 +66,7 @@ interactive editor or a visitor demo. Refresh the capture when the editor change
   repository so they are usable before the documentation domain launches.
 
 Both language templates contain complete, independent content, declare their
-content language and enable the visitor System/Light/Dark switch. On an empty
+content language and include a visitor System/Light/Dark switch as a navigation element. On an empty
 installation, `init-starter-site benri benri-home` creates English at `/` and
 Polish at `/pl`, with reciprocal language links and independent navigation/footer
 content. Selecting `benri-home-pl` makes Polish the homepage and English `/en`.

@@ -3,7 +3,6 @@ import { getPluginLabel, useI18n } from '../../i18n';
 import { useAuth } from '../../contexts/AuthContext';
 import { renderDemoPreview } from './pageEditor/demoPreview';
 import PageLanguageSettings from './pageEditor/PageLanguageSettings';
-import PageAppearanceSettings from './pageEditor/PageAppearanceSettings';
 import { useState, useEffect, useRef } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import {
@@ -319,6 +318,7 @@ export default function PageEditor() {
   const siteFooterEditedRef = useRef(false);
   const siteElementsLoadRef = useRef<Promise<SiteElements | null> | null>(null);
   const localizedSiteElementsRef = useRef<SiteElements | undefined>();
+  const legacyAppearanceRef = useRef<PageLayout['appearance']>();
   const [siteElementsLoaded, setSiteElementsLoaded] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [demoPreviewHtml, setDemoPreviewHtml] = useState<string>();
@@ -413,6 +413,7 @@ export default function PageEditor() {
     try {
       setLoading(true);
       localizedSiteElementsRef.current = undefined;
+      legacyAppearanceRef.current = undefined;
       siteElementsLoadRef.current = null;
       setSiteElementsLoaded(false);
       siteNavigationEditedRef.current = false;
@@ -451,6 +452,7 @@ export default function PageEditor() {
         setPageTitle(pageData.layout?.title || '');
         const pageLayout = pageData.layout || { root: createDefaultRoot() };
         localizedSiteElementsRef.current = pageLayout.localization?.site_elements;
+        legacyAppearanceRef.current = pageLayout.appearance;
         setLayout({
           ...pageLayout,
           root: pageLayout.root
@@ -478,6 +480,9 @@ export default function PageEditor() {
       try {
         const defaults = await siteElementsApi.get();
         const data = { ...defaults, ...localizedSiteElementsRef.current };
+        if (!data.navigation.appearance && legacyAppearanceRef.current) {
+          data.navigation = { ...data.navigation, appearance: legacyAppearanceRef.current };
+        }
         savedSiteNavigationRef.current = data.navigation || {};
         savedSiteFooterRef.current = data.footer || {};
         if (!siteNavigationEditedRef.current) setSiteNavigationData(data.navigation || {});
@@ -2360,11 +2365,6 @@ export default function PageEditor() {
                       </div>
                       <PageLanguageSettings pageId={id || ''} value={layout.localization}
                           onChange={(localization) => setLayout((current) => current ? { ...current, localization: localization.language ? localization : undefined } : current)} />
-                      <div className="page-settings-section">
-                        <div className="page-settings-section-title">{language === 'pl' ? 'Wygląd dla odwiedzających' : 'Visitor appearance'}</div>
-                        <PageAppearanceSettings value={layout.appearance}
-                          onChange={(appearance) => setLayout((current) => current ? { ...current, appearance } : current)} />
-                      </div>
                       {seoPlugin && (
                       <div className="page-settings-section page-plugin-settings-card page-plugin-settings-card--seo">
                         <div className="page-plugin-settings-header">

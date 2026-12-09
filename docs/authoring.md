@@ -143,12 +143,17 @@ Builder to translate their labels without changing other pages. Unlocalized
 pages continue using the shared site elements. Language links are managed per
 page, rather than as an automatically synchronized translation group.
 
-Under **Page → Visitor appearance**, enable **Light and dark appearance switch**
-and choose a default: System, Light or Dark. The public navigation then exposes
-all three choices. The selection is stored in this site's browser local storage,
-applied before painting and synchronized between tabs; System follows OS changes.
+Under **Navigation → Elements**, use **+ → Appearance switch** to add the public
+System/Light/Dark control. Click its row or the switch on the canvas to choose
+the default appearance with tiles. Remove the element to hide the switch. It is
+rendered by the navigation component in both Builder and public pages, including
+mobile navigation. Shared navigation makes the setting apply across pages;
+localized pages with their own navigation retain independent settings.
+The selection is stored in this site's browser local storage, applied before
+painting and synchronized between tabs; System follows OS changes.
 This is independent of Builder's own appearance preference. The renderer sets
 `data-cms-appearance="light|dark"` on `html` and supplies dark theme tokens.
 Benri's product theme also adapts its starter's authored colors. Other themes or
-custom component colors may need CSS using this attribute. Existing pages opt
-in explicitly; the Benri starter enables the switch by default.
+custom component colors may need CSS using this attribute. Old page-level
+`appearance` settings remain a fallback until navigation defines its own setting.
+Existing sites add the element explicitly; the Benri starter includes it by default.

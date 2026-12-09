@@ -1,4 +1,5 @@
 const translations: Record<string, string> = {
+  'Appearance switch': 'Przełącznik wyglądu',
   'When this menu item is clicked': 'Po kliknięciu tej pozycji menu',
   'Scroll to section': 'Przewiń do sekcji',
   'Open URL': 'Otwórz adres URL',

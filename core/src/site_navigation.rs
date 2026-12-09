@@ -95,12 +95,13 @@ pub(crate) const CONTROL_STYLES: &str = r#"<style>
 .cms-language-switcher a[aria-current]{font-weight:700;text-decoration:underline;text-underline-offset:.2em}
 .cms-language-switcher a:focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .cms-navigation-controls{display:flex;align-items:center;gap:.6rem;grid-column:4;grid-row:1;justify-self:end;flex-wrap:wrap;color:var(--theme-text,#172b24)}
-.navbar__container:has(>.cms-navigation-controls){grid-template-columns:auto minmax(0,1fr) auto auto auto}
-.navbar__container:has(>.cms-navigation-controls)>.navbar__mobile-toggle{grid-column:5}
+.navbar.navbar .navbar__container:has(>.cms-navigation-controls){grid-template-columns:auto minmax(0,1fr) auto auto auto}
+.navbar.navbar .navbar__container:has(>.cms-navigation-controls)>.navbar__mobile-toggle{grid-column:5}
 @media(max-width:1024px){
- .navbar__container:has(>.cms-navigation-controls){grid-template-columns:1fr auto}
- .navbar__container:has(>.cms-navigation-controls)>.navbar__mobile-toggle{grid-column:2;grid-row:1}
- .navbar__container:has(>.cms-navigation-controls)>.cms-navigation-controls{grid-column:1/-1;grid-row:2;justify-self:end}
+ .navbar.navbar .navbar__container:has(>.cms-navigation-controls){grid-template-columns:1fr auto}
+ .navbar.navbar .navbar__container:has(>.cms-navigation-controls)>.navbar__mobile-toggle{grid-column:2;grid-row:1}
+ .navbar.navbar .navbar__container:has(>.cms-navigation-controls)>.cms-navigation-controls{grid-column:2;grid-row:2;justify-self:end}
+ .navbar.navbar .navbar__container:has(>.cms-navigation-controls)>.navbar__actions:has(>.navbar__appearance){grid-column:1;grid-row:2;justify-self:start}
 }
 .cms-section-anchor{display:block;position:absolute;height:0;width:0;pointer-events:none;scroll-margin-top:var(--cms-navigation-offset,110px)}
 .page-content [id]{scroll-margin-top:var(--cms-navigation-offset,110px)}

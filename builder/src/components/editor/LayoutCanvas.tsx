@@ -76,6 +76,7 @@ const PAGE_PREVIEW_BASE_CSS = `
 `;
 
 export type NavbarEditorTarget =
+  | { type: 'appearance' }
   | { type: 'general' }
   | { type: 'elements' }
   | { type: 'logo' }
@@ -365,6 +366,7 @@ function getNavbarDefaultElementOrder(data: Record<string, any>): string[] {
   menuItems.forEach((item: any, index: number) => {
     if (item?.label?.trim()) order.push(`menu:${index}`);
   });
+  if (data.appearance?.enabled) order.push('appearance');
   if (data.cta_enabled) order.push('cta:primary');
   if (data.secondary_cta_enabled) order.push('cta:secondary');
   const additionalCtas = Array.isArray(data.additional_ctas)
@@ -623,6 +625,7 @@ export default function LayoutCanvas({
               data: {
                 ...getDefaultsFromSchema(navPlugin.schema, language),
                 ...siteNavigationData,
+                appearance_language: language,
               },
             }}
             plugin={navPlugin}
@@ -2958,7 +2961,8 @@ function BlockContentRenderer({
           .navbar__logo,
           .navbar__logo-text,
           .navbar__menu-item,
-          .navbar__cta {
+          .navbar__cta,
+          .navbar__appearance {
             outline: 1.5px dashed #007bff !important;
             outline-offset: -2px !important;
             cursor: pointer !important;
@@ -2967,7 +2971,8 @@ function BlockContentRenderer({
           .navbar__logo:hover,
           .navbar__logo-text:hover,
           .navbar__menu-item:hover,
-          .navbar__cta:hover {
+          .navbar__cta:hover,
+          .navbar__appearance:hover {
             outline-style: solid !important;
           }
 
@@ -6119,6 +6124,12 @@ function BlockContentRenderer({
               ? { type: 'additionalCta', index: additionalIndex }
               : { type: 'cta', variant }
           );
+          return;
+        }
+
+        if (target.closest('[data-navbar-element-key="appearance"]')) {
+          e.preventDefault(); e.stopPropagation();
+          latestBlockContentRef.current.onNavbarElementSelect({ type: 'appearance' });
           return;
         }
 

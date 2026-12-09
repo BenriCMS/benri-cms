@@ -1,10 +1,10 @@
 import runtime from '../../../../../core/src/site_appearance.js?raw';
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import PageAppearanceSettings from './PageAppearanceSettings';
+import NavigationAppearanceSettings from './NavigationAppearanceSettings';
 
 const locale = vi.hoisted(() => ({ language: 'en' }));
-vi.mock('../../../i18n', () => ({ useI18n: () => locale }));
+vi.mock('../../../i18n', () => ({ useI18n: () => ({ ...locale, text: (message: string) => message }) }));
 
 function visitor({ stored, dark = false, blockedStorage = false, defaultMode = 'system' }: {
   stored?: string; dark?: boolean; blockedStorage?: boolean; defaultMode?: string;
@@ -81,14 +81,14 @@ describe('public visitor appearance', () => {
     expect(page.root.dataset.cmsAppearance).toBe('light');
   });
 
-  it('keeps new page controls disabled by default and shows paired Polish labels when enabled', () => {
+  it('shows default appearance tiles with paired Polish labels', () => {
     locale.language = 'en';
-    const legacy = renderToStaticMarkup(<PageAppearanceSettings onChange={() => {}} />);
-    expect(legacy).not.toContain('Default appearance');
+    const legacy = renderToStaticMarkup(<NavigationAppearanceSettings onChange={() => {}} />);
+    expect(legacy).toContain('Default appearance');
     locale.language = 'pl';
-    const polish = renderToStaticMarkup(<PageAppearanceSettings value={{ enabled: true, default_mode: 'system' }} onChange={() => {}} />);
+    const polish = renderToStaticMarkup(<NavigationAppearanceSettings value={{ enabled: true, default_mode: 'system' }} onChange={() => {}} />);
     expect(polish).toContain('Domyślny wygląd');
     expect(polish).toContain('Zgodny z systemem');
-    expect(polish).toContain('value="system" selected');
+    expect(polish).toContain('aria-pressed="true"');
   });
 });

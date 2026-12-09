@@ -147,6 +147,13 @@
           }
         }
       },
+      "appearance": {
+        "type": "object",
+        "properties": {
+          "enabled": { "type": "boolean", "default": false },
+          "default_mode": { "type": "string", "enum": ["system", "light", "dark"], "default": "system" }
+        }
+      },
       "element_order": {
         "type": "array",
         "default": [],

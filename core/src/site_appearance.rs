@@ -40,6 +40,17 @@ pub(crate) fn valid_appearance(layout: &Value) -> bool {
     layout.get("appearance").is_none() || configuration(layout).is_some()
 }
 
+/// Navigation owns this preference. Old page preferences remain a fallback
+/// until an author adds, edits or explicitly removes the navigation element.
+pub(crate) fn resolve_navigation(navigation: &Value, layout: &Value) -> Value {
+    let settings = navigation
+        .get("appearance")
+        .or_else(|| layout.get("appearance"));
+    settings
+        .map(|value| serde_json::json!({"appearance":value}))
+        .unwrap_or_else(|| serde_json::json!({}))
+}
+
 pub(crate) fn render_head(layout: &Value) -> String {
     let Some(settings) = configuration(layout).filter(|settings| settings.enabled) else {
         return String::new();
@@ -49,20 +60,6 @@ pub(crate) fn render_head(layout: &Value) -> String {
         APPEARANCE_CSS,
         settings.default_mode.as_str(),
         APPEARANCE_SCRIPT
-    )
-}
-
-pub(crate) fn render_control(layout: &Value, language: &str) -> String {
-    if !configuration(layout).is_some_and(|settings| settings.enabled) {
-        return String::new();
-    }
-    let (label, system, light, dark) = if language.split('-').next() == Some("pl") {
-        ("Wygląd", "Systemowy", "Jasny", "Ciemny")
-    } else {
-        ("Appearance", "System", "Light", "Dark")
-    };
-    format!(
-        r#"<label class="cms-appearance"><span class="cms-appearance__label">{label}</span><select data-cms-appearance aria-label="{label}"><option value="system">{system}</option><option value="light">{light}</option><option value="dark">{dark}</option></select></label>"#
     )
 }
 
@@ -115,10 +112,11 @@ mod tests {
     }
 
     #[test]
-    fn control_is_localized_and_optional() {
-        let layout = json!({"appearance":{"enabled":true}});
-        assert!(render_control(&layout, "pl-PL").contains("aria-label=\"Wygląd\""));
-        assert!(render_control(&layout, "en").contains("aria-label=\"Appearance\""));
-        assert!(render_control(&json!({}), "en").is_empty());
+    fn navigation_configuration_overrides_legacy_page_settings() {
+        let legacy = json!({"appearance":{"enabled":true,"default_mode":"dark"}});
+        assert_eq!(resolve_navigation(&json!({}), &legacy), legacy);
+        let disabled = json!({"appearance":{"enabled":false,"default_mode":"system"}});
+        assert_eq!(resolve_navigation(&disabled, &legacy), disabled);
+        assert_eq!(resolve_navigation(&json!({}), &json!({})), json!({}));
     }
 }

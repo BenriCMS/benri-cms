@@ -3,6 +3,7 @@ import { useI18n } from "../../../../i18n";
 import { useState } from 'react';
 import type { LayoutNode, Plugin } from '../../../../api/client';
 import NavbarMenuItemEditor from '../NavbarMenuItemEditor';
+import NavigationAppearanceSettings from '../NavigationAppearanceSettings';
 import { collectSectionTargets } from '../sectionNavigation';
 import type { NavbarEditorTarget } from '../../LayoutCanvas';
 import DynamicForm from '../../../form/DynamicForm';
@@ -144,6 +145,7 @@ export default function NavbarSettingsEditor({
     sourceMenuItems.forEach((item: any, index: number) => {
       if (item?.label?.trim()) order.push(`menu:${index}`);
     });
+    if (sourceData.appearance?.enabled) order.push('appearance');
     if (sourceData.cta_enabled) order.push('cta:primary');
     if (sourceData.secondary_cta_enabled) order.push('cta:secondary');
     const sourceAdditionalCtas = Array.isArray(sourceData.additional_ctas)
@@ -192,6 +194,7 @@ export default function NavbarSettingsEditor({
   };
 
   const getElementLabel = (key: string) => {
+    if (key === 'appearance') return 'Appearance switch';
     if (key === 'logo:image') return 'Logo image';
     if (key === 'logo:brand') return 'Brand name';
     if (key === 'cta:primary') return 'Primary CTA button';
@@ -217,6 +220,7 @@ export default function NavbarSettingsEditor({
   };
 
   const editElementByKey = (key: string) => {
+    if (key === 'appearance') { onTargetChange({ type: 'appearance' }); return; }
     if (key === 'logo:image') {
       onTargetChange({ type: 'logo' });
       return;
@@ -254,6 +258,11 @@ export default function NavbarSettingsEditor({
   };
 
   const deleteElementByKey = (key: string) => {
+    if (key === 'appearance') {
+      updateData({ appearance: { ...mergedData.appearance, enabled: false }, element_order: getNormalizedElementOrder().filter((element) => element !== 'appearance') });
+      onTargetChange({ type: 'elements' });
+      return;
+    }
     if (key === 'logo:image') removeLogoImage();
     else if (key === 'logo:brand') removeBrandName();
     else if (key === 'cta:primary') removePrimaryCta();
@@ -547,6 +556,11 @@ export default function NavbarSettingsEditor({
           </button>
           {addMenuOpen && (
             <div className="editor-elements__add-menu">
+              {!mergedData.appearance?.enabled && <button type="button" onClick={() => {
+                updateData({ appearance: { enabled: true, default_mode: 'system' }, element_order: [...getNormalizedElementOrder(), 'appearance'] });
+                setAddMenuOpen(false);
+                onTargetChange({ type: 'appearance' });
+              }}>{text('Appearance switch')}</button>}
               <button type="button" onClick={addMenuItem}>
                 {text("Menu item")}</button>
               <button type="button" onClick={addCtaButton}>
@@ -827,7 +841,10 @@ export default function NavbarSettingsEditor({
   let editorTitle = text('General settings');
   let editorContent = renderGeneralEditor();
 
-  if (target.type === 'elements') {
+  if (target.type === 'appearance') {
+    editorTitle = text('Appearance switch');
+    editorContent = <NavigationAppearanceSettings value={mergedData.appearance} onChange={(appearance) => updateData({ appearance })} />;
+  } else if (target.type === 'elements') {
     editorTitle = text('Elements');
     editorContent = renderElementsMenu();
   } else if (target.type === 'logo') {

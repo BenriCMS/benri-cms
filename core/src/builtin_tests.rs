@@ -235,6 +235,8 @@ async fn benri_homepage_starters_render_with_real_components() {
             assert!(html.contains(&format!("<html lang=\"{language}\">")));
             assert!(html.contains("cms-language-switcher"));
             assert!(html.contains("data-cms-appearance"));
+            assert_eq!(html.matches("data-cms-appearance aria-label=").count(), 1);
+            assert!(html.contains("data-navbar-element-key=\"appearance\""));
             assert!(html.contains(&format!("href=\"/{other_language}\" lang=\"{other_language}\"")));
             assert!(html.contains("cms-navigation-controls"));
             assert!(html.contains("Release the scroll lock") || html.contains("closest(\"a[href]\")") || html.contains("closest('a[href]')"));

@@ -61,7 +61,9 @@ Powtórz te kroki na każdej wersji, aby odwiedzający mogli wrócić. Treści t
 samodzielnie. Po ustawieniu języka i zapisaniu strony zmiany jej nawigacji oraz
 stopki dotyczą tylko tej strony.
 
-W sekcji **Strona → Wygląd dla odwiedzających** włącz przełącznik jasnego i
-ciemnego wyglądu. Wybierz wygląd początkowy. Odwiedzający mogą wybrać w nawigacji
-wygląd systemowy, jasny lub ciemny; przeglądarka zapamięta ten wybór. Sprawdź
-własne kolory w obu wariantach.
+W sekcji **Nawigacja → Elementy** wybierz **+ → Przełącznik wyglądu**.
+Przełącznik pojawi się w nawigacji na podglądzie strony. Kliknij go lub jego
+wiersz na liście elementów i wybierz wygląd początkowy: systemowy, jasny albo
+ciemny. Zapisz stronę i sprawdź przełącznik na publicznej stronie; przeglądarka
+odwiedzającego zapamięta jego wybór. Usuń element z nawigacji, aby go ukryć.
+Sprawdź własne kolory w obu wariantach.

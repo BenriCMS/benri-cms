@@ -61,6 +61,8 @@ Repeat on each version so visitors can switch back. Write the translations
 yourself. Navigation and footer edits on a page with a language apply only to
 that page after saving.
 
-In **Page → Visitor appearance**, enable the light/dark switch. Choose the
-initial appearance; visitors can then select System, Light or Dark in navigation.
-Their browser remembers the choice. Check custom colors in both appearances.
+In **Navigation → Elements**, choose **+ → Appearance switch**. The switch
+appears in navigation on the canvas. Click it or its element row to choose the
+initial appearance: System, Light or Dark. Save the page, then try the switch on
+the public page; visitors' browsers remember their choices. Remove the navigation
+element to hide it. Check custom colors in both appearances.
