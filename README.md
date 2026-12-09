@@ -97,6 +97,19 @@ pay for infrastructure and operations. Hosted account signup, checkout, and
 automatic publication are not available yet; the repository includes local trial
 tooling for development.
 
+## Install on your own server
+
+Follow the [self-hosted setup guide](docs/self-hosted-alpha.md#install) for a
+Linux server with Docker Compose and your own domain. The stack runs BenriCMS,
+PostgreSQL, and Caddy for HTTPS; you do not need to install Rust, Node.js, or a
+separate database server on the host.
+
+The guide covers DNS and ports, private configuration and secrets, building and
+starting the services, first-administrator setup, readiness and persistence
+checks, backups, updates, and troubleshooting. For a smaller server, you can
+[build an image elsewhere and transfer it](docs/docker-image-install.md).
+Review the alpha limitations before using it for important content.
+
 ## Find your next step
 
 | You want to… | Start here |
