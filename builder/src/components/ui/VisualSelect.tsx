@@ -196,6 +196,7 @@ export default function VisualSelect({
             onClick={() => onChange(option.value)}
             title={text(option.label)}
             aria-label={text(option.label)}
+            aria-pressed={value === option.value}
           >
             {visualType === 'columns' ? (
               <span

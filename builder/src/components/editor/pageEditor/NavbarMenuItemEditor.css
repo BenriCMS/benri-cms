@@ -9,42 +9,14 @@
   color: var(--text-primary);
 }
 
-.navbar-link-settings__choices {
+.navbar-link-settings__tile {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.navbar-link-settings__choices legend {
-  padding: 0 0 8px;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.navbar-link-settings__choice {
-  display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 40px;
-  padding: 8px 10px;
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  background: var(--bg-primary);
-  cursor: pointer;
-  font-size: 0.875rem;
+  gap: 6px;
+  text-align: center;
 }
 
-.navbar-link-settings__choice:has(input:checked) {
-  border-color: var(--accent-color);
-  background: var(--accent-color-alpha);
-}
-
-.navbar-link-settings__choice input { margin: 0; accent-color: var(--accent-color); }
-.navbar-link-settings__choice:focus-within { outline: 2px solid var(--accent-color); outline-offset: 2px; }
 .navbar-link-settings .form-field > label { color: var(--text-primary); }
 
 .navbar-link-settings select[data-slot='native-select'],

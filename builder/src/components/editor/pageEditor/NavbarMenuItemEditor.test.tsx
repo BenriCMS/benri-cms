@@ -37,7 +37,8 @@ describe('navigation destination choice', () => {
   it('shows section selection alone and removes duplicate URL fields from the generic form', () => {
     locale.language = 'en';
     const html = render({ url: '#features' });
-    expect(html).toContain('Scroll to section');
+    expect(html).toContain('aria-label="Scroll to section" aria-pressed="true"');
+    expect(html).not.toContain('type="radio"');
     expect(html).toContain('Open URL');
     expect(html).toContain('Section to scroll to');
     expect(html).toContain('value="/about#features" selected');
@@ -50,7 +51,8 @@ describe('navigation destination choice', () => {
     locale.language = 'en';
     const html = render({ url: '/contact', target: '_blank' });
     expect(html).toContain('URL to open');
-    expect(html).toContain('value="_blank" selected');
+    expect(html).toContain('aria-label="New tab" aria-pressed="true"');
+    expect(html).toContain('visual-select-option--selected');
     expect(html).not.toContain('Section to scroll to');
     expect(render({ url: '#authored-anchor' })).toContain('Current section (not listed): #authored-anchor');
   });
