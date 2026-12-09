@@ -27,7 +27,7 @@ The source includes:
 - A [contributor backlog](../specifications.md) with nine bounded tasks, four
   tasks requiring scope decisions, and six proposals. Owner administration,
   publication, and commercial operations are tracked separately.
-- Read-only CI workflows for Builder, documentation, PostgreSQL, and a pinned,
+- Read-only CI workflows for contribution rules, Builder, documentation, PostgreSQL, and a pinned,
   checksum-verified Gitleaks scanner.
 - [Dependency and artwork attribution](../../THIRD_PARTY_NOTICES.md), exact
   lockfile inventory, and preserved upstream notice texts. Generated WASM files
@@ -43,7 +43,7 @@ uses Python 3.12. See [testing](../TESTING.md) for exact commands and workflow
 coverage.
 
 Hosted CI evidence must identify the exact revision in this repository and links
-to its Builder, Documentation, Secrets, and three PostgreSQL matrix results.
+to its Builder, Documentation, Secrets, Contribution rules, and three PostgreSQL matrix results.
 Record those results only after the runs complete successfully. Checks from a
 different history or repository do not certify this baseline, and later edits
 require their own relevant checks.

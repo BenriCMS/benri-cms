@@ -3,7 +3,7 @@
     "builder/package-lock.json": "660f580e11a54cd2f9445abf4929f7e0c6fc9207adc19168a8f9474753d12795",
     "builder/pnpm-lock.yaml": "1bcab952a845ff99b493beee635f8ebd8ac2cf03df96358d66d24c02dca13606",
     "core/Cargo.lock": "e8c8964e4d1578226c826f997eb545cab97a210c3a86a47d914cf192f98d7844",
-    "package-lock.json": "5af41cfa7ea1d49052a7e7289fdd642cad910b2523ed715df544887862735aa6",
+    "package-lock.json": "8242b3958d1ecc13f7ce821f77c59bf0bcca397c9ccc96f7a7b3a9455667cdbf",
     "plugins/data-table/Cargo.lock": "d59b8cc1544827d4ae3541dcd5c5a685c178f2d4806a8835c955cc33f54a4e69"
   },
   "manual_notices": [
@@ -22172,6 +22172,29 @@
       "status": "notice-preserved",
       "supplemental_notices": [],
       "version": "2.0.2"
+    },
+    {
+      "development_only": true,
+      "ecosystem": "npm",
+      "id": "npm:husky@9.1.7",
+      "integrity": "sha512-5gs5ytaNjBrh5Ow3zrvdUUY+0VxIuWVL4i9irt6friV+BqdCfmV11CQTWMiBYWHbXhco+J1kHfTOUkePhCDvMA==",
+      "license": "MIT",
+      "lock_license": "MIT",
+      "lockfiles": [
+        "package-lock.json"
+      ],
+      "name": "husky",
+      "notices": [
+        {
+          "file": "licenses/texts/a84ab50793627920239781ad6a48a749bc2fe37707e47fdf8e6cb1f55bc747ab.txt",
+          "sha256": "a84ab50793627920239781ad6a48a749bc2fe37707e47fdf8e6cb1f55bc747ab",
+          "upstream_file": "LICENSE"
+        }
+      ],
+      "source": "https://registry.npmjs.org/husky/-/husky-9.1.7.tgz",
+      "status": "notice-preserved",
+      "supplemental_notices": [],
+      "version": "9.1.7"
     },
     {
       "development_only": true,

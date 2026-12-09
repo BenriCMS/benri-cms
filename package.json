@@ -2,6 +2,9 @@
   "name": "benri-cms",
   "private": true,
   "scripts": {
+    "prepare": "node .husky/install.mjs",
+    "test:contribution-rules": "node scripts/test-contribution-rules.mjs",
+    "check:contribution-rules": "node scripts/check-contribution-rules.mjs ci",
     "core": "bash scripts/run-core.sh",
     "website": "bash scripts/run-core.sh --website",
     "trial": "python3 app/trial/server.py",
@@ -23,6 +26,7 @@
     "react-icons": "^5.6.0"
   },
   "devDependencies": {
-    "prettier": "3.9.4"
+    "prettier": "3.9.4",
+    "husky": "9.1.7"
   }
 }

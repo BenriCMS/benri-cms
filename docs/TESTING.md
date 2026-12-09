@@ -55,6 +55,27 @@ Some plugin source expects generated `src/bindings.rs`; from a clean checkout
 build that component with `cargo component` first, following the
 [plugin guide](../plugins/README.md). A native block needs no WASM build.
 
+## Contribution rules and Git hooks
+
+Install root dependencies with `npm ci`, then run:
+
+```bash
+npm run test:contribution-rules
+```
+
+This uses Node's built-in test runner and temporary Git repositories under
+`.local/`. It exercises actual Husky commits, amend, merges, rebase replay,
+pushes to a local bare remote, PR metadata validation, and safe installer skips
+for CI/production/source archives. It does not push to GitHub or modify your
+working repository's history. See [branch and commit rules](../CONTRIBUTING.md#local-hooks-and-ci-enforcement).
+
+The [Contribution rules workflow](../.github/workflows/contribution-rules.yml)
+runs this suite and checks PR branches, titles, and new commits with read-only
+permissions. It reruns on PR title edits. The `contribution-rules` check must
+be required by main branch protection for server-side enforcement; local hooks
+can be skipped. Root `prepare` activates local hooks after installation, while
+CI skips hook installation and runs the validator directly.
+
 ## Documentation checks
 
 ```bash

@@ -183,12 +183,52 @@ git checkout -b fix/recovery-link
 ```
 
 Use descriptive names such as `feat/new-block`, `fix/recovery-link`, or
-`docs/local-setup`. Keep each contribution focused on one problem. After a branch
+`docs/local-setup`. Branch names use `<type>/<lowercase-kebab-description>`,
+where the type is one of the commit types listed below. Avoid extra path
+segments, spaces, and uppercase letters. Keep each contribution focused on one problem. After a branch
 has been merged, start new work from `main` rather than continuing the old branch.
 
 Open pull requests against `BenriCMS/benri-cms:main`. Maintainers review the change
 and choose the merge method. A merge does not automatically publish a release or
 deploy a service; release and deployment decisions are handled separately.
+
+### Local hooks and CI enforcement
+
+Running root `npm ci` installs Husky automatically through `prepare`. If hooks
+were not installed (for example, dependencies were installed with scripts
+disabled), run `npm run prepare`. You need Node.js on the path used by your Git
+client, including GUI clients. Installing only Builder's dependencies does not
+install the root hooks.
+
+- **Before committing:** the branch must follow the naming rule above. Commits
+  on `main` or an ordinary detached HEAD are rejected; replaying commits during
+  an active rebase is supported.
+- **Commit message:** use a supported Conventional Commit type, optional scope,
+  optional `!`, and a nonempty description. Separate the header and body with a
+  blank line. Emojis are rejected throughout the message. Normal Git merge
+  commits are exempt from the header format, but must also contain no emojis.
+- **Before pushing:** every destination branch is checked. Direct updates and
+  deletion of `main` are blocked on all remotes, including forks, even when the
+  local source branch has another name. Push a contribution branch to your fork
+  and open a PR against canonical `main`. Feature-branch deletion is allowed.
+
+The hooks check contribution metadata; they do not run the application test
+suites for you. Run the checks appropriate to your change before requesting
+review. You can verify the hook behavior with `npm run test:contribution-rules`.
+
+The **Contribution rules** workflow checks the PR branch, title, and every new
+commit, including messages created when local hooks were skipped. PR title
+edits rerun the check. Rename or reword `fixup!`, `squash!`, or Git-generated
+`Revert ...` commits into the documented format before submitting; only real
+merge commits have the header exception. A rejected or duplicate proposal
+should be closed with a reason rather than given an implementation commit.
+
+Husky hooks are local and can be bypassed; repository enforcement requires the
+`contribution-rules` CI check and pull requests in the
+[main protection policy](deploy/github-main-protection.json). Maintainers must
+apply that policy in GitHub; adding this file alone does not activate it.
+Hook installation is skipped in CI, production-only installs, and exported
+source archives without Git metadata.
 
 ## Find the right implementation boundary
 
@@ -292,8 +332,9 @@ breaking changes in the body and use `!` after the type/scope, such as
 `feat(api)!: change the page response format`. A commit type does not promise a
 particular alpha release version; releases are reviewed separately.
 
-Use the same format for the pull request title. This is a contribution convention,
-not a claim that commit hooks or automated release tooling are installed.
+Use the same format for the pull request title. Husky and the Contribution rules
+workflow validate the syntax and emoji rule; reviewers check that descriptions
+are meaningful and imperative. This does not install automated release tooling.
 
 ## Submit a pull request
 
