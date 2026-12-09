@@ -60,9 +60,11 @@ Some GitHub controls depend on public visibility and must be applied and read
 back after the owner's manual change.
 
 - [ ] Activate and verify the [main protection policy](../deploy/github-main-protection.json):
-  require pull requests, all seven CI job checks including `contribution-rules`, resolved conversations,
-  and restrictions on force pushes/deletion. Zero required approving reviews
-  allows a sole maintainer to complete a reviewed change without self-approval.
+  require pull requests, one maintainer approval, all seven CI job checks including
+  `contribution-rules`, resolved conversations, and restrictions on force
+  pushes/deletion. In repository settings, enable squash merging and disable
+  merge commits and rebase merging; GitHub's branch-protection API does not
+  control the repository's available merge methods.
 - [ ] Set and verify the public-fork workflow approval policy. Keep workflow
   tokens read-only and review external contributions before granting workflow
   execution where approval is required.

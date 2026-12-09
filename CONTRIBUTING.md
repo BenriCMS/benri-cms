@@ -188,9 +188,11 @@ where the type is one of the commit types listed below. Avoid extra path
 segments, spaces, and uppercase letters. Keep each contribution focused on one problem. After a branch
 has been merged, start new work from `main` rather than continuing the old branch.
 
-Open pull requests against `BenriCMS/benri-cms:main`. Maintainers review the change
-and choose the merge method. A merge does not automatically publish a release or
-deploy a service; release and deployment decisions are handled separately.
+Open pull requests against `BenriCMS/benri-cms:main`. At least one maintainer
+approval and all required checks must pass. Squash merging is the only supported
+merge method; repository settings disable merge commits and rebase merging. A
+merge does not automatically publish a release or deploy a service; release and
+deployment decisions are handled separately.
 
 ### Local hooks and CI enforcement
 
