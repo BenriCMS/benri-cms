@@ -65,5 +65,6 @@ W sekcji **Nawigacja → Elementy** wybierz **+ → Przełącznik wyglądu**.
 Przełącznik pojawi się w nawigacji na podglądzie strony. Kliknij go lub jego
 wiersz na liście elementów i wybierz wygląd początkowy: systemowy, jasny albo
 ciemny. Zapisz stronę i sprawdź przełącznik na publicznej stronie; przeglądarka
-odwiedzającego zapamięta jego wybór. Usuń element z nawigacji, aby go ukryć.
+odwiedzającego zapamięta jego wybór jasnego lub ciemnego wyglądu.
+Publiczny przełącznik ma ikonę słońca i księżyca. Usuń element z nawigacji, aby go ukryć.
 Sprawdź własne kolory w obu wariantach.

@@ -1414,9 +1414,17 @@ fn build_inline_script(nav: &NavBarData) -> String {
     .navbar__mobile-toggle--active .navbar__mobile-toggle-icon span:nth-child(2) {{ opacity: 0; }}
     .navbar__mobile-toggle--active .navbar__mobile-toggle-icon span:nth-child(3) {{ transform: translateY(-6px) rotate(-45deg); }}
     .navbar__appearance {{ display:inline-flex; align-items:center; gap:.4rem; margin-inline:.5rem; }}
-    .cms-appearance__label {{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }}
-    .navbar__appearance select {{ font:inherit; font-size:.875rem; padding:.45rem .5rem; border:1px solid var(--theme-border,#cbd5e1); border-radius:.5rem; color:var(--theme-text,#172b24); background:var(--theme-surface-elevated,#fff); min-height:44px; cursor:pointer; }}
-    .navbar__appearance select:focus-visible {{ outline:2px solid var(--theme-primary,#146c4c); outline-offset:3px; }}
+    .cms-appearance__toggle {{ display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; width:72px; min-height:44px; margin:0; padding:4px; border:0; border-radius:999px; background:transparent; color:var(--theme-text-muted,#64748b); cursor:pointer; -webkit-tap-highlight-color:transparent; }}
+    .cms-appearance__track {{ position:relative; display:block; width:64px; height:32px; border:1px solid var(--theme-border,#cbd5e1); border-radius:999px; background:var(--theme-surface,#f1f5f9); box-sizing:border-box; transition:background .2s,border-color .2s; }}
+    .cms-appearance__thumb {{ position:absolute; top:2px; left:2px; width:26px; height:26px; border-radius:50%; background:var(--theme-surface-elevated,#fff); box-shadow:0 1px 4px #00000024; transition:transform .2s ease,background .2s; }}
+    .cms-appearance__sun,.cms-appearance__moon {{ position:absolute; top:7px; transition:color .2s; }}
+    .cms-appearance__sun {{ left:7px; }}
+    .cms-appearance__moon {{ right:7px; }}
+    .cms-appearance__toggle[aria-checked="true"] .cms-appearance__thumb {{ transform:translateX(32px); }}
+    .cms-appearance__toggle[aria-checked="false"] .cms-appearance__sun,.cms-appearance__toggle[aria-checked="true"] .cms-appearance__moon {{ color:var(--theme-primary,#146c4c); }}
+    .cms-appearance__toggle:hover .cms-appearance__track {{ border-color:var(--theme-primary,#146c4c); }}
+    .cms-appearance__toggle:focus-visible {{ outline:2px solid var(--theme-primary,#146c4c); outline-offset:2px; }}
+    @media(prefers-reduced-motion:reduce) {{ .cms-appearance__toggle * {{ transition:none; }} }}
     .navbar__container:has(.navbar__appearance) {{ grid-template-columns:auto minmax(0,1fr) auto auto; }}
     .navbar__container:has(.navbar__appearance)>.navbar__mobile-toggle {{ grid-column:4; }}
     @media (max-width: {mobile_max}) {{ .navbar .navbar__actions:has(>.navbar__appearance) {{ display:flex; }} .navbar .navbar__actions:has(>.navbar__appearance)>:not(.navbar__appearance) {{ display:none; }} }}
@@ -1705,15 +1713,9 @@ fn build_ordered_navbar_elements(nav: &NavBarData) -> String {
 }
 
 fn build_appearance(nav: &NavBarData) -> String {
-    let mode = nav.appearance.as_ref().map(|settings| settings.default_mode.as_str()).unwrap_or("system");
-    let mode = if matches!(mode, "light" | "dark") { mode } else { "system" };
-    let polish = nav.appearance_language.split('-').next() == Some("pl");
-    let label = if polish { "Wygląd" } else { "Appearance" };
-    let labels = if polish { [("system", "Systemowy"), ("light", "Jasny"), ("dark", "Ciemny")] } else { [("system", "System"), ("light", "Light"), ("dark", "Dark")] };
-    let options = labels.iter().map(|(value,label)| {
-        format!("<option value=\"{}\"{}>{}</option>", value, if *value == mode { " selected" } else { "" }, label)
-    }).collect::<String>();
-    format!(r#"<label class="navbar__appearance cms-appearance" data-navbar-element-key="appearance"><span class="cms-appearance__label">{label}</span><select data-cms-appearance aria-label="{label}">{options}</select></label>"#)
+    let dark = nav.appearance.as_ref().is_some_and(|settings| settings.default_mode == "dark");
+    let label = if nav.appearance_language.split('-').next() == Some("pl") { "Tryb ciemny" } else { "Dark mode" };
+    format!(r#"<span class="navbar__appearance cms-appearance" data-navbar-element-key="appearance"><button type="button" class="cms-appearance__toggle" data-cms-appearance role="switch" aria-label="{label}" aria-checked="{dark}" title="{label}"><span class="cms-appearance__track" aria-hidden="true"><span class="cms-appearance__thumb"></span><svg class="cms-appearance__sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg><svg class="cms-appearance__moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.9 13A9 9 0 0 1 11 3.1a9 9 0 1 0 9.9 9.9Z"/></svg></span></button></span>"#)
 }
 
 fn normalized_element_order(nav: &NavBarData) -> Vec<String> {
@@ -3096,8 +3098,9 @@ mod tests {
         })).unwrap();
         let html = super::build_ordered_navbar_elements(&nav);
         assert_eq!(html.matches("data-navbar-element-key=\"appearance\"").count(), 1);
-        assert!(html.contains("aria-label=\"Wygląd\""));
-        assert!(html.contains("value=\"dark\" selected"));
+        assert!(html.contains("role=\"switch\" aria-label=\"Tryb ciemny\""));
+        assert!(html.contains("aria-checked=\"true\""));
+        assert!(!html.contains("<select data-cms-appearance"));
         assert!(html.find("data-cms-appearance").unwrap() < html.find("cta:primary").unwrap());
         let disabled: super::NavBarData = serde_json::from_value(serde_json::json!({"appearance":{"enabled":false}})).unwrap();
         assert!(!super::build_ordered_navbar_elements(&disabled).contains("data-cms-appearance"));

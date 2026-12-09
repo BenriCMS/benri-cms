@@ -144,13 +144,15 @@ pages continue using the shared site elements. Language links are managed per
 page, rather than as an automatically synchronized translation group.
 
 Under **Navigation → Elements**, use **+ → Appearance switch** to add the public
-System/Light/Dark control. Click its row or the switch on the canvas to choose
+sun/moon toggle for light and dark appearance. Click its row or the switch on the canvas to choose
 the default appearance with tiles. Remove the element to hide the switch. It is
 rendered by the navigation component in both Builder and public pages, including
 mobile navigation. Shared navigation makes the setting apply across pages;
 localized pages with their own navigation retain independent settings.
 The selection is stored in this site's browser local storage, applied before
-painting and synchronized between tabs; System follows OS changes.
+painting and synchronized between tabs. The System default follows OS changes
+until the visitor uses the toggle; clicking then remembers their explicit light
+or dark choice.
 This is independent of Builder's own appearance preference. The renderer sets
 `data-cms-appearance="light|dark"` on `html` and supplies dark theme tokens.
 Benri's product theme also adapts its starter's authored colors. Other themes or

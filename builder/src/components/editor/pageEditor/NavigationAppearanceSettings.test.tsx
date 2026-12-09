@@ -6,13 +6,16 @@ import NavigationAppearanceSettings from './NavigationAppearanceSettings';
 const locale = vi.hoisted(() => ({ language: 'en' }));
 vi.mock('../../../i18n', () => ({ useI18n: () => ({ ...locale, text: (message: string) => message }) }));
 
-function visitor({ stored, dark = false, blockedStorage = false, defaultMode = 'system' }: {
-  stored?: string; dark?: boolean; blockedStorage?: boolean; defaultMode?: string;
+function visitor({ stored, dark = false, blockedStorage = false, defaultMode = 'system', legacySelect = false }: {
+  stored?: string; dark?: boolean; blockedStorage?: boolean; defaultMode?: string; legacySelect?: boolean;
 } = {}) {
   const events: Record<string, (event?: any) => void> = {};
   const root = { dataset: {} as Record<string, string>, style: {} as Record<string, string> };
+  const attributes: Record<string, string> = {};
   const control = {
     value: '',
+    tagName: legacySelect ? 'SELECT' : 'BUTTON',
+    setAttribute: (name: string, value: string) => { attributes[name] = value; },
     addEventListener: (name: string, handler: () => void) => { events[`control:${name}`] = handler; },
   };
   const media = { matches: dark, addEventListener: (name: string, handler: () => void) => { events[`media:${name}`] = handler; } };
@@ -35,7 +38,7 @@ function visitor({ stored, dark = false, blockedStorage = false, defaultMode = '
     },
   };
   new Function(...Object.keys(context), runtime)(...Object.values(context));
-  return { root, control, media, events, writes };
+  return { root, control, media, events, writes, attributes };
 }
 
 describe('public visitor appearance', () => {
@@ -45,14 +48,14 @@ describe('public visitor appearance', () => {
     expect(page.root.style.colorScheme).toBe('dark');
     expect(page.writes).toEqual([]);
     page.events.DOMContentLoaded();
-    expect(page.control.value).toBe('system');
+    expect(page.attributes['aria-checked']).toBe('true');
     page.media.matches = false;
     page.events['media:change']();
     expect(page.root.dataset.cmsAppearance).toBe('light');
   });
 
   it('restores an explicit preference, preserves it over OS changes, and permits returning to System', () => {
-    const page = visitor({ stored: 'light', dark: true });
+    const page = visitor({ stored: 'light', dark: true, legacySelect: true });
     expect(page.root.dataset.cmsAppearance).toBe('light');
     page.events.DOMContentLoaded();
     page.events['media:change']();
@@ -68,9 +71,23 @@ describe('public visitor appearance', () => {
     expect(invalid.root.dataset.cmsAppearance).toBe('dark');
     const blocked = visitor({ blockedStorage: true, dark: true });
     blocked.events.DOMContentLoaded();
-    blocked.control.value = 'light';
-    expect(() => blocked.events['control:change']()).not.toThrow();
+    expect(() => blocked.events['control:click']()).not.toThrow();
     expect(blocked.root.dataset.cmsAppearance).toBe('light');
+  });
+
+  it('toggles the resolved appearance, remembers it, and updates the accessible switch state', () => {
+    const page = visitor({ dark: true });
+    page.events.DOMContentLoaded();
+    expect(page.attributes['aria-checked']).toBe('true');
+    page.events['control:click']();
+    expect(page.root.dataset.cmsAppearance).toBe('light');
+    expect(page.attributes['aria-checked']).toBe('false');
+    page.media.matches = false;
+    page.events['media:change']();
+    page.events['control:click']();
+    expect(page.root.dataset.cmsAppearance).toBe('dark');
+    expect(page.attributes['aria-checked']).toBe('true');
+    expect(page.writes).toEqual([['cms.appearance', 'light'], ['cms.appearance', 'dark']]);
   });
 
   it('synchronizes another tab and returns to the page default when preference is removed', () => {

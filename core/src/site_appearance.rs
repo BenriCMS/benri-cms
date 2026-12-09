@@ -69,12 +69,7 @@ const APPEARANCE_SCRIPT: &str = include_str!("site_appearance.js");
 
 const APPEARANCE_CSS: &str = r#"
 html[data-cms-appearance="dark"]{--theme-background:#101a17;--theme-surface:#18251f;--theme-surface-elevated:#1f3028;--theme-text:#eef5ef;--theme-text-muted:#b1c2b6;--theme-border:#3b4e41;--theme-primary:#a6d6ad;--theme-secondary:#d6f279}
-.cms-appearance{display:inline-flex;align-items:center;gap:.4rem;font:inherit;color:var(--theme-text);margin-inline:.5rem;max-width:100%;grid-column:4;grid-row:1}
-.cms-appearance__label{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.cms-appearance select{font:inherit;font-size:.875rem;line-height:1.4;padding:.45rem .5rem;max-width:100%;border:1px solid var(--theme-border,#cbd5e1);border-radius:.5rem;color:var(--theme-text,#172b24);background:var(--theme-surface-elevated,#fff);cursor:pointer;min-height:44px}
-.cms-appearance select:focus-visible{outline:2px solid var(--theme-primary,#146c4c);outline-offset:3px}
-.navbar__container:has(>.cms-appearance){grid-template-columns:auto minmax(0,1fr) auto auto auto}
-.navbar__container:has(>.cms-appearance)>.navbar__mobile-toggle{grid-column:5}
+
 "#;
 
 #[cfg(test)]

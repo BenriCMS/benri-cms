@@ -64,5 +64,6 @@ that page after saving.
 In **Navigation → Elements**, choose **+ → Appearance switch**. The switch
 appears in navigation on the canvas. Click it or its element row to choose the
 initial appearance: System, Light or Dark. Save the page, then try the switch on
-the public page; visitors' browsers remember their choices. Remove the navigation
+the public page: use the sun/moon toggle to change between light and dark.
+Visitors' browsers remember their choices. Remove the navigation
 element to hide it. Check custom colors in both appearances.
