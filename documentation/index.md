@@ -18,8 +18,11 @@ That’s what we want BenriCMS to be. Our mission is to make it easy to build fa
 ## Set up a website
 
 If you are responsible for installing BenriCMS, follow the
-[self-hosting guide](../docs/self-hosted-alpha.md). Developers can use the
-[source development guide](../docs/development.md).
+[self-hosting guide](../docs/self-hosted-alpha.md#install). It takes you through
+server requirements, DNS, PostgreSQL, HTTPS, first-administrator setup, backups,
+and updates using Docker Compose. You can also
+[build an image on another machine and transfer it](../docs/docker-image-install.md).
+Developers can use the [source development guide](../docs/development.md).
 
 ## Extend your project
 

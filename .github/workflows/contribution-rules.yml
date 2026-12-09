@@ -1,0 +1,31 @@
+name: Contribution rules
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  contribution-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install hook tooling without activating hooks in CI
+        run: npm ci
+        env:
+          HUSKY: '0'
+      - name: Test contribution rules and real Git hooks
+        run: npm run test:contribution-rules
+      - name: Check PR branch, title, and commits
+        if: github.event_name == 'pull_request'
+        run: npm run check:contribution-rules

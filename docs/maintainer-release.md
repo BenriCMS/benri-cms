@@ -39,7 +39,7 @@ and current commit checks for the publication decision.
   unauthenticated 404 while the repository is private is not sufficient proof
   that an object was excluded.
 - [ ] Require passing hosted checks for the exact final source revision:
-  Builder, Documentation, Secrets, and PostgreSQL 15/16/17. Record workflow links
+  Builder, Documentation, Secrets, Contribution rules, and PostgreSQL 15/16/17. Record workflow links
   and that revision in the [source-preview notes](releases/public-alpha-source.md).
   Earlier runs and checks on another repository are separate evidence.
 - [ ] Verify administrator/recovery access, read-only Actions token defaults,
@@ -60,7 +60,7 @@ Some GitHub controls depend on public visibility and must be applied and read
 back after the owner's manual change.
 
 - [ ] Activate and verify the [main protection policy](../deploy/github-main-protection.json):
-  require pull requests, the actual six CI job checks, resolved conversations,
+  require pull requests, all seven CI job checks including `contribution-rules`, resolved conversations,
   and restrictions on force pushes/deletion. Zero required approving reviews
   allows a sole maintainer to complete a reviewed change without self-approval.
 - [ ] Set and verify the public-fork workflow approval policy. Keep workflow

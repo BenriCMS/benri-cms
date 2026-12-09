@@ -32,6 +32,48 @@ occurs in the editor, saved public page, or both. Use sample content and sanitiz
 logs. Suspected vulnerabilities belong in the [private security reporting flow](SECURITY.md),
 not ordinary issues.
 
+### Issue numbers, roadmap, and priorities
+
+Use GitHub's existing issue numbers, such as `#2`, to reference work. Keep titles
+descriptive; do not add another numbering scheme or use issue numbers as a
+priority order. The [contributor index](https://github.com/BenriCMS/benri-cms/issues/1)
+is the roadmap entry point. When a contributor project is available, link it
+from that index and use these conventions.
+
+| Status | Meaning |
+| --- | --- |
+| Needs scope | A proposal or task still needs a maintainer decision, prerequisites, or acceptance criteria |
+| Ready | Scope, local setup, dependencies, and observable acceptance are clear; work can start |
+| In progress | A contributor has started and coordinated in the issue |
+| In review | A pull request is ready for maintainer review |
+| Done | The change is merged and its required acceptance is recorded, or the agreed task outcome is complete |
+
+Declined or duplicate issues should be closed with a reason; they are not
+completed implementation. A proposal does not become Ready merely because it
+has a high priority.
+
+Maintainers assign a dedicated Priority field:
+
+| Priority | Meaning |
+| --- | --- |
+| Urgent | Active security incidents, data loss, or widespread breakage |
+| High | Correctness and reliable installation |
+| Medium | Useful improvements and contributor tooling |
+| Low | Optional enhancements |
+
+Priority reflects impact, not implementation order or a delivery promise.
+Dependencies still apply. Leave untriaged work and unaccepted proposals
+unprioritized; a blank priority does not mean Low. Report suspected security
+incidents privately using [SECURITY.md](SECURITY.md).
+
+Use an optional Effort field of Small, Medium, or Large to describe the expected
+scope, not a deadline. Maintainers should keep three project views: **Start
+here** (Ready tasks with `help wanted`, sorted by priority), **Development
+board** (grouped by status), and **Proposals** (awaiting scope decisions).
+Leave tasks unassigned until someone volunteers and coordinates with a
+maintainer. Use `good first issue` only when the task has clear instructions,
+bounded scope, and suitable support for a newcomer.
+
 ## Development setup
 
 The full setup and troubleshooting reference is [development and builds](docs/development.md).
@@ -65,7 +107,33 @@ script can also update generated artifacts or lockfiles; inspect those changes
 before committing. Docker uses pnpm 10.33.2 and a frozen Builder lockfile. If a
 Builder dependency changes, keep its npm and pnpm lockfiles aligned.
 
-Start Core in terminal 1:
+### Prepare PostgreSQL
+
+**PostgreSQL is required to run Core.** It is the only supported database
+backend; there is no embedded database fallback. Use PostgreSQL 15, 16, or 17.
+The role and database must exist before Core starts; Core applies its schema
+migrations automatically. Choose one of these paths:
+
+- **Local Docker database (recommended):** start Docker Engine with Compose
+  available and leave `DATABASE_URL` unset in the Core terminal. `npm run core`
+  starts PostgreSQL 17, waits for its healthcheck, and sets the connection URL.
+  The local database and role are both `cms`; the database port is
+  `127.0.0.1:5432`. If that port is occupied, export `CMS_POSTGRES_PORT=5433`
+  before starting Core. Data persists in a named Docker volume between runs.
+- **An existing PostgreSQL server:** create a dedicated development database
+  and a login role that owns it, then export `DATABASE_URL` in the Core
+  terminal. The helper skips Docker when this variable is set. Follow the
+  [existing-server setup](docs/development.md#use-an-existing-postgresql-server)
+  for role/database creation and a connection check.
+
+See [database setup and lifecycle](docs/development.md#prepare-the-development-database)
+for the local password defaults, explicit Compose commands, stopping the
+database, and troubleshooting retained credentials. Use development content;
+database acceptance tests require a separate disposable test database.
+
+### Start Core and Builder
+
+Start Core in terminal 1, using the database choice above:
 
 ```bash
 CMS_ENV=development \
@@ -75,10 +143,16 @@ CMS_SETUP_TOKEN=local-development-setup-token-change-me \
 npm run core
 ```
 
-With `DATABASE_URL` unset, this starts the local Compose PostgreSQL service.
-Export your own PostgreSQL URL first to use an existing database instead. Core
-reads exported environment variables; copying `.env` does not configure a Cargo
-process. Run Core as your normal user.
+Core reads exported environment variables; copying `.env` does not configure a
+Cargo process. Run Core as your normal user. Once Core is listening, check its
+database-backed readiness from another terminal:
+
+```bash
+curl --fail http://localhost:8080/api/health/ready
+```
+
+Expect HTTP 200 before testing the editor. A running Builder alone does not
+confirm that Core or PostgreSQL is ready.
 
 Start Builder in terminal 2:
 
@@ -109,12 +183,52 @@ git checkout -b fix/recovery-link
 ```
 
 Use descriptive names such as `feat/new-block`, `fix/recovery-link`, or
-`docs/local-setup`. Keep each contribution focused on one problem. After a branch
+`docs/local-setup`. Branch names use `<type>/<lowercase-kebab-description>`,
+where the type is one of the commit types listed below. Avoid extra path
+segments, spaces, and uppercase letters. Keep each contribution focused on one problem. After a branch
 has been merged, start new work from `main` rather than continuing the old branch.
 
 Open pull requests against `BenriCMS/benri-cms:main`. Maintainers review the change
 and choose the merge method. A merge does not automatically publish a release or
 deploy a service; release and deployment decisions are handled separately.
+
+### Local hooks and CI enforcement
+
+Running root `npm ci` installs Husky automatically through `prepare`. If hooks
+were not installed (for example, dependencies were installed with scripts
+disabled), run `npm run prepare`. You need Node.js on the path used by your Git
+client, including GUI clients. Installing only Builder's dependencies does not
+install the root hooks.
+
+- **Before committing:** the branch must follow the naming rule above. Commits
+  on `main` or an ordinary detached HEAD are rejected; replaying commits during
+  an active rebase is supported.
+- **Commit message:** use a supported Conventional Commit type, optional scope,
+  optional `!`, and a nonempty description. Separate the header and body with a
+  blank line. Emojis are rejected throughout the message. Normal Git merge
+  commits are exempt from the header format, but must also contain no emojis.
+- **Before pushing:** every destination branch is checked. Direct updates and
+  deletion of `main` are blocked on all remotes, including forks, even when the
+  local source branch has another name. Push a contribution branch to your fork
+  and open a PR against canonical `main`. Feature-branch deletion is allowed.
+
+The hooks check contribution metadata; they do not run the application test
+suites for you. Run the checks appropriate to your change before requesting
+review. You can verify the hook behavior with `npm run test:contribution-rules`.
+
+The **Contribution rules** workflow checks the PR branch, title, and every new
+commit, including messages created when local hooks were skipped. PR title
+edits rerun the check. Rename or reword `fixup!`, `squash!`, or Git-generated
+`Revert ...` commits into the documented format before submitting; only real
+merge commits have the header exception. A rejected or duplicate proposal
+should be closed with a reason rather than given an implementation commit.
+
+Husky hooks are local and can be bypassed; repository enforcement requires the
+`contribution-rules` CI check and pull requests in the
+[main protection policy](deploy/github-main-protection.json). Maintainers must
+apply that policy in GitHub; adding this file alone does not activate it.
+Hook installation is skipped in CI, production-only installs, and exported
+source archives without Git metadata.
 
 ## Find the right implementation boundary
 
@@ -218,8 +332,9 @@ breaking changes in the body and use `!` after the type/scope, such as
 `feat(api)!: change the page response format`. A commit type does not promise a
 particular alpha release version; releases are reviewed separately.
 
-Use the same format for the pull request title. This is a contribution convention,
-not a claim that commit hooks or automated release tooling are installed.
+Use the same format for the pull request title. Husky and the Contribution rules
+workflow validate the syntax and emoji rule; reviewers check that descriptions
+are meaningful and imperative. This does not install automated release tooling.
 
 ## Submit a pull request
 
