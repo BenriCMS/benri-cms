@@ -24,7 +24,9 @@ const cta = render('cta-section', { headline: 'CTA', background_type: 'color', b
 const grid = render('feature-grid', { background_type: 'gradient', background_gradient: 'linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%)', card_background_color: '#ffffff', card_style: 'bordered', features: [{ title: 'Feature' }] });
 const brandGrid = render('feature-grid', { background_type: 'color', background_color: '#146c4c', features: [] });
 const css = ['nav-bar', 'cta-section', 'feature-grid'].map(plugin => readFileSync(join(root, 'themes/default/plugin_styles', `${plugin}.css`), 'utf8')).join('\n');
-const appearance = readFileSync(join(root, 'core/src/site_appearance.rs'), 'utf8').match(/const APPEARANCE_CSS: &str = r#"([\s\S]*?)"#;/)[1];
+const adaptiveAppearance = readFileSync(join(root, 'core/src/site_appearance.rs'), 'utf8').match(/const APPEARANCE_CSS: &str = r#"([\s\S]*?)"#;/)[1];
+const darkColors = { ...JSON.parse(readFileSync(join(root, 'themes/default/theme.json'), 'utf8')).colors, ...JSON.parse(readFileSync(join(root, 'themes/dark-theme/theme.json'), 'utf8')).colors };
+const appearance = 'html[data-cms-appearance="dark"]{' + Object.entries(darkColors).map(([name,value]) => '--theme-' + name.replaceAll('_','-') + ':' + value + ';').join('') + '}' + adaptiveAppearance;
 const runtime = readFileSync(join(root, 'core/src/site_appearance.js'), 'utf8');
 const harness = String.raw`
 addEventListener('DOMContentLoaded', () => {
@@ -44,7 +46,7 @@ addEventListener('DOMContentLoaded', () => {
   results.darkGradient = !style('#neutral .feature-grid').backgroundImage.includes('rgb(255, 255, 255)');
   results.darkButton = style(button(1)).backgroundColor === color('--theme-surface-elevated');
   results.darkButtonText = style(button(1)).color === color('--theme-text');
-  results.darkThemeButtonText = style(button(3)).color === 'rgb(16, 26, 23)';
+  results.darkThemeButtonText = style(button(3)).color === color('--theme-background');
   results.darkNavbarCta = style('.navbar__cta--primary').backgroundColor === color('--theme-surface-elevated');
   results.brandButtonPreserved = style(button(2)).backgroundColor === 'rgb(20, 108, 76)' && style(button(2)).color === 'rgb(255, 255, 255)';
   results.brandGridPreserved = style('#brand .feature-grid').backgroundColor === 'rgb(20, 108, 76)';

@@ -154,7 +154,9 @@ painting and synchronized between tabs. The System default follows OS changes
 until the visitor uses the toggle; clicking then remembers their explicit light
 or dark choice.
 This is independent of Builder's own appearance preference. The renderer sets
-`data-cms-appearance="light|dark"` on `html` and supplies dark theme tokens.
+`data-cms-appearance="light|dark"` on `html` and uses the installed **Dark**
+theme’s palette for dark appearance. If that theme is unavailable, the bundled
+Dark palette is used. Light appearance keeps the active website theme.
 Benri's product theme also adapts its starter's authored colors. Other themes or
 custom component colors may need CSS using this attribute. CTA Section, Feature
 Grid and navigation CTA buttons adapt saved pale neutral backgrounds to dark

@@ -389,7 +389,8 @@ impl Renderer {
         html.push_str(&format!("<!DOCTYPE html>\n<html lang=\"{}\">\n<head>\n", escape_html(&language)));
         html.push_str("<meta charset=\"UTF-8\">\n");
         html.push_str(&crate::site_localization::render_alternates(&language_links));
-        html.push_str(&crate::site_appearance::render_head(&appearance));
+        let dark_theme = self.theme_registry.get_theme("dark-theme").await;
+        html.push_str(&crate::site_appearance::render_head(&appearance, dark_theme.as_ref().map(|theme| &theme.config.colors)));
         html.push_str(
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n",
         );

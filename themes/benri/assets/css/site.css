@@ -114,17 +114,6 @@ button, input, select, textarea { font: inherit; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 /* The visitor switch changes theme tokens and the starter's authored colors. */
-html[data-cms-appearance="dark"] {
-  --theme-primary: #a6d6ad;
-  --theme-secondary: #d6f279;
-  --theme-accent: #d6f279;
-  --theme-background: #101a17;
-  --theme-surface: #18251f;
-  --theme-surface-elevated: #1f3028;
-  --theme-text: #eef5ef;
-  --theme-text-muted: #b1c2b6;
-  --theme-border: #3b4e41;
-}
 html[data-cms-appearance="dark"] .navbar {
   --navbar-bg-color: var(--theme-background) !important;
   --navbar-logo-color: var(--theme-text) !important;
@@ -180,7 +169,7 @@ html[data-cms-appearance="dark"] .benri-stack { background: var(--theme-surface-
 html[data-cms-appearance="dark"] .benri-stack span,
 html[data-cms-appearance="dark"] .benri-developers .benri-eyebrow { color: var(--theme-primary); }
 html[data-cms-appearance="dark"] .benri-workflow .feature-grid__icon-wrapper,
-html[data-cms-appearance="dark"] .benri-status { background: #294631; color: var(--theme-primary); border-color: var(--theme-border); }
+html[data-cms-appearance="dark"] .benri-status { background: var(--theme-surface-elevated); color: var(--theme-primary); border-color: var(--theme-border); }
 html[data-cms-appearance="dark"] .benri-faq {
   --faq-heading-color: var(--theme-text) !important;
   --faq-description-color: var(--theme-text-muted) !important;
@@ -199,9 +188,11 @@ html[data-cms-appearance="dark"] .footer {
   --footer-logo-color: var(--theme-text) !important;
   --footer-divider-color: var(--theme-border) !important;
 }
-/* Filled calls to action retain their dark green background and white text. */
-html[data-cms-appearance="dark"] .benri-link-button { background: #146c4c; }
-html[data-cms-appearance="dark"] .benri-link-button:hover { background: #104d39; }
+/* Dark appearance follows the same palette as the selectable Dark theme. */
+html[data-cms-appearance="dark"] .benri-link-button,
+html[data-cms-appearance="dark"] .text-block a.benri-link-button { background: var(--theme-primary); color: var(--cms-primary-foreground); }
+html[data-cms-appearance="dark"] .benri-link-button:hover { background: var(--theme-secondary); }
+html[data-cms-appearance="dark"] .navbar__logo-text::after { background: var(--theme-primary); }
 
 html[data-cms-appearance="dark"] .benri-hero .hero__title { color: var(--theme-text) !important; }
 html[data-cms-appearance="dark"] .benri-hero .hero__description { color: var(--theme-text-muted) !important; }

@@ -51,12 +51,16 @@ pub(crate) fn resolve_navigation(navigation: &Value, layout: &Value) -> Value {
         .unwrap_or_else(|| serde_json::json!({}))
 }
 
-pub(crate) fn render_head(layout: &Value) -> String {
+pub(crate) fn render_head(
+    layout: &Value,
+    dark_colors: Option<&crate::theme::ThemeColors>,
+) -> String {
     let Some(settings) = configuration(layout).filter(|settings| settings.enabled) else {
         return String::new();
     };
     format!(
-        "<style>{}</style>\n<script data-consent-category=\"necessary\">var cmsAppearanceDefault='{}';\n{}</script>\n",
+        "<style>{}{}</style>\n<script data-consent-category=\"necessary\">var cmsAppearanceDefault='{}';\n{}</script>\n",
+        dark_palette_css(dark_colors),
         APPEARANCE_CSS,
         settings.default_mode.as_str(),
         APPEARANCE_SCRIPT
@@ -67,9 +71,33 @@ pub(crate) fn render_head(layout: &Value) -> String {
 // OS while System is selected. Store only an explicit visitor choice.
 const APPEARANCE_SCRIPT: &str = include_str!("site_appearance.js");
 
-const APPEARANCE_CSS: &str = r#"
-html[data-cms-appearance="dark"]{--theme-background:#101a17;--theme-surface:#18251f;--theme-surface-elevated:#1f3028;--theme-text:#eef5ef;--theme-text-muted:#b1c2b6;--theme-border:#3b4e41;--theme-primary:#a6d6ad;--theme-secondary:#d6f279;--cms-dark-surface:var(--theme-surface);--cms-dark-surface-elevated:var(--theme-surface-elevated);--cms-dark-text:var(--theme-text);--cms-dark-border:var(--theme-border);--cms-primary-foreground:#101a17}
+fn fallback_dark_colors() -> crate::theme::ThemeColors {
+    let mut base: Value = serde_json::from_str(include_str!("../../themes/default/theme.json"))
+        .expect("valid default theme");
+    let dark: Value = serde_json::from_str(include_str!("../../themes/dark-theme/theme.json"))
+        .expect("valid dark theme");
+    base["colors"]
+        .as_object_mut()
+        .unwrap()
+        .extend(dark["colors"].as_object().unwrap().clone());
+    serde_json::from_value(base["colors"].clone()).expect("valid theme colors")
+}
 
+fn dark_palette_css(dark_colors: Option<&crate::theme::ThemeColors>) -> String {
+    let colors = dark_colors.cloned().unwrap_or_else(fallback_dark_colors);
+    let values = serde_json::to_value(colors).expect("theme colors serialize");
+    let mut css = String::from("html[data-cms-appearance=\"dark\"]{");
+    for (name, value) in values.as_object().unwrap() {
+        if let Some(color) = value.as_str() {
+            css.push_str(&format!("--theme-{}:{};", name.replace('_', "-"), color));
+        }
+    }
+    css.push('}');
+    css
+}
+
+const APPEARANCE_CSS: &str = r#"
+html[data-cms-appearance="dark"]{--cms-dark-surface:var(--theme-surface);--cms-dark-surface-elevated:var(--theme-surface-elevated);--cms-dark-text:var(--theme-text);--cms-dark-border:var(--theme-border);--cms-primary-foreground:var(--theme-background)}
 "#;
 
 #[cfg(test)]
@@ -80,8 +108,8 @@ mod tests {
     #[test]
     fn validates_optional_configuration_and_preserves_legacy_pages() {
         assert!(valid_appearance(&json!({})));
-        assert!(render_head(&json!({})).is_empty());
-        assert!(render_head(&json!({"appearance":{"enabled":false}})).is_empty());
+        assert!(render_head(&json!({}), None).is_empty());
+        assert!(render_head(&json!({"appearance":{"enabled":false}}), None).is_empty());
         assert!(valid_appearance(
             &json!({"appearance":{"enabled":true,"default_mode":"system"}})
         ));
@@ -98,12 +126,31 @@ mod tests {
 
     #[test]
     fn early_bootstrap_is_necessary_and_uses_validated_mode() {
-        let html = render_head(&json!({"appearance":{"enabled":true,"default_mode":"dark"}}));
+        let html = render_head(
+            &json!({"appearance":{"enabled":true,"default_mode":"dark"}}),
+            None,
+        );
         assert!(html.contains("data-consent-category=\"necessary\""));
         assert!(html.contains("cmsAppearanceDefault='dark'"));
         assert!(html.contains("localStorage.getItem"));
         assert!(html.contains("prefers-color-scheme: dark"));
         assert!(html.contains("addEventListener('change',apply)"));
+    }
+
+    #[test]
+    fn visitor_palette_matches_selectable_dark_theme_and_accepts_runtime_changes() {
+        let definition: Value = serde_json::from_str(include_str!("../../themes/dark-theme/theme.json")).unwrap();
+        let css = dark_palette_css(None);
+        for (name, value) in definition["colors"].as_object().unwrap() {
+            assert!(css.contains(&format!("--theme-{}:{};", name.replace('_', "-"), value.as_str().unwrap())));
+        }
+        let mut runtime = fallback_dark_colors();
+        runtime.background = Some("#121314".into());
+        runtime.surface = Some("#232425".into());
+        let custom = dark_palette_css(Some(&runtime));
+        assert!(custom.contains("--theme-background:#121314;"));
+        assert!(custom.contains("--theme-surface:#232425;"));
+        assert!(!custom.contains("--theme-background:#0f172a;"));
     }
 
     #[test]
