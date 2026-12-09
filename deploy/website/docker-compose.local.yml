@@ -1,0 +1,22 @@
+# Dedicated local product website. Never reuses the example site's database.
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: benri_website
+      POSTGRES_USER: benri_website
+      POSTGRES_PASSWORD: ${BENRI_WEBSITE_POSTGRES_PASSWORD:?Run npm run website}
+    ports:
+      - "127.0.0.1:${BENRI_WEBSITE_DB_PORT:-55433}:5432"
+    volumes:
+      - website-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -U, benri_website, -d, benri_website]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    mem_limit: 512m
+
+volumes:
+  website-postgres:

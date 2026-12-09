@@ -1,0 +1,251 @@
+.content-grid {
+  padding: var(--cg-pt, var(--theme-spacing-xl, 2.5rem))
+    var(--cg-px, var(--theme-spacing-lg, 1.5rem))
+    var(--cg-pb, var(--theme-spacing-xl, 2.5rem));
+  max-width: 1280px;
+  margin: 0 auto;
+  --content-grid-animation-duration: 1.1s;
+  --content-grid-animation-easing: cubic-bezier(0.4, 0, 0.2, 1);
+  --content-grid-animation-distance: 64px;
+  --content-grid-animation-slide-distance: 96px;
+  --content-grid-animation-scale: 0.86;
+}
+
+.content-grid__inner {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--cg-gap, var(--theme-spacing-lg, 1.5rem));
+}
+
+.content-grid--cols-1 .content-grid__inner {
+  grid-template-columns: minmax(0, 1fr);
+}
+.content-grid--cols-3 .content-grid__inner {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.content-grid--cols-4 .content-grid__inner {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.content-grid__cell {
+  min-width: 0;
+  border-radius: var(--theme-radius-lg, 12px);
+}
+
+.content-grid__cell--plugin > * {
+  box-sizing: border-box;
+  height: 100%;
+  min-width: 0;
+  width: 100%;
+}
+
+.content-grid__cell--card,
+.content-grid__cell--text,
+.content-grid__cell--button,
+.content-grid__cell--html {
+  background: var(--theme-surface-elevated, #f8fafc);
+  border: 1px solid var(--theme-border, #e2e8f0);
+}
+
+.content-grid__cell--card {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.content-grid__body,
+.content-grid__cell--text,
+.content-grid__cell--button,
+.content-grid__cell--html {
+  padding: var(--theme-spacing-lg, 1.5rem);
+}
+
+.content-grid__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--theme-spacing-sm, 0.5rem);
+}
+
+.content-grid__cell--button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.content-grid__image-wrap {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.content-grid__image {
+  transform: scale(var(--cg-image-scale, 1));
+  transform-origin: var(--cg-image-position-x, 50%) var(--cg-image-position-y, 50%);
+  object-position: var(--cg-image-position-x, 50%) var(--cg-image-position-y, 50%);
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+}
+
+.content-grid__title,
+.content-grid__text {
+  margin: 0;
+}
+
+.content-grid__title {
+  color: var(--theme-text, #0f172a);
+  font: 700 1.125rem/1.35 var(--theme-font-heading, sans-serif);
+}
+
+.content-grid__text {
+  color: var(--theme-text-muted, #64748b);
+  font: 400 1rem/1.6 var(--theme-font-body, sans-serif);
+}
+
+.content-grid__link {
+  width: fit-content;
+  margin-top: auto;
+  color: var(--theme-primary, #2563eb);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.content-grid__button {
+  display: inline-flex;
+  padding: 0.75rem 1.5rem;
+  border-radius: var(--theme-radius-md, 8px);
+  background: var(--theme-primary, #2563eb);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.content-grid__cell--empty {
+  min-height: 8rem;
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--theme-border, #cbd5e1);
+  color: var(--theme-text-muted, #94a3b8);
+}
+
+/* ===== Scroll Animation ===== */
+.content-grid--animate:not(.content-grid--anim-custom) .content-grid__inner {
+  opacity: 0;
+}
+
+.content-grid--anim-fade-up.content-grid--animate .content-grid__inner {
+  transform: translateY(var(--content-grid-animation-distance));
+}
+
+.content-grid--anim-fade-up.is-scroll-visible .content-grid__inner {
+  animation: contentGridFadeUp var(--content-grid-animation-duration)
+    var(--content-grid-animation-easing) forwards;
+}
+
+@keyframes contentGridFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(var(--content-grid-animation-distance));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.content-grid--anim-fade-in.is-scroll-visible .content-grid__inner {
+  animation: contentGridFadeIn var(--content-grid-animation-duration)
+    var(--content-grid-animation-easing) forwards;
+}
+
+@keyframes contentGridFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.content-grid--anim-scale.content-grid--animate .content-grid__inner {
+  transform: scale(var(--content-grid-animation-scale));
+}
+
+.content-grid--anim-scale.is-scroll-visible .content-grid__inner {
+  animation: contentGridScale var(--content-grid-animation-duration)
+    var(--content-grid-animation-easing) forwards;
+}
+
+@keyframes contentGridScale {
+  from {
+    opacity: 0;
+    transform: scale(var(--content-grid-animation-scale));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.content-grid--anim-slide-left.content-grid--animate .content-grid__inner {
+  transform: translateX(calc(-1 * var(--content-grid-animation-slide-distance)));
+}
+
+.content-grid--anim-slide-right.content-grid--animate .content-grid__inner {
+  transform: translateX(var(--content-grid-animation-slide-distance));
+}
+
+.content-grid--anim-slide-left.is-scroll-visible .content-grid__inner,
+.content-grid--anim-slide-right.is-scroll-visible .content-grid__inner {
+  animation: contentGridSlide var(--content-grid-animation-duration)
+    var(--content-grid-animation-easing) forwards;
+}
+
+@keyframes contentGridSlide {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Shadow DOM fallback - show content immediately in the Builder canvas. */
+:host .content-grid--animate .content-grid__inner {
+  opacity: 1 !important;
+  transform: none !important;
+  animation: none !important;
+}
+
+@media (max-width: 900px) {
+  .content-grid--cols-3 .content-grid__inner,
+  .content-grid--cols-4 .content-grid__inner {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .content-grid--animate .content-grid__inner {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .content-grid {
+    padding-right: max(var(--cg-px, var(--theme-spacing-lg, 1.5rem)), 1rem);
+    padding-left: max(var(--cg-px, var(--theme-spacing-lg, 1.5rem)), 1rem);
+  }
+
+  .content-grid__inner,
+  .content-grid--cols-2 .content-grid__inner,
+  .content-grid--cols-3 .content-grid__inner,
+  .content-grid--cols-4 .content-grid__inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

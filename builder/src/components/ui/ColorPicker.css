@@ -1,0 +1,62 @@
+.color-picker { display: flex; flex-direction: column; gap: 0.5rem; position: relative; }
+.color-picker-label { color: #334155; font-size: 0.875rem; font-weight: 500; }
+
+.color-picker-preview {
+  display: flex; align-items: center; gap: 0.625rem; width: 100%; height: 40px; padding: 0 0.75rem;
+  border: 1px solid #dbe1ea; border-radius: 8px; background: #fff; color: #334155; cursor: pointer;
+  font: inherit; transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.color-picker-preview:hover, .color-picker-preview[aria-expanded='true'] { border-color: #8b5cf6; box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1); }
+.color-picker-preview-swatch { width: 24px; height: 24px; flex: 0 0 auto; border: 1px solid rgba(15, 23, 42, 0.14); border-radius: 50%; }
+.color-picker-value { overflow: hidden; font-size: 0.875rem; text-overflow: ellipsis; white-space: nowrap; }
+
+.color-picker-dropdown {
+  z-index: 9999; width: min(360px, calc(100vw - 24px)); padding: 16px; overflow: visible;
+  border: 1px solid #e3e7ee; border-radius: 20px; background: #fff;
+  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.18); animation: colorPickerIn 0.16s ease-out;
+}
+@keyframes colorPickerIn { from { opacity: 0; transform: translateY(-5px); } }
+
+.color-picker-saturation {
+  position: relative; height: 190px; overflow: hidden; border-radius: 14px; cursor: crosshair; touch-action: none;
+  background-image: linear-gradient(to bottom, transparent, #000), linear-gradient(to right, #fff, transparent);
+  box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.06);
+}
+.color-picker-handle, .color-picker-hue-handle {
+  position: absolute; width: 22px; height: 22px; border: 4px solid #fff; border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.5); pointer-events: none; transform: translate(-50%, -50%);
+}
+.color-picker-hue {
+  position: relative; height: 14px; margin: 18px 0 20px; border-radius: 999px; cursor: ew-resize; touch-action: none;
+  background: linear-gradient(to right, #f00 0%, #ff0 16.67%, #0f0 33.33%, #0ff 50%, #00f 66.67%, #f0f 83.33%, #f00 100%);
+}
+.color-picker-hue-handle { top: 50%; width: 24px; height: 24px; }
+
+.color-picker-controls { display: flex; gap: 10px; }
+.color-picker-hex-field {
+  display: flex; flex: 1; align-items: center; min-width: 0; height: 48px; padding: 0 12px;
+  border: 1.5px solid #d7dce5; border-radius: 13px; background: #fff;
+}
+.color-picker-hex-field:focus-within { border-color: #8b5cf6; box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1); }
+.color-picker-current-swatch { width: 32px; height: 32px; margin-right: 11px; border: 1px solid rgba(15, 23, 42, 0.12); border-radius: 50%; }
+.color-picker-hash { color: #64748b; font-size: 1rem; }
+.color-picker-hex-field input { width: 100%; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: #111827; font: 500 1rem/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: uppercase; }
+.color-picker-eyedropper {
+  display: grid; width: 48px; height: 48px; place-items: center; border: 1.5px solid #d7dce5; border-radius: 13px;
+  background: #fff; color: #1f2937; cursor: pointer;
+}
+.color-picker-eyedropper:hover { border-color: #8b5cf6; color: #7c3aed; }
+.color-picker-eyedropper svg { width: 23px; height: 23px; fill: currentColor; }
+.color-picker-actions { display: flex; justify-content: flex-end; gap: 14px; margin-top: 12px; }
+.color-picker-actions button { padding: 0; border: 0; background: none; color: #64748b; cursor: pointer; font: 500 0.75rem/1.2 inherit; }
+.color-picker-actions button:hover { color: #7c3aed; }
+
+:root[data-admin-theme='dark'] .color-picker-label { color: var(--text-primary); }
+:root[data-admin-theme='dark'] .color-picker-preview,
+:root[data-admin-theme='dark'] .color-picker-dropdown,
+:root[data-admin-theme='dark'] .color-picker-hex-field,
+:root[data-admin-theme='dark'] .color-picker-eyedropper { color: var(--text-primary); border-color: var(--border-color); background: var(--bg-tertiary); }
+:root[data-admin-theme='dark'] .color-picker-hex-field input { color: var(--text-primary); }
+:root[data-admin-theme='dark'] .color-picker-actions button { color: var(--text-secondary); }
+
+@media (max-width: 480px) { .color-picker-saturation { height: 165px; } }

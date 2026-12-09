@@ -1,0 +1,1895 @@
+{
+  "id": "nav-bar",
+  "name": "Nav Bar",
+  "version": "1.0.0",
+  "wasm": "nav_bar.wasm",
+  "capabilities": {
+    "ui": true,
+    "db": [],
+    "http": false,
+    "fs": false,
+    "js": true
+  },
+  "metadata": {
+    "description": "A fully customizable navigation bar with logo, menu items, CTA buttons, and extensive theming support",
+    "author": "Michał Piasecki",
+    "icon": "🧭",
+    "ui-category": "Layout"
+  },
+  "schema": {
+    "type": "object",
+    "properties": {
+      "logo_type": {
+        "type": "string",
+        "enum": ["image", "text", "both", "none"],
+        "default": "both",
+        "description": "Type of logo to display"
+      },
+      "logo_image_url": {
+        "type": "string",
+        "description": "URL of the logo image"
+      },
+      "logo_image_alt": {
+        "type": "string",
+        "default": "Logo",
+        "description": "Alt text for logo image"
+      },
+      "logo_image_scale": { "type": "number", "default": 100, "minimum": 100, "maximum": 400 },
+      "logo_image_focus_x": { "type": "number", "default": 50, "minimum": 0, "maximum": 100 },
+      "logo_image_focus_y": { "type": "number", "default": 50, "minimum": 0, "maximum": 100 },
+      "logo_image_size": {
+        "type": "number",
+        "minimum": 16,
+        "maximum": 128,
+        "multipleOf": 1,
+        "default": 40,
+        "description": "Logo image height in pixels"
+      },
+      "logo_image_width": {
+        "type": "string",
+        "enum": ["narrow", "medium", "wide", "full"],
+        "description": "Logo image width preset"
+      },
+      "logo_image_height": {
+        "type": "string",
+        "enum": ["narrow", "medium", "wide", "full"],
+        "description": "Logo image height preset"
+      },
+      "logo_text": {
+        "type": "string",
+        "default": "Brand Name",
+        "description": "Text to display as logo"
+      },
+      "logo_text_size": {
+        "type": "string",
+        "enum": ["sm", "md", "lg", "xl", "2xl", "3xl", "4xl"],
+        "default": "xl"
+      },
+      "logo_text_weight": {
+        "type": "string",
+        "enum": ["normal", "medium", "semibold", "bold", "extrabold"],
+        "default": "bold"
+      },
+      "logo_text_color": {
+        "type": "string",
+        "default": "#0f172a",
+        "description": "Logo text color"
+      },
+      "logo_url": {
+        "type": "string",
+        "description": "URL the logo links to",
+        "default": "/"
+      },
+      "menu_items": {
+        "type": "array",
+        "default": [
+          { "label": "Home", "url": "/" },
+          { "label": "About", "url": "/about" },
+          { "label": "Services", "url": "/services" },
+          { "label": "Contact", "url": "/contact" }
+        ],
+        "description": "Navigation menu items",
+        "items": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string",
+              "enum": ["_self", "_blank"]
+            },
+            "icon": {
+              "type": "string"
+            },
+            "icon_position": {
+              "type": "string",
+              "enum": ["left", "right", "both"],
+              "default": "left"
+            },
+            "icon_left": {
+              "type": "string"
+            },
+            "icon_right": {
+              "type": "string"
+            },
+            "highlight": {
+              "type": "boolean"
+            },
+            "submenu": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "icon": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "element_order": {
+        "type": "array",
+        "default": [],
+        "items": {
+          "type": "string"
+        },
+        "description": "Saved visual order for navbar elements"
+      },
+      "additional_ctas": {
+        "type": "array",
+        "default": [],
+        "items": {
+          "type": "object"
+        }
+      },
+      "dividers": {
+        "type": "array",
+        "default": [],
+        "items": {
+          "type": "object",
+          "properties": {
+            "color": { "type": "string", "default": "" },
+            "thickness": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 8,
+              "default": 1
+            },
+            "height": {
+              "type": "string",
+              "enum": ["sm", "md", "lg", "full"],
+              "default": "md"
+            }
+          }
+        }
+      },
+      "menu_align": {
+        "type": "string",
+        "enum": ["left", "center", "right"],
+        "default": "center",
+        "description": "Alignment of menu items"
+      },
+      "item_placement": {
+        "type": "string",
+        "enum": ["left", "center", "right"],
+        "default": "center",
+        "description": "Where menu items sit inside the menu area"
+      },
+      "menu_item_spacing": {
+        "type": "string",
+        "enum": ["tight", "normal", "relaxed", "loose"],
+        "default": "normal"
+      },
+      "menu_item_style": {
+        "type": "string",
+        "enum": ["plain", "underline", "pill", "bordered", "glass", "solid"],
+        "default": "plain"
+      },
+      "menu_item_hover_effect": {
+        "type": "string",
+        "enum": [
+          "none",
+          "highlight",
+          "color",
+          "underline",
+          "lift",
+          "background"
+        ],
+        "default": "highlight",
+        "description": "How menu items react on hover"
+      },
+      "menu_item_size": {
+        "type": "string",
+        "enum": ["sm", "md", "lg", "xl", "2xl", "3xl", "4xl"],
+        "default": "md"
+      },
+      "menu_item_weight": {
+        "type": "string",
+        "enum": ["normal", "medium", "semibold", "bold"],
+        "default": "medium"
+      },
+      "menu_item_color": {
+        "type": "string",
+        "default": "#374151",
+        "description": "Menu item text color"
+      },
+      "menu_item_hover_color": {
+        "type": "string",
+        "default": "#0f172a",
+        "description": "Menu item hover color"
+      },
+      "menu_item_active_color": {
+        "type": "string",
+        "default": "#2563eb",
+        "description": "Active menu item color"
+      },
+      "cta_enabled": {
+        "type": "boolean",
+        "default": false,
+        "description": "Show CTA button"
+      },
+      "cta_text": {
+        "type": "string",
+        "default": "Get Started",
+        "description": "CTA button text"
+      },
+      "cta_url": {
+        "type": "string",
+        "default": "#",
+        "description": "CTA button URL"
+      },
+      "cta_type": {
+        "type": "string",
+        "enum": ["button", "icon", "inline"],
+        "default": "button",
+        "description": "CTA button presentation"
+      },
+      "cta_aria_label": {
+        "type": "string",
+        "default": "",
+        "description": "Accessible label for an icon-only CTA"
+      },
+      "cta_icon": {
+        "type": "string",
+        "description": "CTA button icon"
+      },
+      "cta_icon_position": {
+        "type": "string",
+        "enum": ["left", "right", "both"],
+        "default": "left",
+        "description": "CTA icon placement"
+      },
+      "cta_icon_left": {
+        "type": "string",
+        "description": "CTA left icon"
+      },
+      "cta_icon_right": {
+        "type": "string",
+        "description": "CTA right icon"
+      },
+      "cta_icon_size": {
+        "type": "number",
+        "minimum": 8,
+        "maximum": 64,
+        "multipleOf": 1,
+        "default": 20
+      },
+      "cta_icon_padding_x": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 32,
+        "multipleOf": 1,
+        "default": 10
+      },
+      "cta_icon_padding_y": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 32,
+        "multipleOf": 1,
+        "default": 10
+      },
+      "cta_icon_style": {
+        "type": "string",
+        "enum": ["plain", "circle", "rounded", "square"],
+        "default": "plain"
+      },
+      "cta_icon_color": {
+        "type": "string"
+      },
+      "cta_icon_hover_color": {
+        "type": "string"
+      },
+      "cta_icon_background_color": {
+        "type": "string"
+      },
+      "cta_icon_border_color": {
+        "type": "string"
+      },
+      "cta_style": {
+        "type": "string",
+        "enum": ["solid", "outline", "ghost", "gradient"],
+        "default": "solid"
+      },
+      "cta_size": {
+        "type": "string",
+        "enum": ["sm", "md", "lg", "xl", "2xl", "3xl", "4xl"],
+        "default": "md"
+      },
+      "cta_color": {
+        "type": "string",
+        "default": "#2563eb",
+        "description": "CTA button background color"
+      },
+      "cta_text_color": {
+        "type": "string",
+        "default": "#ffffff",
+        "description": "CTA button text color"
+      },
+      "cta_border_radius": {
+        "type": "string",
+        "enum": ["none", "sm", "md", "lg", "full"],
+        "default": "md"
+      },
+      "cta_border_color": {
+        "type": "string",
+        "default": "transparent",
+        "description": "CTA button border color"
+      },
+      "cta_border_width": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 8,
+        "multipleOf": 1,
+        "default": 2,
+        "description": "CTA button border thickness"
+      },
+      "cta_shadow": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 40,
+        "multipleOf": 1,
+        "default": 2,
+        "description": "CTA button shadow strength"
+      },
+      "cta_elevation": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 16,
+        "multipleOf": 1,
+        "default": 1,
+        "description": "CTA button lift from the page"
+      },
+      "cta_font_family": {
+        "type": "string",
+        "default": "inherit",
+        "description": "CTA button font"
+      },
+      "cta_text_decoration": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": ["none", "underline", "bold", "italic"]
+        },
+        "default": ["none"],
+        "description": "CTA button text decoration"
+      },
+      "secondary_cta_enabled": {
+        "type": "boolean",
+        "default": false
+      },
+      "secondary_cta_text": {
+        "type": "string",
+        "default": "Learn More"
+      },
+      "secondary_cta_url": {
+        "type": "string",
+        "default": "#"
+      },
+      "secondary_cta_type": {
+        "type": "string",
+        "enum": ["button", "icon", "inline"],
+        "default": "button",
+        "description": "Secondary CTA button presentation"
+      },
+      "secondary_cta_aria_label": {
+        "type": "string",
+        "default": "",
+        "description": "Accessible label for an icon-only secondary CTA"
+      },
+      "secondary_cta_icon": {
+        "type": "string",
+        "description": "Secondary CTA button icon"
+      },
+      "secondary_cta_icon_position": {
+        "type": "string",
+        "enum": ["left", "right", "both"],
+        "default": "left",
+        "description": "Secondary CTA icon placement"
+      },
+      "secondary_cta_icon_left": {
+        "type": "string",
+        "description": "Secondary CTA left icon"
+      },
+      "secondary_cta_icon_right": {
+        "type": "string",
+        "description": "Secondary CTA right icon"
+      },
+      "secondary_cta_icon_size": {
+        "type": "number",
+        "minimum": 8,
+        "maximum": 64,
+        "multipleOf": 1,
+        "default": 20
+      },
+      "secondary_cta_icon_padding_x": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 32,
+        "multipleOf": 1,
+        "default": 10
+      },
+      "secondary_cta_icon_padding_y": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 32,
+        "multipleOf": 1,
+        "default": 10
+      },
+      "secondary_cta_icon_style": {
+        "type": "string",
+        "enum": ["plain", "circle", "rounded", "square"],
+        "default": "plain"
+      },
+      "secondary_cta_icon_color": {
+        "type": "string"
+      },
+      "secondary_cta_icon_hover_color": {
+        "type": "string"
+      },
+      "secondary_cta_icon_background_color": {
+        "type": "string"
+      },
+      "secondary_cta_icon_border_color": {
+        "type": "string"
+      },
+      "secondary_cta_style": {
+        "type": "string",
+        "enum": ["solid", "outline", "ghost", "gradient"],
+        "default": "outline"
+      },
+      "secondary_cta_size": {
+        "type": "string",
+        "enum": ["sm", "md", "lg", "xl", "2xl", "3xl", "4xl"],
+        "default": "md"
+      },
+      "secondary_cta_color": {
+        "type": "string",
+        "default": "transparent",
+        "description": "Secondary CTA button background color"
+      },
+      "secondary_cta_text_color": {
+        "type": "string",
+        "default": "#0f172a",
+        "description": "Secondary CTA button text color"
+      },
+      "secondary_cta_border_color": {
+        "type": "string",
+        "default": "#d1d5db",
+        "description": "Secondary CTA button border color"
+      },
+      "secondary_cta_border_width": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 8,
+        "multipleOf": 1,
+        "default": 2,
+        "description": "Secondary CTA button border thickness"
+      },
+      "secondary_cta_shadow": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 40,
+        "multipleOf": 1,
+        "default": 2,
+        "description": "Secondary CTA button shadow strength"
+      },
+      "secondary_cta_elevation": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 16,
+        "multipleOf": 1,
+        "default": 1,
+        "description": "Secondary CTA button lift from the page"
+      },
+      "secondary_cta_font_family": {
+        "type": "string",
+        "default": "inherit",
+        "description": "Secondary CTA button font"
+      },
+      "secondary_cta_text_decoration": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": ["none", "underline", "bold", "italic"]
+        },
+        "default": ["none"],
+        "description": "Secondary CTA button text decoration"
+      },
+      "layout_type": {
+        "type": "string",
+        "enum": ["standard", "centered", "split", "minimal"],
+        "default": "standard",
+        "description": "Navigation bar layout type"
+      },
+      "position": {
+        "type": "string",
+        "enum": ["static", "fixed"],
+        "default": "static"
+      },
+      "position_offset": {
+        "type": "string",
+        "description": "Top offset for fixed positioning"
+      },
+      "container_width": {
+        "type": "string",
+        "enum": ["narrow", "medium", "wide", "full"],
+        "default": "wide"
+      },
+      "height": {
+        "type": "string",
+        "enum": ["compact", "normal", "tall"],
+        "default": "normal"
+      },
+      "background_type": {
+        "type": "string",
+        "enum": ["solid", "transparent", "gradient", "blur"],
+        "default": "solid"
+      },
+      "background_color": {
+        "type": "string",
+        "default": "#ffffff",
+        "description": "Background color"
+      },
+      "background_gradient": {
+        "type": "string",
+        "default": "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+        "description": "Background gradient CSS"
+      },
+      "background_blur_amount": {
+        "type": "string",
+        "enum": ["sm", "md", "lg"],
+        "default": "md"
+      },
+      "background_opacity": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "default": 1
+      },
+      "border_enabled": {
+        "type": "boolean",
+        "default": false
+      },
+      "border_position": {
+        "type": "string",
+        "enum": ["whole", "bottom", "sides"],
+        "default": "bottom"
+      },
+      "border_color": {
+        "type": "string",
+        "default": "#e2e8f0"
+      },
+      "border_width": {
+        "type": "string",
+        "enum": ["thin", "normal", "thick"],
+        "default": "thin"
+      },
+      "border_style": {
+        "type": "string",
+        "enum": ["solid", "dashed", "dotted"],
+        "default": "solid"
+      },
+      "shadow_enabled": {
+        "type": "boolean",
+        "default": false
+      },
+      "shadow_size": {
+        "type": "string",
+        "enum": ["sm", "md", "lg", "xl"],
+        "default": "sm"
+      },
+      "shadow_color": {
+        "type": "string",
+        "default": "rgba(0, 0, 0, 0.1)"
+      },
+      "padding_horizontal": {
+        "type": "string",
+        "default": "lg",
+        "description": "Horizontal padding"
+      },
+      "padding_vertical": {
+        "type": "string",
+        "default": "md",
+        "description": "Vertical padding"
+      },
+      "mobile_breakpoint": {
+        "type": "string",
+        "enum": ["sm", "md", "lg"],
+        "default": "md"
+      },
+      "mobile_menu_style": {
+        "type": "string",
+        "enum": ["hamburger", "dots", "text"],
+        "default": "hamburger"
+      },
+      "mobile_menu_position": {
+        "type": "string",
+        "enum": ["left", "right", "fullscreen"],
+        "default": "right"
+      },
+      "mobile_menu_animation": {
+        "type": "string",
+        "enum": ["slide", "fade", "none"],
+        "default": "slide"
+      },
+      "mobile_menu_background": {
+        "type": "string",
+        "default": "#ffffff"
+      },
+      "search_enabled": {
+        "type": "boolean",
+        "default": false
+      },
+      "search_placeholder": {
+        "type": "string",
+        "default": "Search..."
+      },
+      "search_style": {
+        "type": "string",
+        "enum": ["icon-only", "expandable", "always-visible"],
+        "default": "icon-only"
+      },
+      "social_enabled": {
+        "type": "boolean",
+        "default": false
+      },
+      "social_position": {
+        "type": "string",
+        "enum": ["left", "right"],
+        "default": "right"
+      },
+      "social_links": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "platform": {
+              "type": "string",
+              "enum": [
+                "facebook",
+                "twitter",
+                "instagram",
+                "linkedin",
+                "youtube",
+                "github",
+                "tiktok",
+                "discord"
+              ]
+            },
+            "url": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "social_icon_size": {
+        "type": "string",
+        "enum": ["sm", "md", "lg"],
+        "default": "md"
+      },
+      "social_icon_color": {
+        "type": "string",
+        "default": "#64748b"
+      },
+      "social_icon_hover_color": {
+        "type": "string",
+        "default": "#0f172a"
+      },
+      "dropdown_style": {
+        "type": "string",
+        "enum": ["simple", "mega", "card"],
+        "default": "simple"
+      },
+      "dropdown_animation": {
+        "type": "string",
+        "enum": ["fade", "slide", "scale", "none"],
+        "default": "fade"
+      },
+      "dropdown_background": {
+        "type": "string",
+        "default": "#ffffff"
+      },
+      "dropdown_border_radius": {
+        "type": "string",
+        "enum": ["none", "sm", "md", "lg"],
+        "default": "md"
+      },
+      "dropdown_shadow": {
+        "type": "string",
+        "enum": ["none", "sm", "md", "lg"],
+        "default": "md"
+      },
+      "announcement_enabled": {
+        "type": "boolean",
+        "default": false,
+        "description": "Show announcement bar above navigation"
+      },
+      "announcement_text": {
+        "type": "string",
+        "default": "Important announcement!"
+      },
+      "announcement_url": {
+        "type": "string",
+        "default": "#"
+      },
+      "announcement_background": {
+        "type": "string",
+        "default": "#f59e0b"
+      },
+      "announcement_text_color": {
+        "type": "string",
+        "default": "#ffffff"
+      },
+      "announcement_dismissible": {
+        "type": "boolean",
+        "default": true
+      },
+      "scroll_behavior": {
+        "type": "string",
+        "enum": ["none", "shrink", "hide-on-scroll-down", "change-background"],
+        "default": "none"
+      },
+      "scroll_background_color": {
+        "type": "string",
+        "default": "#ffffff",
+        "description": "Background color after scrolling"
+      },
+      "scroll_shadow_enabled": {
+        "type": "boolean",
+        "default": false
+      },
+      "aria_label": {
+        "type": "string",
+        "default": "Main navigation",
+        "description": "Accessibility label"
+      },
+      "custom_class": {
+        "type": "string",
+        "description": "Custom CSS class"
+      },
+      "custom_id": {
+        "type": "string",
+        "description": "Custom element ID"
+      },
+      "custom_hover_css": {
+        "type": "string",
+        "description": "Advanced: pasted CSS is applied last and replaces the selected hover effect plus overlapping color, size, or spacing controls. Generic a, a::after, and a:hover selectors are applied to both menu items and submenu items."
+      }
+    },
+    "required": []
+  },
+  "ui_config": {
+    "order": [
+      "logo_type",
+      "logo_image_url",
+      "logo_image_alt",
+      "logo_image_size",
+      "logo_image_scale",
+      "logo_image_focus_x",
+      "logo_image_focus_y",
+      "logo_text",
+      "logo_text_size",
+      "logo_text_weight",
+      "logo_text_color",
+      "logo_url",
+      "menu_items",
+      "item_placement",
+      "menu_align",
+      "menu_item_spacing",
+      "menu_item_style",
+      "menu_item_hover_effect",
+      "menu_item_size",
+      "menu_item_weight",
+      "menu_item_color",
+      "menu_item_hover_color",
+      "menu_item_active_color",
+      "cta_enabled",
+      "cta_text",
+      "cta_url",
+      "cta_type",
+      "cta_aria_label",
+      "cta_icon",
+      "cta_icon_position",
+      "cta_icon_left",
+      "cta_icon_right",
+      "cta_icon_size",
+      "cta_icon_padding_x",
+      "cta_icon_padding_y",
+      "cta_icon_style",
+      "cta_icon_color",
+      "cta_icon_hover_color",
+      "cta_icon_background_color",
+      "cta_icon_border_color",
+      "cta_style",
+      "cta_size",
+      "cta_color",
+      "cta_text_color",
+      "cta_border_radius",
+      "cta_border_color",
+      "cta_border_width",
+      "cta_shadow",
+      "cta_elevation",
+      "cta_font_family",
+      "cta_text_decoration",
+      "secondary_cta_enabled",
+      "secondary_cta_text",
+      "secondary_cta_url",
+      "secondary_cta_type",
+      "secondary_cta_aria_label",
+      "secondary_cta_icon",
+      "secondary_cta_icon_position",
+      "secondary_cta_icon_left",
+      "secondary_cta_icon_right",
+      "secondary_cta_icon_size",
+      "secondary_cta_icon_padding_x",
+      "secondary_cta_icon_padding_y",
+      "secondary_cta_icon_style",
+      "secondary_cta_icon_color",
+      "secondary_cta_icon_hover_color",
+      "secondary_cta_icon_background_color",
+      "secondary_cta_icon_border_color",
+      "secondary_cta_style",
+      "secondary_cta_size",
+      "secondary_cta_color",
+      "secondary_cta_text_color",
+      "secondary_cta_border_color",
+      "secondary_cta_border_width",
+      "secondary_cta_shadow",
+      "secondary_cta_elevation",
+      "secondary_cta_font_family",
+      "secondary_cta_text_decoration",
+      "layout_type",
+      "position",
+      "position_offset",
+      "container_width",
+      "height",
+      "background_type",
+      "background_color",
+      "background_gradient",
+      "background_blur_amount",
+      "background_opacity",
+      "border_enabled",
+      "border_position",
+      "border_color",
+      "border_width",
+      "border_style",
+      "shadow_enabled",
+      "shadow_size",
+      "shadow_color",
+      "padding_horizontal",
+      "padding_vertical",
+      "mobile_breakpoint",
+      "mobile_menu_style",
+      "mobile_menu_position",
+      "mobile_menu_animation",
+      "mobile_menu_background",
+      "search_enabled",
+      "search_placeholder",
+      "search_style",
+      "social_enabled",
+      "social_position",
+      "social_links",
+      "social_icon_size",
+      "social_icon_color",
+      "social_icon_hover_color",
+      "dropdown_style",
+      "dropdown_animation",
+      "dropdown_background",
+      "dropdown_border_radius",
+      "dropdown_shadow",
+      "announcement_enabled",
+      "announcement_text",
+      "announcement_url",
+      "announcement_background",
+      "announcement_text_color",
+      "announcement_dismissible",
+      "scroll_behavior",
+      "scroll_background_color",
+      "scroll_shadow_enabled",
+      "aria_label",
+      "custom_class",
+      "custom_id"
+    ],
+    "groups": {
+      "logo": {
+        "label": "🏷️ Logo",
+        "fields": [
+          "logo_type",
+          "logo_image_url",
+          "logo_image_alt",
+          "logo_image_size",
+          "logo_image_scale",
+          "logo_image_focus_x",
+          "logo_image_focus_y",
+          "logo_text",
+          "logo_text_size",
+          "logo_text_weight",
+          "logo_text_color",
+          "logo_url"
+        ]
+      },
+      "menu": {
+        "label": "📋 Menu Items",
+        "fields": ["menu_items"]
+      },
+      "menu_style": {
+        "label": "✨ Menu Styling",
+        "fields": [
+          "item_placement",
+          "menu_align",
+          "menu_item_spacing",
+          "menu_item_style",
+          "menu_item_hover_effect",
+          "menu_item_size",
+          "menu_item_weight",
+          "menu_item_color",
+          "menu_item_hover_color",
+          "menu_item_active_color"
+        ]
+      },
+      "primary_cta": {
+        "label": "🔵 Primary CTA Button",
+        "fields": [
+          "cta_enabled",
+          "cta_text",
+          "cta_url",
+          "cta_type",
+          "cta_aria_label",
+          "cta_icon",
+          "cta_icon_position",
+          "cta_icon_left",
+          "cta_icon_right",
+          "cta_icon_size",
+          "cta_icon_padding_x",
+          "cta_icon_padding_y",
+          "cta_icon_style",
+          "cta_icon_color",
+          "cta_icon_hover_color",
+          "cta_icon_background_color",
+          "cta_icon_border_color",
+          "cta_style",
+          "cta_size",
+          "cta_color",
+          "cta_text_color",
+          "cta_border_color",
+          "cta_border_width",
+          "cta_shadow",
+          "cta_elevation",
+          "cta_font_family",
+          "cta_text_decoration"
+        ]
+      },
+      "secondary_cta": {
+        "label": "⚪ Secondary CTA Button",
+        "fields": [
+          "secondary_cta_enabled",
+          "secondary_cta_text",
+          "secondary_cta_url",
+          "secondary_cta_type",
+          "secondary_cta_aria_label",
+          "secondary_cta_icon",
+          "secondary_cta_icon_position",
+          "secondary_cta_icon_left",
+          "secondary_cta_icon_right",
+          "secondary_cta_icon_size",
+          "secondary_cta_icon_padding_x",
+          "secondary_cta_icon_padding_y",
+          "secondary_cta_icon_style",
+          "secondary_cta_icon_color",
+          "secondary_cta_icon_hover_color",
+          "secondary_cta_icon_background_color",
+          "secondary_cta_icon_border_color",
+          "secondary_cta_style",
+          "secondary_cta_size",
+          "secondary_cta_color",
+          "secondary_cta_text_color",
+          "secondary_cta_border_color",
+          "secondary_cta_border_width",
+          "secondary_cta_shadow",
+          "secondary_cta_elevation",
+          "secondary_cta_font_family",
+          "secondary_cta_text_decoration"
+        ]
+      },
+      "layout": {
+        "label": "📐 Layout",
+        "fields": [
+          "layout_type",
+          "position",
+          "position_offset",
+          "container_width",
+          "height"
+        ]
+      },
+      "background": {
+        "label": "🎨 Background",
+        "fields": [
+          "background_type",
+          "background_color",
+          "background_gradient",
+          "background_blur_amount",
+          "background_opacity"
+        ]
+      },
+      "border": {
+        "label": "🔲 Border",
+        "fields": [
+          "border_enabled",
+          "border_position",
+          "border_color",
+          "border_width",
+          "border_style"
+        ]
+      },
+      "shadow": {
+        "label": "🌑 Shadow",
+        "fields": ["shadow_enabled", "shadow_size", "shadow_color"]
+      },
+      "spacing": {
+        "label": "📏 Spacing",
+        "fields": ["padding_horizontal", "padding_vertical"]
+      },
+      "mobile": {
+        "label": "📱 Mobile",
+        "fields": [
+          "mobile_breakpoint",
+          "mobile_menu_style",
+          "mobile_menu_position",
+          "mobile_menu_animation",
+          "mobile_menu_background"
+        ]
+      },
+      "search": {
+        "label": "🔍 Search",
+        "fields": ["search_enabled", "search_placeholder", "search_style"]
+      },
+      "social": {
+        "label": "🔗 Social Links",
+        "fields": [
+          "social_enabled",
+          "social_position",
+          "social_links",
+          "social_icon_size",
+          "social_icon_color",
+          "social_icon_hover_color"
+        ]
+      },
+      "dropdown": {
+        "label": "📂 Dropdown Menus",
+        "fields": [
+          "dropdown_style",
+          "dropdown_animation",
+          "dropdown_background",
+          "dropdown_border_radius",
+          "dropdown_shadow"
+        ]
+      },
+      "announcement": {
+        "label": "📢 Announcement Bar",
+        "fields": [
+          "announcement_enabled",
+          "announcement_text",
+          "announcement_url",
+          "announcement_background",
+          "announcement_text_color",
+          "announcement_dismissible"
+        ]
+      },
+      "scroll": {
+        "label": "📜 Scroll Behavior",
+        "fields": [
+          "scroll_behavior",
+          "scroll_background_color",
+          "scroll_shadow_enabled"
+        ]
+      },
+      "advanced": {
+        "label": "⚙️ Advanced",
+        "fields": ["aria_label", "custom_class", "custom_id", "custom_hover_css"]
+      }
+    },
+    "fields": {
+      "logo_type": {
+        "label": "Logo Type",
+        "type": "visual-select"
+      },
+      "logo_image_url": {
+        "label": "Logo Image URL",
+        "placeholder": "https://example.com/logo.png",
+        "showWhen": { "logo_type": ["image", "both"] }
+      },
+      "logo_image_alt": {
+        "label": "Logo Alt Text",
+        "placeholder": "Company Name",
+        "showWhen": { "logo_type": ["image", "both"] }
+      },
+      "logo_image_scale": { "label": "Logo zoom", "type": "range", "suffix": "%", "showWhen": { "logo_type": ["image", "both"] } },
+      "logo_image_focus_x": { "label": "Logo horizontal position", "type": "range", "suffix": "%", "showWhen": { "logo_type": ["image", "both"] } },
+      "logo_image_focus_y": { "label": "Logo vertical position", "type": "range", "suffix": "%", "showWhen": { "logo_type": ["image", "both"] } },
+      "logo_image_size": {
+        "label": "Image Size",
+        "type": "range",
+        "suffix": " px",
+        "showWhen": { "logo_type": ["image", "both"] }
+      },
+      "logo_image_width": {
+        "label": "Logo Width",
+        "type": "visual-select",
+        "visualType": "size",
+        "showWhen": { "logo_type": ["image", "both"] }
+      },
+      "logo_image_height": {
+        "label": "Logo Height",
+        "type": "visual-select",
+        "visualType": "size",
+        "showWhen": { "logo_type": ["image", "both"] }
+      },
+      "logo_text": {
+        "label": "Logo Text",
+        "placeholder": "Brand Name",
+        "showWhen": { "logo_type": ["text", "both"] }
+      },
+      "logo_text_size": {
+        "label": "Logo Text Size",
+        "type": "visual-select",
+        "visualType": "size",
+        "showWhen": { "logo_type": ["text", "both"] }
+      },
+      "logo_text_weight": {
+        "label": "Logo Text Weight",
+        "type": "visual-select",
+        "showWhen": { "logo_type": ["text", "both"] }
+      },
+      "logo_text_color": {
+        "label": "Logo Text Color",
+        "type": "color",
+        "showWhen": { "logo_type": ["text", "both"] }
+      },
+      "logo_url": {
+        "label": "Logo Link URL",
+        "placeholder": "/",
+        "showWhen": { "logo_type": ["image", "text", "both"] }
+      },
+      "menu_items": {
+        "label": "Menu Items",
+        "type": "array",
+        "itemLabel": "Menu Item",
+        "fields": {
+          "label": {
+            "label": "Label",
+            "placeholder": "Home"
+          },
+          "url": {
+            "label": "URL",
+            "placeholder": "/home",
+            "description": "Use /page for a page on the deployed site. Set its domain as Public site URL in SEO settings. Full URLs link to other sites."
+          },
+          "target": {
+            "label": "Open in",
+            "type": "select"
+          },
+          "icon": {
+            "label": "Icon",
+            "type": "phosphor-icon-rich",
+            "showWhen": { "icon_position": ["left", "right"] }
+          },
+          "icon_position": {
+            "label": "Icon placement",
+            "type": "visual-select"
+          },
+          "icon_left": {
+            "label": "Left icon",
+            "type": "phosphor-icon-rich",
+            "showWhen": { "icon_position": "both" }
+          },
+          "icon_right": {
+            "label": "Right icon",
+            "type": "phosphor-icon-rich",
+            "showWhen": { "icon_position": "both" }
+          },
+          "highlight": {
+            "label": "Highlight this item"
+          },
+          "submenu": {
+            "label": "Submenu Items",
+            "type": "array"
+          }
+        }
+      },
+      "menu_align": {
+        "label": "Menu Alignment",
+        "type": "visual-select"
+      },
+      "menu_item_spacing": {
+        "label": "Item Spacing",
+        "type": "visual-select"
+      },
+      "menu_item_style": {
+        "label": "Item Style",
+        "type": "visual-select"
+      },
+      "menu_item_hover_effect": {
+        "label": "Hover Effect",
+        "type": "visual-select",
+        "visualType": "hover-effect",
+        "columns": 3
+      },
+      "menu_item_size": {
+        "label": "Item Text Size",
+        "type": "visual-select",
+        "visualType": "size"
+      },
+      "menu_item_weight": {
+        "label": "Item Text Weight",
+        "type": "visual-select"
+      },
+      "menu_item_color": {
+        "label": "Item Color",
+        "type": "color"
+      },
+      "menu_item_hover_color": {
+        "label": "Item Hover Color",
+        "type": "color"
+      },
+      "menu_item_active_color": {
+        "label": "Active Item Color",
+        "type": "color"
+      },
+      "cta_enabled": {
+        "label": "Show CTA Button"
+      },
+      "cta_text": {
+        "label": "Button Text",
+        "placeholder": "Get Started",
+        "showWhen": {
+          "cta_enabled": true,
+          "cta_type": ["button", "inline"]
+        }
+      },
+      "cta_url": {
+        "label": "Button URL",
+        "placeholder": "/signup",
+        "showWhen": { "cta_enabled": true }
+      },
+      "cta_type": {
+        "label": "Button type",
+        "type": "visual-select",
+        "options": [
+          { "value": "button", "label": "Button" },
+          { "value": "icon", "label": "Icon button" },
+          { "value": "inline", "label": "Inline button" }
+        ],
+        "showWhen": { "cta_enabled": true }
+      },
+      "cta_aria_label": {
+        "label": "Accessible label",
+        "placeholder": "Open account",
+        "showWhen": { "cta_enabled": true, "cta_type": "icon" }
+      },
+      "cta_icon": {
+        "label": "Icon",
+        "type": "icon-picker-no-upload",
+        "showWhen": {
+          "cta_enabled": true,
+          "cta_icon_position": ["left", "right"]
+        }
+      },
+      "cta_icon_position": {
+        "label": "Icon placement",
+        "type": "visual-select",
+        "showWhen": { "cta_enabled": true }
+      },
+      "cta_icon_left": {
+        "label": "Left icon",
+        "type": "icon-picker-no-upload",
+        "showWhen": { "cta_enabled": true, "cta_icon_position": "both" }
+      },
+      "cta_icon_right": {
+        "label": "Right icon",
+        "type": "icon-picker-no-upload",
+        "showWhen": { "cta_enabled": true, "cta_icon_position": "both" }
+      },
+      "cta_icon_size": {
+        "label": "Icon Size",
+        "type": "range",
+        "suffix": "px",
+        "showWhen": { "cta_enabled": true, "cta_type": "icon" }
+      },
+      "cta_icon_padding_x": {
+        "label": "Horizontal Padding",
+        "type": "range",
+        "suffix": "px",
+        "showWhen": { "cta_enabled": true, "cta_type": "icon" }
+      },
+      "cta_icon_padding_y": {
+        "label": "Vertical Padding",
+        "type": "range",
+        "suffix": "px",
+        "showWhen": { "cta_enabled": true, "cta_type": "icon" }
+      },
+      "cta_icon_style": {
+        "label": "Icon Style",
+        "type": "visual-select",
+        "showWhen": { "cta_enabled": true, "cta_type": "icon" }
+      },
+      "cta_icon_color": {
+        "label": "Icon Color",
+        "type": "color",
+        "showWhen": { "cta_enabled": true, "cta_type": "icon" }
+      },
+      "cta_icon_hover_color": {
+        "label": "Icon Hover Color",
+        "type": "color",
+        "showWhen": { "cta_enabled": true, "cta_type": "icon" }
+      },
+      "cta_icon_background_color": {
+        "label": "Background Color",
+        "type": "color",
+        "showWhen": { "cta_enabled": true, "cta_type": "icon" }
+      },
+      "cta_icon_border_color": {
+        "label": "Border Color",
+        "type": "color",
+        "showWhen": { "cta_enabled": true, "cta_type": "icon" }
+      },
+      "cta_style": {
+        "label": "Button Style",
+        "type": "visual-select",
+        "showWhen": {
+          "cta_enabled": true,
+          "cta_type": "button"
+        }
+      },
+      "cta_size": {
+        "label": "Button Size",
+        "type": "visual-select",
+        "visualType": "size",
+        "showWhen": {
+          "cta_enabled": true,
+          "cta_type": ["button", "inline"]
+        }
+      },
+      "cta_color": {
+        "label": "Background Color",
+        "type": "color",
+        "showWhen": {
+          "cta_enabled": true,
+          "cta_type": "button"
+        }
+      },
+      "cta_text_color": {
+        "label": "Text Color",
+        "type": "color",
+        "showWhen": {
+          "cta_enabled": true,
+          "cta_type": ["button", "inline"]
+        }
+      },
+      "cta_border_color": {
+        "label": "Border Color",
+        "type": "color",
+        "showWhen": {
+          "cta_enabled": true,
+          "cta_type": "button"
+        }
+      },
+      "cta_border_width": {
+        "label": "Border Thickness",
+        "type": "range",
+        "suffix": "px",
+        "showWhen": {
+          "cta_enabled": true,
+          "cta_type": "button"
+        }
+      },
+      "cta_shadow": {
+        "label": "Shadow",
+        "type": "range",
+        "suffix": "px",
+        "showWhen": {
+          "cta_enabled": true,
+          "cta_type": "button"
+        }
+      },
+      "cta_elevation": {
+        "label": "Elevation",
+        "type": "range",
+        "suffix": "px",
+        "showWhen": {
+          "cta_enabled": true,
+          "cta_type": "button"
+        }
+      },
+      "cta_font_family": {
+        "label": "Font",
+        "type": "font-select",
+        "showWhen": {
+          "cta_enabled": true,
+          "cta_type": ["button", "inline"]
+        }
+      },
+      "cta_text_decoration": {
+        "label": "Decoration",
+        "showWhen": {
+          "cta_enabled": true,
+          "cta_type": ["button", "inline"]
+        }
+      },
+      "secondary_cta_enabled": {
+        "label": "Show Secondary CTA"
+      },
+      "secondary_cta_text": {
+        "label": "Button Text",
+        "placeholder": "Login",
+        "showWhen": {
+          "secondary_cta_enabled": true,
+          "secondary_cta_type": ["button", "inline"]
+        }
+      },
+      "secondary_cta_url": {
+        "label": "Button URL",
+        "placeholder": "/login",
+        "showWhen": { "secondary_cta_enabled": true }
+      },
+      "secondary_cta_type": {
+        "label": "Button type",
+        "type": "visual-select",
+        "options": [
+          { "value": "button", "label": "Button" },
+          { "value": "icon", "label": "Icon button" },
+          { "value": "inline", "label": "Inline button" }
+        ],
+        "showWhen": { "secondary_cta_enabled": true }
+      },
+      "secondary_cta_aria_label": {
+        "label": "Accessible label",
+        "placeholder": "Open account",
+        "showWhen": {
+          "secondary_cta_enabled": true,
+          "secondary_cta_type": "icon"
+        }
+      },
+      "secondary_cta_icon": {
+        "label": "Icon",
+        "type": "icon-picker-no-upload",
+        "showWhen": {
+          "secondary_cta_enabled": true,
+          "secondary_cta_icon_position": ["left", "right"]
+        }
+      },
+      "secondary_cta_icon_position": {
+        "label": "Icon placement",
+        "type": "visual-select",
+        "showWhen": { "secondary_cta_enabled": true }
+      },
+      "secondary_cta_icon_left": {
+        "label": "Left icon",
+        "type": "icon-picker-no-upload",
+        "showWhen": {
+          "secondary_cta_enabled": true,
+          "secondary_cta_icon_position": "both"
+        }
+      },
+      "secondary_cta_icon_right": {
+        "label": "Right icon",
+        "type": "icon-picker-no-upload",
+        "showWhen": {
+          "secondary_cta_enabled": true,
+          "secondary_cta_icon_position": "both"
+        }
+      },
+      "secondary_cta_icon_size": {
+        "label": "Icon Size",
+        "type": "range",
+        "suffix": "px",
+        "showWhen": {
+          "secondary_cta_enabled": true,
+          "secondary_cta_type": "icon"
+        }
+      },
+      "secondary_cta_icon_padding_x": {
+        "label": "Horizontal Padding",
+        "type": "range",
+        "suffix": "px",
+        "showWhen": {
+          "secondary_cta_enabled": true,
+          "secondary_cta_type": "icon"
+        }
+      },
+      "secondary_cta_icon_padding_y": {
+        "label": "Vertical Padding",
+        "type": "range",
+        "suffix": "px",
+        "showWhen": {
+          "secondary_cta_enabled": true,
+          "secondary_cta_type": "icon"
+        }
+      },
+      "secondary_cta_icon_style": {
+        "label": "Icon Style",
+        "type": "visual-select",
+        "showWhen": {
+          "secondary_cta_enabled": true,
+          "secondary_cta_type": "icon"
+        }
+      },
+      "secondary_cta_icon_color": {
+        "label": "Icon Color",
+        "type": "color",
+        "showWhen": {
+          "secondary_cta_enabled": true,
+          "secondary_cta_type": "icon"
+        }
+      },
+      "secondary_cta_icon_hover_color": {
+        "label": "Icon Hover Color",
+        "type": "color",
+        "showWhen": {
+          "secondary_cta_enabled": true,
+          "secondary_cta_type": "icon"
+        }
+      },
+      "secondary_cta_icon_background_color": {
+        "label": "Background Color",
+        "type": "color",
+        "showWhen": {
+          "secondary_cta_enabled": true,
+          "secondary_cta_type": "icon"
+        }
+      },
+      "secondary_cta_icon_border_color": {
+        "label": "Border Color",
+        "type": "color",
+        "showWhen": {
+          "secondary_cta_enabled": true,
+          "secondary_cta_type": "icon"
+        }
+      },
+      "secondary_cta_style": {
+        "label": "Button Style",
+        "type": "visual-select",
+        "showWhen": {
+          "secondary_cta_enabled": true,
+          "secondary_cta_type": "button"
+        }
+      },
+      "secondary_cta_size": {
+        "label": "Button Size",
+        "type": "visual-select",
+        "visualType": "size",
+        "showWhen": {
+          "secondary_cta_enabled": true,
+          "secondary_cta_type": ["button", "inline"]
+        }
+      },
+      "secondary_cta_color": {
+        "label": "Background Color",
+        "type": "color",
+        "showWhen": {
+          "secondary_cta_enabled": true,
+          "secondary_cta_type": "button"
+        }
+      },
+      "secondary_cta_text_color": {
+        "label": "Text Color",
+        "type": "color",
+        "showWhen": {
+          "secondary_cta_enabled": true,
+          "secondary_cta_type": ["button", "inline"]
+        }
+      },
+      "secondary_cta_border_color": {
+        "label": "Border Color",
+        "type": "color",
+        "showWhen": {
+          "secondary_cta_enabled": true,
+          "secondary_cta_type": "button"
+        }
+      },
+      "secondary_cta_border_width": {
+        "label": "Border Thickness",
+        "type": "range",
+        "suffix": "px",
+        "showWhen": {
+          "secondary_cta_enabled": true,
+          "secondary_cta_type": "button"
+        }
+      },
+      "secondary_cta_shadow": {
+        "label": "Shadow",
+        "type": "range",
+        "suffix": "px",
+        "showWhen": {
+          "secondary_cta_enabled": true,
+          "secondary_cta_type": "button"
+        }
+      },
+      "secondary_cta_elevation": {
+        "label": "Elevation",
+        "type": "range",
+        "suffix": "px",
+        "showWhen": {
+          "secondary_cta_enabled": true,
+          "secondary_cta_type": "button"
+        }
+      },
+      "secondary_cta_font_family": {
+        "label": "Font",
+        "type": "font-select",
+        "showWhen": {
+          "secondary_cta_enabled": true,
+          "secondary_cta_type": ["button", "inline"]
+        }
+      },
+      "secondary_cta_text_decoration": {
+        "label": "Decoration",
+        "showWhen": {
+          "secondary_cta_enabled": true,
+          "secondary_cta_type": ["button", "inline"]
+        }
+      },
+      "item_placement": {
+        "label": "Menu placement",
+        "type": "visual-select",
+        "columns": 3
+      },
+      "layout_type": {
+        "label": "Layout Type",
+        "type": "visual-select",
+        "showWhen": { "layout_type": true }
+      },
+      "position": {
+        "label": "Position",
+        "type": "visual-select"
+      },
+      "background_type": {
+        "label": "Background Type",
+        "type": "visual-select",
+        "visualType": "background_type",
+        "scrollTo": {
+          "solid": "background_color",
+          "gradient": "background_gradient"
+        }
+      },
+      "background_color": {
+        "label": "Background Color",
+        "type": "color",
+        "showWhen": { "background_type": "solid" }
+      },
+      "background_gradient": {
+        "label": "Gradient",
+        "type": "gradient",
+        "showWhen": { "background_type": "gradient" }
+      },
+      "background_blur_amount": {
+        "label": "Blur Amount",
+        "type": "visual-select",
+        "showWhen": { "background_type": "blur" }
+      },
+      "background_opacity": {
+        "label": "Background Opacity",
+        "type": "range",
+        "showWhen": { "background_type": ["solid", "gradient", "blur"] }
+      },
+      "border_enabled": {
+        "label": "Border",
+        "type": "switch"
+      },
+      "border_position": {
+        "label": "Border Location",
+        "type": "visual-select",
+        "showWhen": { "border_enabled": true }
+      },
+      "border_color": {
+        "label": "Border Color",
+        "type": "color",
+        "showWhen": { "border_enabled": true }
+      },
+      "border_width": {
+        "label": "Border Width",
+        "type": "visual-select",
+        "showWhen": { "border_enabled": true }
+      },
+      "border_style": {
+        "label": "Border Style",
+        "type": "visual-select",
+        "showWhen": { "border_enabled": true }
+      },
+      "shadow_enabled": {
+        "label": "Shadow",
+        "type": "switch"
+      },
+      "shadow_size": {
+        "label": "Shadow Size",
+        "type": "visual-select",
+        "showWhen": { "shadow_enabled": true }
+      },
+      "shadow_color": {
+        "label": "Shadow Color",
+        "type": "color",
+        "showWhen": { "shadow_enabled": true }
+      },
+      "padding_horizontal": {
+        "label": "Horizontal Padding",
+        "type": "spacing"
+      },
+      "padding_vertical": {
+        "label": "Vertical Padding",
+        "type": "spacing"
+      },
+      "mobile_breakpoint": {
+        "label": "Mobile Breakpoint",
+        "type": "visual-select"
+      },
+      "mobile_menu_style": {
+        "label": "Mobile Toggle Style",
+        "type": "visual-select"
+      },
+      "mobile_menu_position": {
+        "label": "Mobile Menu Position",
+        "type": "visual-select"
+      },
+      "mobile_menu_animation": {
+        "label": "Mobile Menu Animation",
+        "type": "visual-select"
+      },
+      "mobile_menu_background": {
+        "label": "Mobile Menu Background",
+        "type": "color"
+      },
+      "search_enabled": {
+        "label": "Show Search"
+      },
+      "search_placeholder": {
+        "label": "Search Placeholder",
+        "placeholder": "Search..."
+      },
+      "search_style": {
+        "label": "Search Style",
+        "type": "visual-select"
+      },
+      "social_enabled": {
+        "label": "Show Social Links"
+      },
+      "social_position": {
+        "label": "Social Links Position",
+        "type": "visual-select"
+      },
+      "social_links": {
+        "label": "Social Links",
+        "type": "array",
+        "itemLabel": "Social Link",
+        "fields": {
+          "platform": {
+            "label": "Platform",
+            "type": "select"
+          },
+          "url": {
+            "label": "URL",
+            "placeholder": "https://twitter.com/username"
+          }
+        }
+      },
+      "social_icon_size": {
+        "label": "Icon Size",
+        "type": "visual-select",
+        "visualType": "size"
+      },
+      "social_icon_color": {
+        "label": "Icon Color",
+        "type": "color"
+      },
+      "social_icon_hover_color": {
+        "label": "Icon Hover Color",
+        "type": "color"
+      },
+      "dropdown_style": {
+        "label": "Dropdown Style",
+        "type": "visual-select"
+      },
+      "dropdown_animation": {
+        "label": "Dropdown Animation",
+        "type": "visual-select"
+      },
+      "dropdown_background": {
+        "label": "Dropdown Background",
+        "type": "color"
+      },
+      "dropdown_border_radius": {
+        "label": "Dropdown Corner Radius",
+        "type": "visual-select"
+      },
+      "dropdown_shadow": {
+        "label": "Dropdown Shadow",
+        "type": "visual-select"
+      },
+      "announcement_enabled": {
+        "label": "Show Announcement Bar"
+      },
+      "announcement_text": {
+        "label": "Announcement Text",
+        "placeholder": "🎉 Special offer! 20% off all plans",
+        "type": "text"
+      },
+      "announcement_url": {
+        "label": "Announcement Link",
+        "placeholder": "/promo"
+      },
+      "announcement_background": {
+        "label": "Bar Background",
+        "type": "color"
+      },
+      "announcement_text_color": {
+        "label": "Bar Text Color",
+        "type": "color"
+      },
+      "announcement_dismissible": {
+        "label": "Can be dismissed"
+      },
+      "scroll_behavior": {
+        "label": "On Scroll",
+        "type": "visual-select"
+      },
+      "scroll_background_color": {
+        "label": "Background After Scroll",
+        "type": "color"
+      },
+      "scroll_shadow_enabled": {
+        "label": "Show Shadow After Scroll"
+      },
+      "aria_label": {
+        "label": "Accessibility Label",
+        "placeholder": "Main navigation"
+      },
+      "custom_class": {
+        "label": "Custom CSS Class",
+        "placeholder": "my-custom-navbar"
+      },
+      "custom_id": {
+        "label": "Custom Element ID",
+        "placeholder": "main-nav"
+      },
+      "custom_hover_css": {
+        "label": "Custom Hover CSS",
+        "type": "textarea",
+        "placeholder": ".navbar__menu-link:hover {\n  letter-spacing: 0.04em;\n  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.16));\n}",
+        "description": "Advanced: pasted CSS is applied last, so it overrides the selected hover effect and any overlapping color, size, or spacing controls. Generic a, a::after, and a:hover selectors are applied to both menu items and submenu items."
+      }
+    }
+  }
+}

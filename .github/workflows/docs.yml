@@ -1,0 +1,32 @@
+name: Documentation
+
+on:
+  pull_request:
+  push:
+    branches: [main, postgres-database]
+
+permissions:
+  contents: read
+
+jobs:
+  local-links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check documentation links and heading anchors
+        run: python3 scripts/check-docs.py
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check dependency attribution and preserved notices
+        run: |
+          python3 scripts/test-third-party-notices.py
+          python3 scripts/generate-third-party-notices.py --check
+      - name: Install documentation renderer
+        run: python3 -m pip install -r documentation/requirements.txt
+      - name: Check reusable documentation rendering and published links
+        run: npm run test:docs-site
+      - name: Check isolated demo lifecycle tooling
+        run: npm run test:demo-manager
+      - name: Build documentation website
+        run: npm run docs:build

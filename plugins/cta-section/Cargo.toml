@@ -1,0 +1,20 @@
+[package]
+name = "cta-section"
+version = "1.0.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+name = "cta_section"
+
+[dependencies]
+cms-plugin-utils = { path = "../../crates/render-utils" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+wit-bindgen-rt = { version = "0.44.0", features = ["bitflags"] }
+
+[package.metadata.component]
+package = "component:cta-section"
+
+[package.metadata.component.dependencies]
+

@@ -1,0 +1,422 @@
+{
+  "name": "BenriCMS — Strona produktu (polski)",
+  "description": "Edytowalna strona produktu z bezpłatnym self-hostingiem i wyraźnie oznaczoną zapowiedzią BenriCMS Cloud.",
+  "icon": "layout",
+  "layout": {
+    "title": "BenriCMS — Twórz swobodnie. Wybierz swój hosting.",
+    "hideNavigation": false,
+    "hideFooter": false,
+    "root": {
+      "type": "container",
+      "id": "benri-site",
+      "flex": {
+        "display": "flex",
+        "flexDirection": "column",
+        "alignItems": "stretch",
+        "minHeight": "100vh"
+      },
+      "children": [
+        {
+          "type": "block",
+          "id": "benri-hero",
+          "plugin": "hero",
+          "data": {
+            "eyebrow": "OTWARTY CMS. TWOJA WŁASNA STRONA.",
+            "title": "Twórz swobodnie. Wybierz swój hosting.",
+            "description": "Twórz stronę w edytorze wizualnym. Zachowaj kontrolę nad treścią, kodem i hostingiem. Wszystkie funkcje CMS-a są bezpłatne przy samodzielnym hostingu.",
+            "primary_button_text": "Wypróbuj BenriCMS",
+            "primary_button_url": "https://app.benri.com",
+            "primary_button_style": "solid",
+            "primary_button_size": "lg",
+            "primary_button_background_color": "#146c4c",
+            "primary_button_text_color": "#ffffff",
+            "primary_button_border_radius": "full",
+            "secondary_button_text": "Hostuj za darmo",
+            "secondary_button_url": "https://docs.benri.com/self-hosting/",
+            "secondary_button_style": "outline",
+            "secondary_button_size": "lg",
+            "secondary_button_text_color": "#172b24",
+            "secondary_button_border_color": "#a2b3a5",
+            "secondary_button_border_radius": "full",
+            "background_type": "color",
+            "background_color": "#fafbf7",
+            "height": "auto",
+            "content_width": "wide",
+            "content_align": "center",
+            "padding_top": "2xl",
+            "padding_bottom": "xl",
+            "padding_horizontal": "lg",
+            "title_size": "4xl",
+            "description_size": "lg",
+            "title_color": "#172b24",
+            "description_color": "#57695f",
+            "eyebrow_color": "#146c4c",
+            "animate": false,
+            "decoration": "none",
+            "custom_class": "benri-hero"
+          }
+        },
+        {
+          "type": "block",
+          "id": "benri-example",
+          "plugin": "raw-html",
+          "data": {
+            "html": "<section class=\"benri-showcase\" aria-labelledby=\"benri-showcase-title\"><div class=\"benri-proof-strip\"><span>Samodzielny hosting bez opłat</span><span>Rust + WebAssembly</span><span>Twoja baza PostgreSQL</span></div><figure class=\"benri-editor\"><div class=\"benri-editor-toolbar\" aria-hidden=\"true\"><span class=\"benri-window-dots\"><i></i><i></i><i></i></span><span>BenriCMS / visual builder</span><span class=\"benri-editor-status\">Edytuj wizualnie</span></div><a class=\"benri-editor-demo\" href=\"https://app.benri.com\" aria-label=\"Wypróbuj edytor BenriCMS\"><img src=\"/themes/benri/assets/images/builder-preview.png\" alt=\"Edytor wizualny BenriCMS z układem strony, warstwami i ustawieniami komponentu.\" width=\"1440\" height=\"900\" decoding=\"async\" fetchpriority=\"high\"></a><figcaption>Rzeczywisty edytor BenriCMS. Poznaj go we własnym, tymczasowym demo. <a class=\"benri-demo-open\" href=\"https://app.benri.com\">Otwórz demo edytora ↗</a></figcaption></figure><div class=\"benri-showcase-copy\"><h2 id=\"benri-showcase-title\">Twoja treść. Twój układ. Wszystko na ekranie.</h2><p>Układaj sekcje, wybieraj elementy i zmieniaj treść tam, gdzie ją widzisz. Ten serwis również powstaje w BenriCMS.</p></div></section><div id=\"features\" class=\"benri-anchor\" aria-hidden=\"true\"></div>"
+          }
+        },
+        {
+          "type": "block",
+          "id": "benri-features",
+          "plugin": "feature-grid",
+          "data": {
+            "section_title": "Wszystko zaczyna się od dobrej strony.",
+            "section_description": "Prosty sposób tworzenia dla redaktorów. Miejsce na własne pomysły dla programistów.",
+            "features": [
+              {
+                "icon": "01",
+                "icon_type": "emoji",
+                "title": "Edytuj w kontekście",
+                "description": "Wybieraj tekst, obrazy i sekcje bezpośrednio na stronie. Dopasuj szczegóły w ustawieniach komponentu."
+              },
+              {
+                "icon": "02",
+                "icon_type": "emoji",
+                "title": "Buduj z gotowych elementów",
+                "description": "Łącz sekcje hero, karty, galerie i FAQ. Korzystaj z układów startowych i dopasowuj je do swojego projektu."
+              },
+              {
+                "icon": "03",
+                "icon_type": "emoji",
+                "title": "Zadbaj o własny styl",
+                "description": "Ustaw kolory, typografię i wspólną nawigację. Jedna identyfikacja dla całego serwisu."
+              },
+              {
+                "icon": "04",
+                "icon_type": "emoji",
+                "title": "Uporządkuj treści i multimedia",
+                "description": "Zarządzaj stronami, wpisami blogowymi i przesłanymi plikami w jednym panelu."
+              },
+              {
+                "icon": "05",
+                "icon_type": "emoji",
+                "title": "Publikuj czytelne poradniki",
+                "description": "Użyj szablonu dokumentacji z nawigacją, wyszukiwaniem i przykładami kodu. Treść pozostaje w Markdown."
+              },
+              {
+                "icon": "06",
+                "icon_type": "emoji",
+                "title": "Zachowaj kontrolę",
+                "description": "Samodzielnie wybierz infrastrukturę. Kod jest dostępny, a dane i multimedia pozostają pod Twoją opieką."
+              }
+            ],
+            "columns": "3",
+            "variant": "cards",
+            "alignment": "left",
+            "gap": "lg",
+            "padding_top": "xl",
+            "padding_bottom": "2xl",
+            "padding_horizontal": "lg",
+            "background_type": "none",
+            "card_style": "bordered",
+            "card_hover": false,
+            "card_background_color": "#ffffff",
+            "card_border_color": "#dce4d8",
+            "card_border_width": "thin",
+            "card_border_radius": "2xl",
+            "card_padding": "xl",
+            "icon_size": "sm",
+            "icon_color": "#146c4c",
+            "icon_background": false,
+            "title_size": "md",
+            "animate": false,
+            "custom_class": "benri-features",
+            "section_title_color": "#172b24",
+            "section_description_color": "#57695f"
+          }
+        },
+        {
+          "type": "block",
+          "id": "benri-workflow-heading",
+          "plugin": "text-block",
+          "data": {
+            "content": "<div id=\"workflow\" class=\"benri-workflow-heading\"><p class=\"benri-eyebrow\">OD POMYSŁU DO WŁASNEJ STRONY</p><h2>Twórz po swojemu.<br>Krok po kroku.</h2><p>Zacznij od układu, dopracuj treść i zobacz efekt na swojej stronie.</p></div>",
+            "align": "center",
+            "spacing_top": "none",
+            "spacing_bottom": "none",
+            "spacing_sides": "none",
+            "line_height": 1.6
+          }
+        },
+        {
+          "type": "block",
+          "id": "benri-workflow",
+          "plugin": "feature-grid",
+          "data": {
+            "section_title": "",
+            "section_description": "",
+            "features": [
+              {
+                "icon": "01",
+                "icon_type": "emoji",
+                "title": "Wybierz punkt wyjścia",
+                "description": "Otwórz szablon albo pustą stronę. Ułóż sekcje i wybierz komponenty potrzebne w Twoim projekcie."
+              },
+              {
+                "icon": "02",
+                "icon_type": "emoji",
+                "title": "Dodaj własną treść",
+                "description": "Dodaj tekst i zdjęcia, ustaw kolory oraz typografię. Sprawdź podgląd i zapisz zmiany."
+              },
+              {
+                "icon": "03",
+                "icon_type": "emoji",
+                "title": "Hostuj na własnych zasadach",
+                "description": "Uruchom BenriCMS na swoim serwerze bez opłat za oprogramowanie. Zarządzany hosting BenriCMS Cloud powstaje."
+              }
+            ],
+            "columns": "3",
+            "variant": "minimal",
+            "alignment": "left",
+            "gap": "lg",
+            "padding_top": "lg",
+            "padding_bottom": "2xl",
+            "padding_horizontal": "lg",
+            "background_type": "none",
+            "card_style": "bordered",
+            "card_hover": false,
+            "card_background_color": "#ffffff",
+            "card_border_color": "#dce4d8",
+            "card_border_width": "thin",
+            "card_border_radius": "2xl",
+            "card_padding": "xl",
+            "icon_size": "sm",
+            "icon_color": "#146c4c",
+            "icon_background": false,
+            "title_size": "md",
+            "animate": false,
+            "custom_class": "benri-workflow",
+            "section_title_color": "#172b24",
+            "section_description_color": "#57695f"
+          }
+        },
+        {
+          "type": "block",
+          "id": "benri-developers",
+          "plugin": "text-block",
+          "data": {
+            "content": "<section id=\"developers\" class=\"benri-developers\" aria-labelledby=\"benri-developers-title\"><div><p class=\"benri-eyebrow\">DLA TYCH, KTÓRZY LUBIĄ BUDOWAĆ</p><h2 id=\"benri-developers-title\">Prosta obsługa.<br>Solidne fundamenty.</h2><p>Publiczne strony renderuje serwer Rust. Edytor działa w React, dane przechowuje PostgreSQL, a większe komponenty można rozszerzać przez WebAssembly.</p><div class=\"benri-developer-links\"><a href=\"https://docs.benri.com/architecture/\">Poznaj architekturę ↗</a><a href=\"https://github.com/BenriCMS/benri-cms\">Zobacz kod źródłowy ↗</a></div></div><div class=\"benri-stack\" aria-label=\"Architektura BenriCMS\"><p><span>01</span><strong>React Builder</strong><small>Wizualna edycja i ustawienia</small></p><p><span>02</span><strong>Rust + WebAssembly</strong><small>Renderowanie i komponenty</small></p><p><span>03</span><strong>PostgreSQL + uploads</strong><small>Twoje treści i multimedia</small></p></div></section>",
+            "align": "left",
+            "spacing_top": "none",
+            "spacing_bottom": "none",
+            "spacing_sides": "none",
+            "line_height": 1.6
+          }
+        },
+        {
+          "type": "block",
+          "id": "benri-pricing",
+          "plugin": "raw-html",
+          "data": {
+            "html": "<section id=\"hosting\" class=\"benri-hosting\" aria-labelledby=\"benri-hosting-title\"><div class=\"benri-section-heading\"><p class=\"benri-eyebrow\">TWÓJ WYBÓR HOSTINGU</p><h2 id=\"benri-hosting-title\">Bezpłatny CMS. Hosting po Twojemu.</h2><p>Wszystkie funkcje CMS-a należą do bezpłatnej wersji self-hosted. W BenriCMS Cloud zapłacisz za hosting i jego obsługę.</p></div><div class=\"benri-plans\"><article class=\"benri-plan\"><p class=\"benri-plan-name\">Self-hosted</p><h3>Za darmo. Na zawsze.</h3><p>Pełny CMS na wybranej przez Ciebie infrastrukturze.</p><ul><li>Wszystkie funkcje CMS-a</li><li>Edytor wizualny i gotowe szablony</li><li>Własna baza danych i pliki</li><li>Bez abonamentu za oprogramowanie</li></ul><a class=\"benri-link-button\" href=\"https://docs.benri.com/self-hosting/\">Hostuj samodzielnie za darmo ↗</a><p class=\"benri-plan-note\">Bez opłat za oprogramowanie. Koszty własnego serwera i domeny pozostają po Twojej stronie.</p></article><article class=\"benri-plan benri-plan-cloud\"><div class=\"benri-plan-title\"><p class=\"benri-plan-name\">BenriCMS Cloud</p><span class=\"benri-status\">W przygotowaniu</span></div><h3>Hosting z obsługą</h3><p>To samo BenriCMS, z hostingiem pod naszą opieką.</p><ul><li>Plany oparte na zasobach</li><li>Aktualizacje i kopie zapasowe</li><li>Uruchomienie strony i własna domena</li><li>Tworzenie w demo przed wyborem hostingu</li></ul><p class=\"benri-cloud-notice\">Hosting z obsługą, płatności i publikacja w naszym hostingu nie są jeszcze dostępne. Plany i ceny podamy przed uruchomieniem usługi.</p></article></div></section>"
+          }
+        },
+        {
+          "type": "block",
+          "id": "benri-faq",
+          "plugin": "faq",
+          "data": {
+            "heading": "Dobrze wiedzieć przed startem.",
+            "description": "Oto, jak działa BenriCMS i co przygotowujemy dalej.",
+            "show_label": false,
+            "items": [
+              {
+                "question": "Czy samodzielnie hostowane BenriCMS będzie bezpłatne na zawsze?",
+                "answer": "<p>Tak. CMS w wersji self-hosted jest bezpłatny na zawsze, ze wszystkimi funkcjami. Ewentualne koszty serwera i domeny pokrywasz u swojego dostawcy.</p>"
+              },
+              {
+                "question": "Czy Cloud otrzyma funkcje CMS-a na wyłączność?",
+                "answer": "<p>Nie. BenriCMS Cloud to usługa hostingu z obsługą. Opłaty będą dotyczyć zasobów i usług, takich jak utrzymanie i kopie zapasowe.</p>"
+              },
+              {
+                "question": "Czy przed zapłatą wypróbuję tworzenie strony?",
+                "answer": "<p>Wybierz Wypróbuj BenriCMS, aby poznać edytor we własnym, tymczasowym demo bez płatności. Przypisywanie projektów do konta i płatny hosting z obsługą są jeszcze w przygotowaniu.</p>"
+              },
+              {
+                "question": "Jak mogę zacząć już teraz?",
+                "answer": "<p>Wybierz Wypróbuj BenriCMS, aby poznać tymczasową stronę, lub skorzystaj z instrukcji self-hostingu, aby uruchomić BenriCMS na własnej infrastrukturze.</p>"
+              },
+              {
+                "question": "Czy ten serwis też powstaje w BenriCMS?",
+                "answer": "<p>Tak. Strona produktu korzysta z tego samego edytora, motywu i komponentów, które są dostępne przy samodzielnym hostingu.</p>"
+              }
+            ],
+            "allow_multiple": true,
+            "initial_state": "all_closed",
+            "layout": "centered",
+            "section_padding": 64,
+            "item_padding": 24,
+            "border_radius": 16,
+            "spacing": 12,
+            "animation_enabled": false,
+            "heading_level": 2,
+            "heading_font_size": 36,
+            "heading_alignment": "left",
+            "description_alignment": "left",
+            "section_background_type": "transparent",
+            "item_border": "full",
+            "item_background": "white",
+            "border_color": "#dce4d8",
+            "divider_thickness": 1,
+            "custom_class": "benri-faq"
+          }
+        },
+        {
+          "type": "block",
+          "id": "benri-get-started",
+          "plugin": "text-block",
+          "data": {
+            "content": "<section class=\"benri-closing\" aria-labelledby=\"benri-closing-title\"><p class=\"benri-eyebrow\">TWOJA KOLEJ</p><h2 id=\"benri-closing-title\">Daj swojemu pomysłowi<br>własne miejsce.</h2><p>Wypróbuj edytor wizualny na własnej, tymczasowej stronie.</p><a class=\"benri-link-button\" href=\"https://app.benri.com\">Wypróbuj BenriCMS ↗</a><span>Samodzielny hosting. Wszystkie funkcje CMS-a. Bez opłat za oprogramowanie.</span></section>",
+            "align": "center",
+            "spacing_top": "none",
+            "spacing_bottom": "none",
+            "spacing_sides": "none",
+            "line_height": 1.6
+          }
+        }
+      ]
+    }
+  },
+  "site_elements": {
+    "navigation": {
+      "logo_type": "text",
+      "logo_text": "BenriCMS",
+      "logo_url": "/",
+      "logo_text_size": "2xl",
+      "logo_text_weight": "bold",
+      "logo_text_color": "#172b24",
+      "menu_items": [
+        {
+          "label": "Funkcje",
+          "url": "#features"
+        },
+        {
+          "label": "Jak to działa",
+          "url": "#workflow"
+        },
+        {
+          "label": "Hosting",
+          "url": "#hosting"
+        },
+        {
+          "label": "Poradniki użytkownika",
+          "url": "https://docs.benri.com/user-guide/pl/"
+        },
+        {
+          "label": "Dokumentacja",
+          "url": "https://docs.benri.com"
+        }
+      ],
+      "menu_align": "center",
+      "menu_item_spacing": "normal",
+      "menu_item_style": "plain",
+      "menu_item_size": "sm",
+      "menu_item_weight": "medium",
+      "menu_item_color": "#172b24",
+      "cta_enabled": true,
+      "cta_text": "Wypróbuj BenriCMS",
+      "cta_url": "https://app.benri.com",
+      "cta_style": "solid",
+      "cta_size": "sm",
+      "cta_color": "#146c4c",
+      "cta_text_color": "#ffffff",
+      "cta_border_radius": "full",
+      "secondary_cta_enabled": false,
+      "layout_type": "standard",
+      "position": "static",
+      "container_width": "wide",
+      "height": "normal",
+      "background_type": "solid",
+      "background_color": "#fafbf7",
+      "background_opacity": 1,
+      "border_enabled": true,
+      "border_position": "bottom",
+      "border_color": "#dce4d8",
+      "border_width": "thin",
+      "announcement_enabled": false,
+      "shadow_enabled": false
+    },
+    "footer": {
+      "logo_type": "text",
+      "logo_text": "BenriCMS",
+      "logo_text_size": "2xl",
+      "logo_text_weight": "bold",
+      "logo_url": "/",
+      "logo_text_color": "#172b24",
+      "tagline": "Wizualny CMS. Samodzielny hosting bez opłat. Twoja strona na Twoich zasadach.",
+      "link_columns": [
+        {
+          "title": "BenriCMS",
+          "links": [
+            {
+              "label": "Funkcje",
+              "url": "#features"
+            },
+            {
+              "label": "Jak to działa",
+              "url": "#workflow"
+            },
+            {
+              "label": "BenriCMS Cloud",
+              "url": "#hosting"
+            }
+          ]
+        },
+        {
+          "title": "Materiały",
+          "links": [
+            {
+              "label": "Poradniki użytkownika",
+              "url": "https://docs.benri.com/user-guide/pl/"
+            },
+            {
+              "label": "Dokumentacja",
+              "url": "https://docs.benri.com"
+            },
+            {
+              "label": "Instrukcja self-hostingu",
+              "url": "https://docs.benri.com/self-hosting/"
+            },
+            {
+              "label": "Kod źródłowy",
+              "url": "https://github.com/BenriCMS/benri-cms"
+            },
+            {
+              "label": "Stan projektu i ograniczenia",
+              "url": "https://docs.benri.com/status/"
+            }
+          ]
+        }
+      ],
+      "social_enabled": false,
+      "newsletter_enabled": false,
+      "copyright_text": "© {year} BenriCMS. Bezpłatne oprogramowanie, Twój wybór hostingu.",
+      "legal_links": [
+        {
+          "label": "GPL-3.0-only",
+          "url": "https://github.com/BenriCMS/benri-cms/blob/main/LICENSE"
+        }
+      ],
+      "layout": "minimal",
+      "container_width": "wide",
+      "background_type": "solid",
+      "background_color": "#f0f3eb",
+      "text_color": "#57695f",
+      "heading_color": "#172b24",
+      "link_color": "#172b24",
+      "link_hover_color": "#146c4c",
+      "divider_enabled": true,
+      "divider_color": "#dce4d8",
+      "back_to_top_enabled": false
+    }
+  }
+}

@@ -1,0 +1,314 @@
+[
+  {
+    "id": "raw-html",
+    "data": {},
+    "html": ""
+  },
+  {
+    "id": "raw-html",
+    "data": null,
+    "html": ""
+  },
+  {
+    "id": "raw-html",
+    "data": {
+      "text": "  A <tag> & \"quote\"  ",
+      "content": "<h2>Heading</h2>",
+      "url": "/example?a=\"x\"",
+      "html": "<script>window.example=true;</script><b>hello</b>"
+    },
+    "html": "<script>window.example=true;</script><b>hello</b>"
+  },
+  {
+    "id": "button",
+    "data": {},
+    "html": "<div class=\"button button--align-left\"><span class=\"button__control button__control--solid\" data-button-element-key=\"label\" role=\"button\" aria-disabled=\"true\"><span class=\"button__text\">Button</span></span></div>"
+  },
+  {
+    "id": "button",
+    "data": null,
+    "html": "<div class=\"button button--align-left\"><span class=\"button__control button__control--solid\" data-button-element-key=\"label\" role=\"button\" aria-disabled=\"true\"><span class=\"button__text\">Button</span></span></div>"
+  },
+  {
+    "id": "button",
+    "data": {
+      "text": "  A <tag> & \"quote\"  ",
+      "content": "<h2>Heading</h2>",
+      "url": "/example?a=\"x\"",
+      "html": "<script>window.example=true;</script><b>hello</b>"
+    },
+    "html": "<div class=\"button button--align-left\"><a class=\"button__control button__control--solid\" data-button-element-key=\"label\" href=\"/example?a=&quot;x&quot;\"><span class=\"button__text\">A &lt;tag&gt; &amp; &quot;quote&quot;</span></a></div>"
+  },
+  {
+    "id": "text-block",
+    "data": {},
+    "html": ""
+  },
+  {
+    "id": "text-block",
+    "data": null,
+    "html": ""
+  },
+  {
+    "id": "text-block",
+    "data": {
+      "text": "  A <tag> & \"quote\"  ",
+      "content": "<h2>Heading</h2>",
+      "url": "/example?a=\"x\"",
+      "html": "<script>window.example=true;</script><b>hello</b>"
+    },
+    "html": "<section class=\"text-block text-block--left\" style=\"--text-block-pt: var(--theme-spacing-lg, 1.5rem); --text-block-pb: var(--theme-spacing-lg, 1.5rem); --text-block-px: 0\"><div class=\"text-block-content\" data-text-block-editable=\"content\" style=\"--text-block-line-height: 1.5\"><h2>Heading</h2></div></section>"
+  },
+  {
+    "id": "separator",
+    "data": {},
+    "html": "<div class=\"separator separator--type-spacer\"></div>"
+  },
+  {
+    "id": "separator",
+    "data": null,
+    "html": "<div class=\"separator separator--type-spacer\"></div>"
+  },
+  {
+    "id": "separator",
+    "data": {
+      "text": "  A <tag> & \"quote\"  ",
+      "content": "<h2>Heading</h2>",
+      "url": "/example?a=\"x\"",
+      "html": "<script>window.example=true;</script><b>hello</b>"
+    },
+    "html": "<div class=\"separator separator--type-spacer\"></div>"
+  },
+  {
+    "id": "badge",
+    "data": {},
+    "html": "<div class=\"badge badge--align-left\"><span class=\"badge__control badge__control--pill badge__control--sm\" data-badge-element-key=\"label\"><span class=\"badge__text\">Badge</span></span></div>"
+  },
+  {
+    "id": "badge",
+    "data": null,
+    "html": "<div class=\"badge badge--align-left\"><span class=\"badge__control badge__control--pill badge__control--sm\" data-badge-element-key=\"label\"><span class=\"badge__text\">Badge</span></span></div>"
+  },
+  {
+    "id": "badge",
+    "data": {
+      "text": "  A <tag> & \"quote\"  ",
+      "content": "<h2>Heading</h2>",
+      "url": "/example?a=\"x\"",
+      "html": "<script>window.example=true;</script><b>hello</b>"
+    },
+    "html": "<div class=\"badge badge--align-left\"><span class=\"badge__control badge__control--pill badge__control--sm\" data-badge-element-key=\"label\"><span class=\"badge__text\">A &lt;tag&gt; &amp; &quot;quote&quot;</span></span></div>"
+  },
+  {
+    "id": "image-block",
+    "data": {},
+    "html": "<div class=\"image-block image-block--placeholder image-block--left\" style=\"--img-scale: 1; --img-position-x: 50%; --img-position-y: 50%; --img-radius: 8px\"><div class=\"image-block__placeholder\" role=\"img\" aria-label=\"Image placeholder\"><svg class=\"image-block__placeholder-icon\" viewBox=\"0 0 48 38\" aria-hidden=\"true\"><rect x=\"2\" y=\"2\" width=\"44\" height=\"34\" rx=\"4\"></rect><circle cx=\"34\" cy=\"12\" r=\"4\"></circle><path d=\"M5 31l12-12 8 8 5-5 13 13\"></path></svg></div></div>"
+  },
+  {
+    "id": "image-block",
+    "data": null,
+    "html": "<div class=\"image-block image-block--error\"><img src=\"\" alt=\"Invalid data\" /></div>"
+  },
+  {
+    "id": "image-block",
+    "data": {
+      "text": "  A <tag> & \"quote\"  ",
+      "content": "<h2>Heading</h2>",
+      "url": "/example?a=\"x\"",
+      "html": "<script>window.example=true;</script><b>hello</b>"
+    },
+    "html": "<div class=\"image-block image-block--left\" style=\"--img-scale: 1; --img-position-x: 50%; --img-position-y: 50%; --img-radius: 8px\"><div class=\"image-block-wrapper\"><img src=\"/example?a=&quot;x&quot;\" alt=\"\" style=\"border-radius:8px\" /></div></div>"
+  },
+  {
+    "id": "raw-html",
+    "data": {
+      "html": 123
+    },
+    "html": ""
+  },
+  {
+    "id": "raw-html",
+    "data": {
+      "html": "<div onclick=\"hello()\">Hi</div>"
+    },
+    "html": "<div onclick=\"hello()\">Hi</div>"
+  },
+  {
+    "id": "button",
+    "data": {
+      "text": "Visit",
+      "url": "/go",
+      "new_tab": true,
+      "variant": "outline",
+      "alignment": "right",
+      "border_width": 255,
+      "border_radius": "full",
+      "size": "xl",
+      "background_color": "#102030",
+      "text_color": "#fff",
+      "border_color": "#f00"
+    },
+    "html": "<div class=\"button button--align-right\"><a class=\"button__control button__control--outline\" data-button-element-key=\"label\" style=\"--button-size: 1.5rem; --button-background-color: #102030; --button-text-color: #fff; --button-border-color: #f00; --button-border-width: 8px; --button-border-radius: 9999px\" href=\"/go\" target=\"_blank\" rel=\"noopener noreferrer\" role=\"button\"><span class=\"button__text\">Visit</span></a></div>"
+  },
+  {
+    "id": "button",
+    "data": {
+      "text": "Run",
+      "action": "alert(\"Hi\")",
+      "icon": "arrow-right",
+      "icon_position": "left",
+      "disabled": true,
+      "custom_class": "custom"
+    },
+    "html": "<div class=\"button button--align-left\"><a class=\"button__control button__control--solid button__control--icon-left button__control--disabled custom\" data-button-element-key=\"label\" href=\"javascript:alert(&quot;Hi&quot;)\" role=\"button\"><span class=\"button__icon\" data-icon=\"arrow-right\" aria-hidden=\"true\"><svg viewBox=\"0 0 256 256\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"18\"><path d=\"M40 128h176M144 56l72 72-72 72\" /></g></svg></span><span class=\"button__text\">Run</span></a></div>"
+  },
+  {
+    "id": "button",
+    "data": {
+      "icon": "✨",
+      "text": "   "
+    },
+    "html": "<div class=\"button button--align-left\"><span class=\"button__control button__control--solid button__control--icon-right\" data-button-element-key=\"label\" role=\"button\" aria-disabled=\"true\"><span class=\"button__text\">Button</span><span class=\"button__icon\" aria-hidden=\"true\">✨</span></span></div>"
+  },
+  {
+    "id": "button",
+    "data": {
+      "icon": "<svg viewBox=\"0 0 10 10\"><path d=\"M0 0\" /></svg>",
+      "variant": "gradient"
+    },
+    "html": "<div class=\"button button--align-left\"><span class=\"button__control button__control--gradient button__control--icon-right\" data-button-element-key=\"label\" role=\"button\" aria-disabled=\"true\"><span class=\"button__text\">Button</span><span class=\"button__icon\" aria-hidden=\"true\"><svg viewBox=\"0 0 10 10\"><path d=\"M0 0\" /></svg></span></span></div>"
+  },
+  {
+    "id": "badge",
+    "data": {
+      "text": "Stop",
+      "variant": "danger",
+      "icon_position": "both",
+      "icon_left": "<svg><path/></svg>",
+      "icon_right": "⚠",
+      "border_width": 255,
+      "border_radius": "full",
+      "font_family": "heading",
+      "text_decoration": [
+        "bold",
+        "italic",
+        "underline"
+      ]
+    },
+    "html": "<div class=\"badge badge--align-left\"><span class=\"badge__control badge__control--danger badge__control--sm\" data-badge-element-key=\"label\" style=\"--badge-border-width: 8px; --badge-radius: 9999px; --badge-font: var(--theme-font-heading); --badge-decoration: underline; --badge-weight: 700; --badge-style: italic\"><span class=\"badge__icon badge__icon--left\" aria-hidden=\"true\"><svg><path/></svg></span><span class=\"badge__text\">Stop</span><span class=\"badge__icon badge__icon--right\" aria-hidden=\"true\">⚠</span></span></div>"
+  },
+  {
+    "id": "badge",
+    "data": {
+      "text": "<unsafe>",
+      "icon": "<script>x</script>",
+      "alignment": "center",
+      "size": "lg",
+      "background_color": "#000",
+      "text_color": "white",
+      "border_color": "red"
+    },
+    "html": "<div class=\"badge badge--align-center\"><span class=\"badge__control badge__control--pill badge__control--lg\" data-badge-element-key=\"label\" style=\"--badge-background: #000; --badge-color: white; --badge-border-color: red\"><span class=\"badge__icon badge__icon--left\" aria-hidden=\"true\">&lt;script&gt;x&lt;/script&gt;</span><span class=\"badge__text\">&lt;unsafe&gt;</span></span></div>"
+  },
+  {
+    "id": "image-block",
+    "data": {
+      "size": 60,
+      "align": "center"
+    },
+    "html": "<div class=\"image-block image-block--placeholder image-block--center\" style=\"--img-scale: 1; --img-position-x: 50%; --img-position-y: 50%; --img-radius: 8px; --img-size: 60%\"><div class=\"image-block__placeholder\" role=\"img\" aria-label=\"Image placeholder\"><svg class=\"image-block__placeholder-icon\" viewBox=\"0 0 48 38\" aria-hidden=\"true\"><rect x=\"2\" y=\"2\" width=\"44\" height=\"34\" rx=\"4\"></rect><circle cx=\"34\" cy=\"12\" r=\"4\"></circle><path d=\"M5 31l12-12 8 8 5-5 13 13\"></path></svg></div></div>"
+  },
+  {
+    "id": "image-block",
+    "data": {
+      "url": "/image.png",
+      "alt": "<Photo> \"one\"",
+      "caption": "<caption> & more",
+      "width": 640,
+      "height": 480,
+      "border_radius": 100,
+      "image_scale": 500,
+      "image_focus_x": -10,
+      "image_focus_y": 120
+    },
+    "html": "<figure class=\"image-block image-block--left\" style=\"--img-scale: 4; --img-position-x: 0%; --img-position-y: 100%; --img-radius: 64px; --img-width: 640px; --img-height: 480px\"><div class=\"image-block-wrapper\"><img src=\"/image.png\" alt=\"&lt;Photo&gt; &quot;one&quot;\" style=\"border-radius:64px\" width=\"640\" height=\"480\" /></div><figcaption class=\"image-block-caption image-block-caption--left\">&lt;caption&gt; &amp; more</figcaption></figure>"
+  },
+  {
+    "id": "image-block",
+    "data": {
+      "url": "/image.png",
+      "image_scale": 175,
+      "image_focus_x": 0,
+      "image_focus_y": 75.25,
+      "image_pan_x": -20
+    },
+    "html": "<div class=\"image-block image-block--left\" style=\"--img-scale: 1.75; --img-position-x: 0%; --img-position-y: 75.25%; --img-radius: 8px\"><div class=\"image-block-wrapper\"><img src=\"/image.png\" alt=\"\" style=\"border-radius:8px\" /></div></div>"
+  },
+  {
+    "id": "image-block",
+    "data": {
+      "url": 10
+    },
+    "html": "<div class=\"image-block image-block--error\"><img src=\"\" alt=\"Invalid data\" /></div>"
+  },
+  {
+    "id": "separator",
+    "data": {
+      "type": "divider",
+      "divider_style": "dashed",
+      "divider_thickness": "thick",
+      "divider_color": "#c00",
+      "divider_width": "50%",
+      "divider_center_content": "<Center>",
+      "divider_effect": "fade",
+      "divider_effect_left": "taper",
+      "divider_effect_right": "zigzag",
+      "height_mobile": "xs",
+      "height_tablet": "md",
+      "height_desktop": "lg",
+      "padding_horizontal": "sm",
+      "max_width": "800px",
+      "custom_class": "special"
+    },
+    "html": "<div class=\"separator separator--type-divider separator--height-mobile-xs separator--height-tablet-md separator--height-desktop-lg separator--padding-sm special\" style=\"--separator-max-width: 800px; --separator-line-color: #c00; --separator-divider-thickness: var(--separator-line-thick); --separator-divider-style: dashed\"><div class=\"separator__line separator__line--dashed separator__line--thick separator__line--width-50 separator__line--effect-fade separator__line--left-taper separator__line--right-zigzag\" style=\"--separator-line-color: #c00; --separator-line-width: 50%\"></div><div class=\"separator__center separator__center--md\">&lt;Center&gt;</div></div>"
+  },
+  {
+    "id": "separator",
+    "data": {
+      "height": "xl"
+    },
+    "html": "<div class=\"separator separator--type-spacer separator--height-xl\"></div>"
+  },
+  {
+    "id": "text-block",
+    "data": {
+      "content": "<p>Text</p>",
+      "line_height": 4,
+      "text_decoration": [
+        "bold",
+        "italic",
+        "underline"
+      ],
+      "color": "#fff",
+      "align": "right",
+      "spacing_top": "xs",
+      "spacing_bottom": "2rem",
+      "spacing_sides": "md"
+    },
+    "html": "<section class=\"text-block text-block--right\" style=\"--text-block-pt: var(--theme-spacing-xs, 0.25rem); --text-block-pb: 2rem; --text-block-px: var(--theme-spacing-md, 1rem)\"><div class=\"text-block-content\" data-text-block-editable=\"content\" style=\"--text-block-line-height: 2; text-decoration: underline; font-weight: 700; font-style: italic; color: #fff\"><p>Text</p></div></section>"
+  },
+  {
+    "id": "text-block",
+    "data": {
+      "content": "    "
+    },
+    "html": ""
+  },
+  {
+    "id": "text-block",
+    "data": {
+      "content": 123
+    },
+    "html": ""
+  }
+]

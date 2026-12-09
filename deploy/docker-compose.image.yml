@@ -1,0 +1,65 @@
+name: cms
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cms
+      POSTGRES_USER: cms
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run ./install.sh your-domain.example first}
+    volumes:
+      - cms-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U cms -d cms"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  cms:
+    image: ${CMS_IMAGE:?Missing CMS_IMAGE in .env}
+    pull_policy: never
+    platform: linux/amd64
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://cms:${POSTGRES_PASSWORD}@postgres:5432/cms
+      CMS_ENV: production
+      CMS_PUBLIC_URL: https://${CMS_DOMAIN:?Missing CMS_DOMAIN in .env}
+      CMS_ALLOWED_ORIGINS: https://${CMS_DOMAIN}
+      CMS_TRUST_PROXY: "true"
+      CMS_SETUP_TOKEN: ${CMS_SETUP_TOKEN:-}
+      CMS_DB_POOL_MIN: "2"
+      CMS_DB_POOL_MAX: "16"
+    volumes:
+      - cms-uploads:/app/uploads
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, --header, "X-Forwarded-Proto: https", "http://localhost:8080/api/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      cms:
+        condition: service_healthy
+    environment:
+      CMS_DOMAIN: ${CMS_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - cms-caddy-data:/data
+      - cms-caddy-config:/config
+
+volumes:
+  cms-postgres-data:
+  cms-uploads:
+  cms-caddy-data:
+  cms-caddy-config:

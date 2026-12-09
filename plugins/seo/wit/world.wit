@@ -1,0 +1,5 @@
+package component:seo;
+
+world root {
+    export render: func(data: string, context: string) -> string;
+}

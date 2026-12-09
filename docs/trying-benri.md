@@ -1,0 +1,171 @@
+# Try BenriCMS locally
+
+The product homepage now has **Try BenriCMS** as its primary action and keeps
+**Self-host for free** beside it. New EN/PL starters link to `app.benri.com`;
+this is the intended public address, not evidence of a deployed service.
+The local website launcher rewrites that address to
+`http://app.benri.localhost:8182` when initializing an empty installation.
+Existing saved pages are never reseeded. Update their CTA fields in Builder.
+
+## Run the visitor flow
+
+Build a trusted CMS image from the current source, including the
+`init-starter-site` operator command, themes and Builder:
+
+```bash
+docker build -t benri-cms:local .
+docker build -f deploy/demos/Dockerfile -t benri-cms:trial-local .
+npm run trial -- --image benri-cms:trial-local
+```
+
+Open `http://app.benri.localhost:8182`, or click **Try BenriCMS** on the product
+website. The app automatically assigns a prepared workspace and opens its
+homepage inside the real Builder. There is no demo creation form, credential
+screen, sign-in step or dashboard to navigate. Language follows the browser
+(or the saved trial preference). The top bar identifies the demo, explains
+that the page will not be saved, and links back to BenriCMS. Save and its keyboard
+shortcut do not persist page changes; refreshing discards the current edits.
+`CMS_TRIAL_HOME_URL` configures the return destination; the local trial image
+uses `http://benri.localhost:8180`.
+
+The service prepares one English and one Polish spare in the background. Each
+has its own CMS/PostgreSQL runtime, seeded content and server-held credentials.
+Claiming a ready spare is an atomic database operation, without waiting on the
+provisioning lock. Missing spares fall back to background preparation with a
+brief opening screen; a cold startup or an exhausted pool can still take time.
+The worker warms the starter's renderers and authenticated session before it
+marks a newly prepared spare ready.
+
+Browser entry uses an authenticated administrator-only ticket endpoint in the
+isolated CMS. A ticket expires after 30 seconds, can be used once, and cannot
+revive a revoked session or disabled user. The browser receives it in a URL
+fragment, clears the fragment before redeeming it, and receives the normal
+HttpOnly CMS cookie. Passwords never appear in the trial API or UI. The handoff
+routes return HTTP 404 unless `CMS_TRIAL_MODE=true`; only the dedicated
+[trial runtime image](../deploy/demos/Dockerfile) opts in. Standard self-hosted
+images and login behavior stay unchanged.
+
+Demo sessions do not log visitors out for inactivity. In trial mode, the idle
+window matches the full session lifetime, so an idle session remains valid until
+its absolute expiry or revocation. Temporary demo workspace expiry still applies.
+Regular installations retain their configured inactivity timeout.
+
+The demo disables **Add user** and invitation links. The server also rejects
+account creation and reissuing invitations, so visitors cannot add real users or
+send invitation emails. Existing users remain visible; regular installations
+keep user management.
+
+The app binds only to loopback and accepts the configured local Host/Origin.
+It is for a trusted local workstation. Do not proxy it onto a public domain.
+It has Docker access and is not the production Cloud scheduler. The
+[launch plan](benri-launch-plan.md) tracks public deployment requirements.
+
+## Cloud launch updates
+
+The notice invites visitors to play with the demo and clearly labels **BenriCMS
+Cloud** as coming soon. It describes saving/publishing your own site as a future
+Cloud feature; joining the list does not save the demo or create a Cloud account.
+
+**Get launch updates** opens an accessible signup dialog while keeping the
+editor open. Visitors enter an email and explicitly opt in to Cloud launch news.
+The control service validates and deduplicates addresses, records the consent
+version/time and EN/PL preference, and limits repeated submissions. The dialog
+shows success only after the backend stores the signup; errors keep the form
+available for retry.
+
+Signups persist in `launch_waitlist` in the same private `trials.sqlite3`
+control database. Demo expiry does not remove that list. No subscriber-list
+endpoint is exposed and no emails are sent by this implementation. Connecting
+a mailing provider and sending launch campaigns remain operator launch work.
+
+`CMS_TRIAL_SIGNUP_URL` configures the public signup endpoint; the local trial
+image uses `http://app.benri.localhost:8182/api/waitlist`. The endpoint accepts
+JSON `{email, language, consent: true}` from the app or a known, unexpired demo
+origin. It never needs a CMS session cookie or CSRF token. `CMS_TRIAL_CLOUD_NAME`
+defaults to `BenriCMS Cloud` and controls the service label.
+
+## Website and documentation links
+
+The local app uses `http://docs.benri.localhost:8181` for the documentation;
+`--docs-url` changes that destination. Self-hosting actions open its
+`/self-hosting/` article, rendered from the repository installation guide.
+The product screenshot and its visible demo link open the authenticated editor.
+Demo Preview renders the current unsaved page and navigation/footer inside a
+popup, without writing to pages or settings. Open in New Tab is disabled, and
+standalone preview URLs are rejected in demo mode. The normal editor still
+saves before preview and provides its new-tab link.
+
+Audit Log and Email Delivery/SMTP sections are temporarily removed from Admin
+Settings in both modes. The backend audit and mail services remain available
+to operators.
+
+Preparation and recovery replace only shipped BenriCMS documentation/app URLs
+inside saved pages and navigation/footer data. Existing text, layout, custom
+URLs and already linked images are preserved. No starter is reapplied over a
+visitor's edited page. Both new and retained demos use the configured local
+services rather than unavailable public launch addresses.
+
+## Persistence and limits
+
+The app state defaults to `~/.local/state/benri/trial`. Use `--state-dir` with a
+private dedicated absolute path to isolate a test. It contains a private SQLite
+control database and the [demo manager](../deploy/demos/README.md) project files.
+One process holds the app state lock. Do not run operator expiry against its
+projects while the app is running.
+
+A random HttpOnly, host-scoped browser cookie identifies the visitor. The
+control database stores its hash; unrelated browser sessions cannot open
+another visitor's workspace. Refresh or app restart preserves the same demo,
+password and expiry. Clearing cookies loses the recovery credential. This is
+browser recovery, not Cloud account claiming or cross-device recovery.
+
+Demos expire up to 24 hours after preparation, including time spent waiting
+in the spare pool. By default the app keeps at most six projects and runs one
+provisioning job at a time. `--capacity` sets that bound (maximum ten), and
+`--warm-per-language` controls the spare pool (default one). Repeat creation requests reuse the existing project. Failures
+can be retried without reseeding user edits or resetting passwords. The expiry
+worker runs every minute and uses the signed manager's scoped deletion; failed
+cleanup retains state for retry. Expiry erases retained login passwords.
+
+Each project has its own database server/volume, uploads volume, network,
+secrets and hostname. CMS/PostgreSQL resource limits come from the manager.
+The seeded sample page remains public at its unlisted local address; demo
+edits appear only in the authenticated popup and are not published there.
+There is no disk quota or backup guarantee in this development fixture.
+
+On Docker versions which omit port publishing on internal-only bridges, the
+app forwards a loopback socket to the inspected private container address.
+This preserves the runtime's internal network. Only the operator's generated
+project name and port are used; visitors cannot provide a backend address.
+
+## Verification
+
+```bash
+npm run test:trial
+npm run test:demo-manager
+node builder/scripts/trial-browser-e2e.mjs
+```
+
+The first two commands use disposable state and mock Docker. The browser check
+needs Chrome, the running trial app, the trusted image and an available demo
+slot. It verifies disabled saving, the demo notice and return link, current
+unsaved content inside the popup, disabled new-tab preview, HTTP rejection of
+page saves/standalone previews, discarded edits after refresh, responsive EN/PL
+layout, and removed Admin Settings sections. Run with `--language pl` for the
+Polish flow. Browser profiles contain the fixture's owner cookie; treat them
+as private local test data.
+
+The local control service supplies the generated installation setup secret in
+an internal `X-Benri-Control-Token` header when maintaining starter content.
+Normal authentication and CSRF are still required. This header is never sent
+to the browser. Visitor page/site-element writes are denied server-side; the
+preview endpoint renders submitted state without saving it. The standard
+self-hosted runtime has no such demo restriction.
+
+## Public launch boundary
+
+The public app still needs owned domains/TLS, a separate registrable preview
+origin, hardened provisioning workers, storage quotas, abuse controls and a
+production identity/recovery design. Account claiming, payments, export and
+paid publication are separate launch-plan work. Self-hosted CMS startup and
+ordinary editing remain independent of this app.

@@ -1,0 +1,257 @@
+{
+  "id": "content-grid",
+  "name": "Content Grid",
+  "version": "1.2.1",
+  "wasm": "content_grid.wasm",
+  "capabilities": {
+    "ui": true,
+    "db": [],
+    "http": false,
+    "fs": false,
+    "js": true
+  },
+  "metadata": {
+    "description": "A responsive grid with visible canvas slots for dragging in any element",
+    "author": "Michał Piasecki",
+    "icon": "▦",
+    "ui-category": "Content"
+  },
+  "schema": {
+    "type": "object",
+    "properties": {
+      "columns": {
+        "type": "string",
+        "enum": ["1", "2", "3", "4"],
+        "default": "2",
+        "description": "Number of columns"
+      },
+      "gap": {
+        "type": "string",
+        "default": "lg",
+        "description": "Space between cells"
+      },
+      "padding_top": {
+        "type": "string",
+        "default": "xl",
+        "description": "Space above the grid"
+      },
+      "padding_bottom": {
+        "type": "string",
+        "default": "xl",
+        "description": "Space below the grid"
+      },
+      "padding_horizontal": {
+        "type": "string",
+        "default": "lg",
+        "description": "Space at the left and right"
+      },
+      "same_design_for_all_cards": {
+        "type": "boolean",
+        "default": true,
+        "description": "Apply the same card design to every card in this grid"
+      },
+      "items": {
+        "type": "array",
+        "description": "Legacy inline cells for older pages",
+        "default": [],
+        "items": {
+          "type": "object",
+          "properties": {
+            "cell_type": {
+              "type": "string",
+              "enum": ["card", "image", "button", "text", "html"],
+              "default": "card"
+            },
+            "title": { "type": "string", "default": "" },
+            "html": { "type": "string", "default": "" },
+            "image": { "type": "string", "default": "" },
+            "image_alt": { "type": "string", "default": "" },
+            "image_scale": { "type": "number", "minimum": 100, "maximum": 400, "default": 100 },
+            "image_focus_x": { "type": "number", "minimum": 0, "maximum": 100, "default": 50 },
+            "image_focus_y": { "type": "number", "minimum": 0, "maximum": 100, "default": 50 },
+            "text": { "type": "string", "default": "" },
+            "link_url": { "type": "string", "default": "" },
+            "link_text": { "type": "string", "default": "Learn more" },
+            "link_new_tab": { "type": "boolean", "default": false }
+          }
+        }
+      },
+      "custom_class": {
+        "type": "string",
+        "description": "Extra CSS classes on the grid"
+      },
+      "animate": {
+        "type": "boolean",
+        "default": false,
+        "description": "Enable scroll-triggered animation"
+      },
+      "animation_style": {
+        "type": "string",
+        "enum": ["fade-up", "fade-in", "scale", "slide-left", "slide-right"],
+        "default": "fade-up"
+      },
+      "custom_animation_css": {
+        "type": "string",
+        "default": "",
+        "description": "Advanced: custom scroll animation CSS. Use & as the Content Grid root selector. When set, this CSS replaces the selected animation style."
+      }
+    },
+    "required": []
+  },
+  "ui_config": {
+    "order": [
+      "columns",
+      "gap",
+      "padding_top",
+      "padding_bottom",
+      "padding_horizontal",
+      "same_design_for_all_cards",
+      "items",
+      "animate",
+      "animation_style",
+      "custom_animation_css",
+      "custom_class"
+    ],
+    "groups": {
+      "layout": {
+        "label": "Grid layout",
+        "fields": [
+          "columns",
+          "gap",
+          "padding_top",
+          "padding_bottom",
+          "padding_horizontal"
+        ]
+      },
+      "animation": {
+        "label": "Animation",
+        "fields": ["animate", "animation_style", "custom_animation_css"]
+      },
+      "advanced": {
+        "label": "Advanced",
+        "fields": ["same_design_for_all_cards", "items", "custom_class"]
+      }
+    },
+    "fields": {
+      "columns": {
+        "label": "Columns",
+        "type": "visual-select",
+        "visualType": "columns",
+        "columns": 4
+      },
+      "gap": {
+        "label": "Gap",
+        "type": "spacing"
+      },
+      "padding_top": {
+        "label": "Top padding",
+        "type": "spacing"
+      },
+      "padding_bottom": {
+        "label": "Bottom padding",
+        "type": "spacing"
+      },
+      "padding_horizontal": {
+        "label": "Horizontal padding",
+        "type": "spacing"
+      },
+      "same_design_for_all_cards": {
+        "label": "Make same design for all cards in this grid",
+        "type": "checkbox"
+      },
+      "items": {
+        "label": "Legacy Inline Cells",
+        "description": "For older pages only. In the canvas, drag elements directly into the visible grid slots.",
+        "type": "array",
+        "itemLabel": "Cell",
+        "addLabel": "Add cell",
+        "defaultItem": {
+          "cell_type": "card",
+          "title": "",
+          "html": "",
+          "image": "",
+          "image_alt": "",
+          "text": "",
+          "link_url": "",
+          "link_text": "Learn more",
+          "link_new_tab": false
+        },
+        "fields": {
+          "cell_type": {
+            "label": "Content type",
+            "type": "select",
+            "options": [
+              { "value": "card", "label": "Card" },
+              { "value": "image", "label": "Image" },
+              { "value": "button", "label": "Button" },
+              { "value": "text", "label": "Text" },
+              { "value": "html", "label": "HTML" }
+            ]
+          },
+          "title": {
+            "label": "Title",
+            "showWhen": { "cell_type": "card" }
+          },
+          "html": {
+            "label": "HTML",
+            "type": "textarea",
+            "rows": 8,
+            "showWhen": { "cell_type": "html" }
+          },
+          "image": {
+            "label": "Image",
+            "type": "image",
+            "showWhen": { "cell_type": ["card", "image"] }
+          },
+          "image_scale": { "label": "Image zoom", "type": "range", "suffix": "%", "showWhen": { "cell_type": ["card", "image"] } },
+          "image_focus_x": { "label": "Image horizontal position", "type": "range", "suffix": "%", "showWhen": { "cell_type": ["card", "image"] } },
+          "image_focus_y": { "label": "Image vertical position", "type": "range", "suffix": "%", "showWhen": { "cell_type": ["card", "image"] } },
+          "image_alt": {
+            "label": "Image description",
+            "showWhen": { "cell_type": ["card", "image"] }
+          },
+          "text": {
+            "label": "Text",
+            "type": "textarea",
+            "rows": 4,
+            "showWhen": { "cell_type": ["card", "text"] }
+          },
+          "link_url": {
+            "label": "Link URL",
+            "showWhen": { "cell_type": ["card", "button"] }
+          },
+          "link_text": {
+            "label": "Link or button text",
+            "showWhen": { "cell_type": ["card", "button"] }
+          },
+          "link_new_tab": {
+            "label": "Open in new tab",
+            "type": "switch",
+            "showWhen": { "cell_type": ["card", "button"] }
+          }
+        }
+      },
+      "custom_class": {
+        "label": "Custom CSS class",
+        "placeholder": "my-grid"
+      },
+      "animate": {
+        "label": "Animate on Scroll",
+        "type": "switch"
+      },
+      "animation_style": {
+        "label": "Animation Style",
+        "type": "select",
+        "showWhen": { "animate": true }
+      },
+      "custom_animation_css": {
+        "label": "Custom Scroll Animation CSS",
+        "type": "textarea",
+        "rows": 8,
+        "placeholder": "& .content-grid__inner {\n  opacity: 0;\n  transform: translateY(100px) rotate(-2deg);\n}\n&.is-scroll-visible .content-grid__inner {\n  animation: my-grid-reveal 1.2s ease forwards;\n}\n@keyframes my-grid-reveal {\n  to { opacity: 1; transform: none; }\n}",
+        "description": "Applied after the built-in animation CSS and scoped to this grid. Use & for this grid root and .is-scroll-visible for the triggered state. Adding CSS here replaces the selected animation style.",
+        "showWhen": { "animate": true }
+      }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+package component:cta-section;
+
+/// The plugin world
+world plugin {
+    export render: func(data: string, context: string) -> string;
+}
+

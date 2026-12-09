@@ -1,0 +1,674 @@
+{
+  "name": "CMS Landing Page",
+  "description": "Professional landing page showcasing CMS features and capabilities",
+  "icon": "layout",
+  "layout": {
+    "title": "Modern CMS - Build Amazing Websites",
+    "root": {
+      "type": "container",
+      "id": "root",
+      "flex": {
+        "display": "flex",
+        "flexDirection": "column",
+        "justifyContent": "flex-start",
+        "alignItems": "stretch",
+        "flexWrap": "nowrap",
+        "minHeight": "100vh"
+      },
+      "children": [
+        {
+          "type": "block",
+          "id": "navigation",
+          "plugin": "nav-bar",
+          "data": {
+            "logo_type": "text",
+            "logo_text": "BenriCMS",
+            "logo_text_size": "2xl",
+            "logo_text_weight": "bold",
+            "logo_text_color": "#0f172a",
+            "logo_url": "/",
+            "menu_items": [
+              { "label": "Features", "url": "#features" },
+              { "label": "Plugins", "url": "#plugins" },
+              { "label": "For Developers", "url": "#developers" },
+              { "label": "Blog", "url": "/blog" },
+              { "label": "Documentation", "url": "/docs" }
+            ],
+            "menu_align": "center",
+            "menu_item_spacing": "relaxed",
+            "menu_item_style": "plain",
+            "menu_item_size": "md",
+            "menu_item_weight": "medium",
+            "cta_enabled": true,
+            "cta_text": "Try Free",
+            "cta_url": "/demo",
+            "cta_style": "solid",
+            "cta_size": "md",
+            "cta_color": "#6366f1",
+            "cta_text_color": "#ffffff",
+            "cta_border_radius": "full",
+            "secondary_cta_enabled": true,
+            "secondary_cta_text": "GitHub",
+            "secondary_cta_url": "https://github.com",
+            "secondary_cta_style": "ghost",
+            "layout_type": "standard",
+            "position": "sticky",
+            "container_width": "wide",
+            "height": "normal",
+            "background_type": "blur",
+            "background_color": "#ffffff",
+            "background_blur_amount": "md",
+            "background_opacity": 0.9,
+            "border_enabled": true,
+            "border_position": "bottom",
+            "border_color": "#e2e8f0",
+            "border_width": "thin",
+            "shadow_enabled": false,
+            "announcement_enabled": true,
+            "announcement_text": "🚀 Version 2.0 is now available! Check out new features →",
+            "announcement_url": "/changelog",
+            "announcement_background": "#6366f1",
+            "announcement_text_color": "#ffffff",
+            "announcement_dismissible": true,
+            "scroll_behavior": "change-background",
+            "scroll_background_color": "#ffffff",
+            "scroll_shadow_enabled": true
+          }
+        },
+        {
+          "type": "block",
+          "id": "hero-main",
+          "plugin": "hero",
+          "data": {
+            "title": "Create websites without limits",
+            "subtitle": "Next-generation modern CMS",
+            "description": "Build any website with a visual drag & drop editor, WebAssembly plugin system, and complete control over every element. Zero restrictions, maximum performance.",
+            "primary_button_text": "Get Started Now",
+            "primary_button_url": "/register",
+            "primary_button_style": "solid",
+            "secondary_button_text": "Watch Demo",
+            "secondary_button_url": "/demo",
+            "secondary_button_style": "outline",
+            "background_type": "gradient",
+            "background_gradient": "linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #312e81 100%)",
+            "height": "screen",
+            "content_width": "medium",
+            "content_align": "center",
+            "vertical_align": "center",
+            "title_size": "4xl",
+            "subtitle_size": "xl",
+            "description_size": "lg",
+            "text_color": "#ffffff",
+            "animate": true,
+            "decoration": "gradient-orbs"
+          }
+        },
+        {
+          "type": "block",
+          "id": "spacer-1",
+          "plugin": "separator",
+          "data": {
+            "type": "spacer",
+            "height": "3xl"
+          }
+        },
+        {
+          "type": "block",
+          "id": "main-features",
+          "plugin": "feature-grid",
+          "data": {
+            "section_title": "Everything you need",
+            "section_subtitle": "CORE FEATURES",
+            "section_description": "Powerful tools that let you build any type of website - from simple blogs to complex web applications.",
+            "features": [
+              {
+                "icon": "🎨",
+                "icon_type": "emoji",
+                "title": "Visual Editor",
+                "description": "Intuitive drag & drop editor lets you create pages without writing code. See changes live in real-time.",
+                "link_url": "#editor",
+                "link_text": "Learn More"
+              },
+              {
+                "icon": "🧩",
+                "icon_type": "emoji",
+                "title": "Plugin System",
+                "description": "Extend functionality with WebAssembly plugins. Secure, fast, and fully isolated components.",
+                "link_url": "#plugins",
+                "link_text": "Discover Plugins"
+              },
+              {
+                "icon": "🎭",
+                "icon_type": "emoji",
+                "title": "Themes & Styling",
+                "description": "Complete control over appearance. Custom themes, CSS variables, dark mode, and responsive design out-of-the-box.",
+                "link_url": "#themes",
+                "link_text": "Browse Themes"
+              },
+              {
+                "icon": "⚡",
+                "icon_type": "emoji",
+                "title": "Lightning Performance",
+                "description": "Rust-powered core, server-side rendering, and minimal JavaScript ensure maximum speed.",
+                "link_url": "#performance",
+                "link_text": "View Benchmarks"
+              },
+              {
+                "icon": "📱",
+                "icon_type": "emoji",
+                "title": "Mobile-First",
+                "description": "Every component is fully responsive. Preview on different devices directly in the editor.",
+                "link_url": "#responsive",
+                "link_text": "Learn More"
+              },
+              {
+                "icon": "🔒",
+                "icon_type": "emoji",
+                "title": "Security",
+                "description": "Isolated WASM plugins, HTML sanitization, CSRF protection, and audited dependencies ensure complete security.",
+                "link_url": "#security",
+                "link_text": "Details"
+              }
+            ],
+            "columns": "3",
+            "variant": "cards",
+            "alignment": "left",
+            "gap": "lg",
+            "background_type": "none",
+            "card_style": "bordered",
+            "card_hover": true,
+            "icon_size": "lg",
+            "icon_background": true,
+            "icon_background_color": "#eef2ff",
+            "title_size": "md",
+            "animate": true,
+            "stagger_delay": true
+          }
+        },
+        {
+          "type": "block",
+          "id": "spacer-2",
+          "plugin": "separator",
+          "data": {
+            "type": "spacer",
+            "height": "3xl"
+          }
+        },
+        {
+          "type": "block",
+          "id": "cta-editor",
+          "plugin": "cta-section",
+          "data": {
+            "eyebrow": "VISUAL EDITOR",
+            "headline": "Design like a professional",
+            "description": "Our drag & drop editor combines ease of use with powerful capabilities. Arrange blocks, customize styles, and see results live - all without touching code.",
+            "buttons": [
+              {
+                "text": "Try the Editor",
+                "url": "/demo/editor",
+                "variant": "primary",
+                "size": "lg",
+                "icon": "→",
+                "icon_position": "right"
+              },
+              {
+                "text": "Watch Video",
+                "url": "/video/editor",
+                "variant": "outline",
+                "size": "lg",
+                "icon": "▶",
+                "icon_position": "left"
+              }
+            ],
+            "layout": "split",
+            "split_image": "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&h=600&fit=crop",
+            "split_image_alt": "Screenshot edytora wizualnego",
+            "split_position": "right",
+            "background_type": "color",
+            "background_color": "#f8fafc",
+            "text_color": "dark",
+            "content_width": "wide",
+            "padding_vertical": "2xl",
+            "animate": true,
+            "animation_style": "fade-up"
+          }
+        },
+        {
+          "type": "block",
+          "id": "spacer-3",
+          "plugin": "separator",
+          "data": {
+            "type": "divider",
+            "height": "xl",
+            "divider_style": "solid",
+            "divider_thickness": "thin",
+            "divider_color": "#e2e8f0",
+            "divider_width": "50%",
+            "divider_effect": "fade"
+          }
+        },
+        {
+          "type": "block",
+          "id": "plugins-features",
+          "plugin": "feature-grid",
+          "data": {
+            "section_title": "Plugin Ecosystem",
+            "section_subtitle": "EXTENSIBILITY",
+            "section_description": "WebAssembly plugins give you unlimited possibilities. Secure, fast, and easy to create.",
+            "features": [
+              {
+                "icon": "🔌",
+                "icon_type": "emoji",
+                "title": "Easy Installation",
+                "description": "One click and the plugin is ready to use. Automatic updates and dependency management."
+              },
+              {
+                "icon": "🛡️",
+                "icon_type": "emoji",
+                "title": "WASM Sandbox",
+                "description": "Each plugin runs in an isolated environment. No access to file system or network without explicit permission."
+              },
+              {
+                "icon": "🚀",
+                "icon_type": "emoji",
+                "title": "Native Performance",
+                "description": "WebAssembly provides near-native code performance. Plugins run lightning fast."
+              },
+              {
+                "icon": "📦",
+                "icon_type": "emoji",
+                "title": "Ready Components",
+                "description": "Hero, cards, grids, navigation, footer - dozens of ready-to-use blocks for instant deployment."
+              }
+            ],
+            "columns": "4",
+            "variant": "icons-large",
+            "alignment": "center",
+            "gap": "xl",
+            "background_type": "gradient",
+            "background_gradient": "linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%)",
+            "icon_size": "xl",
+            "icon_color": "#6366f1",
+            "animate": true,
+            "stagger_delay": true
+          }
+        },
+        {
+          "type": "block",
+          "id": "spacer-4",
+          "plugin": "separator",
+          "data": {
+            "type": "spacer",
+            "height": "2xl"
+          }
+        },
+        {
+          "type": "block",
+          "id": "cta-plugins",
+          "plugin": "cta-section",
+          "data": {
+            "eyebrow": "MARKETPLACE",
+            "headline": "Discover ready plugins",
+            "description": "Browse the growing library of community-created plugins. From simple text blocks to complex integrations with external services.",
+            "buttons": [
+              {
+                "text": "Browse Marketplace",
+                "url": "/plugins",
+                "variant": "primary",
+                "size": "lg",
+                "icon": "🛒",
+                "icon_position": "left"
+              }
+            ],
+            "layout": "split",
+            "split_image": "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=800&h=600&fit=crop",
+            "split_image_alt": "Kod pluginu",
+            "split_position": "left",
+            "background_type": "none",
+            "text_color": "dark",
+            "content_width": "wide",
+            "padding_vertical": "xl",
+            "animate": true,
+            "animation_style": "slide-right"
+          }
+        },
+        {
+          "type": "block",
+          "id": "spacer-5",
+          "plugin": "separator",
+          "data": {
+            "type": "spacer",
+            "height": "3xl"
+          }
+        },
+        {
+          "type": "block",
+          "id": "developer-features",
+          "plugin": "feature-grid",
+          "data": {
+            "section_title": "For Developers",
+            "section_subtitle": "TECHNOLOGY",
+            "section_description": "Modern tech stack you'll love. Rust, TypeScript, React, and WebAssembly.",
+            "section_title_color": "#ffffff",
+            "section_subtitle_color": "#a855f7",
+            "section_description_color": "#e2e8f0",
+            "features": [
+              {
+                "icon": "🦀",
+                "icon_type": "emoji",
+                "title": "Rust Core",
+                "description": "Rust-written backend ensures memory safety, performance, and reliability. Zero segfaults, zero leaks.",
+                "link_url": "/docs/architecture",
+                "link_text": "Architecture"
+              },
+              {
+                "icon": "⚛️",
+                "icon_type": "emoji",
+                "title": "React Builder",
+                "description": "Admin panel built with React and TypeScript. Modern, responsive, and fully typed.",
+                "link_url": "/docs/builder",
+                "link_text": "Documentation"
+              },
+              {
+                "icon": "🔧",
+                "icon_type": "emoji",
+                "title": "WIT Interface",
+                "description": "Standard WebAssembly Component Model interface. Create plugins in Rust, Go, C++, or any language.",
+                "link_url": "/docs/plugins/wit",
+                "link_text": "WIT Specification"
+              },
+              {
+                "icon": "📡",
+                "icon_type": "emoji",
+                "title": "REST API",
+                "description": "Full API for managing pages, collections, and settings. Integrate with any external systems.",
+                "link_url": "/docs/api",
+                "link_text": "API Reference"
+              },
+              {
+                "icon": "🎯",
+                "icon_type": "emoji",
+                "title": "Type Safety",
+                "description": "Schema-based validation, TypeScript types generation, and compile-time checking prevent runtime errors.",
+                "link_url": "/docs/types",
+                "link_text": "Types"
+              },
+              {
+                "icon": "🐳",
+                "icon_type": "emoji",
+                "title": "Docker Ready",
+                "description": "Ready Docker images and docker-compose. Deploy in minutes on any infrastructure.",
+                "link_url": "/docs/deployment",
+                "link_text": "Deployment"
+              }
+            ],
+            "columns": "3",
+            "variant": "cards",
+            "alignment": "left",
+            "gap": "lg",
+            "background_type": "color",
+            "background_color": "#0f172a",
+            "card_style": "bordered",
+            "card_hover": true,
+            "icon_size": "lg",
+            "text_color": "#ffffff",
+            "animate": true,
+            "stagger_delay": true
+          }
+        },
+        {
+          "type": "block",
+          "id": "spacer-6",
+          "plugin": "separator",
+          "data": {
+            "type": "spacer",
+            "height": "3xl"
+          }
+        },
+        {
+          "type": "block",
+          "id": "stats-section",
+          "plugin": "feature-grid",
+          "data": {
+            "section_title": "Trusted by",
+            "section_subtitle": "STATISTICS",
+            "features": [
+              {
+                "icon": "10K+",
+                "icon_type": "emoji",
+                "title": "Active Sites",
+                "description": "Websites built on BenriCMS running in production"
+              },
+              {
+                "icon": "50+",
+                "icon_type": "emoji",
+                "title": "Plugins",
+                "description": "Ready components in the marketplace"
+              },
+              {
+                "icon": "99.9%",
+                "icon_type": "emoji",
+                "title": "Uptime",
+                "description": "Average infrastructure availability"
+              },
+              {
+                "icon": "<100ms",
+                "icon_type": "emoji",
+                "title": "Time to First Byte",
+                "description": "Lightning-fast page rendering"
+              }
+            ],
+            "columns": "4",
+            "variant": "minimal",
+            "alignment": "center",
+            "gap": "xl",
+            "background_type": "none",
+            "icon_size": "xl",
+            "icon_color": "#6366f1",
+            "title_size": "md",
+            "animate": true,
+            "stagger_delay": true
+          }
+        },
+        {
+          "type": "block",
+          "id": "spacer-7",
+          "plugin": "separator",
+          "data": {
+            "type": "divider",
+            "height": "2xl",
+            "divider_style": "solid",
+            "divider_thickness": "thin",
+            "divider_color": "#e2e8f0",
+            "divider_width": "75%",
+            "divider_center_content": "✦",
+            "divider_center_content_size": "lg"
+          }
+        },
+        {
+          "type": "block",
+          "id": "testimonials",
+          "plugin": "feature-grid",
+          "data": {
+            "section_title": "What users say",
+            "section_subtitle": "TESTIMONIALS",
+            "features": [
+              {
+                "icon": "⭐⭐⭐⭐⭐",
+                "icon_type": "emoji",
+                "title": "\"Best CMS I've ever used\"",
+                "description": "Switched from WordPress and don't regret it. The speed and flexibility are unmatched. — Michael, Frontend Developer"
+              },
+              {
+                "icon": "⭐⭐⭐⭐⭐",
+                "icon_type": "emoji",
+                "title": "\"Finally a CMS for developers\"",
+                "description": "The WASM plugin system is a game changer. I can write my own components in Rust and be sure they're secure. — Anna, Full-Stack Developer"
+              },
+              {
+                "icon": "⭐⭐⭐⭐⭐",
+                "icon_type": "emoji",
+                "title": "\"Simplicity and power combined\"",
+                "description": "Clients love the editor, and I can focus on what matters - creating great websites. — Tom, Web Agency Owner"
+              }
+            ],
+            "columns": "3",
+            "variant": "cards",
+            "alignment": "center",
+            "gap": "lg",
+            "background_type": "color",
+            "background_color": "#faf5ff",
+            "card_style": "elevated",
+            "card_hover": false,
+            "icon_size": "sm",
+            "title_size": "md",
+            "animate": true,
+            "stagger_delay": true
+          }
+        },
+        {
+          "type": "block",
+          "id": "spacer-8",
+          "plugin": "separator",
+          "data": {
+            "type": "spacer",
+            "height": "3xl"
+          }
+        },
+        {
+          "type": "block",
+          "id": "final-cta",
+          "plugin": "cta-section",
+          "data": {
+            "eyebrow": "START TODAY",
+            "headline": "Ready for the next level?",
+            "description": "Join thousands of creators who chose BenriCMS. Free account to start, no credit card required.",
+            "buttons": [
+              {
+                "text": "Create Free Account",
+                "url": "/register",
+                "variant": "primary",
+                "size": "xl",
+                "icon": "→",
+                "icon_position": "right"
+              },
+              {
+                "text": "Contact Us",
+                "url": "/contact",
+                "variant": "ghost",
+                "size": "lg"
+              }
+            ],
+            "layout": "centered",
+            "background_type": "gradient",
+            "background_gradient": "linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%)",
+            "text_color": "light",
+            "content_width": "medium",
+            "padding_vertical": "2xl",
+            "border_radius": "none",
+            "decoration": "circles",
+            "animate": true,
+            "animation_style": "scale"
+          }
+        },
+        {
+          "type": "block",
+          "id": "main-footer",
+          "plugin": "footer",
+          "data": {
+            "logo_type": "text",
+            "logo_text": "BenriCMS",
+            "logo_text_size": "xl",
+            "logo_text_weight": "bold",
+            "logo_text_color": "#ffffff",
+            "tagline": "Modern content management system built with performance, security, and flexibility in mind.",
+            "link_columns": [
+              {
+                "title": "Product",
+                "links": [
+                  { "label": "Features", "url": "/features" },
+                  { "label": "Pricing", "url": "/pricing" },
+                  { "label": "Changelog", "url": "/changelog" },
+                  { "label": "Roadmap", "url": "/roadmap" },
+                  {
+                    "label": "Status",
+                    "url": "https://status.moderncms.dev",
+                    "target": "_blank"
+                  }
+                ]
+              },
+              {
+                "title": "Resources",
+                "links": [
+                  { "label": "Documentation", "url": "/docs" },
+                  { "label": "API Reference", "url": "/docs/api" },
+                  { "label": "Tutorials", "url": "/tutorials" },
+                  { "label": "Examples", "url": "/examples" },
+                  { "label": "Blog", "url": "/blog" }
+                ]
+              },
+              {
+                "title": "Plugins",
+                "links": [
+                  { "label": "Marketplace", "url": "/plugins" },
+                  { "label": "Plugin Development", "url": "/docs/plugins" },
+                  { "label": "WIT Spec", "url": "/docs/wit" },
+                  { "label": "SDK", "url": "/docs/sdk" }
+                ]
+              },
+              {
+                "title": "Company",
+                "links": [
+                  { "label": "About Us", "url": "/about" },
+                  { "label": "Careers", "url": "/careers" },
+                  { "label": "Contact", "url": "/contact" },
+                  { "label": "Press Kit", "url": "/press" }
+                ]
+              }
+            ],
+            "social_enabled": true,
+            "social_links": [
+              { "platform": "github", "url": "https://github.com/moderncms" },
+              { "platform": "twitter", "url": "https://twitter.com/moderncms" },
+              { "platform": "discord", "url": "https://discord.gg/moderncms" },
+              {
+                "platform": "linkedin",
+                "url": "https://linkedin.com/company/moderncms"
+              }
+            ],
+            "social_icon_size": "md",
+            "social_icon_style": "circle",
+            "social_icon_color": "#94a3b8",
+            "social_icon_hover_color": "#ffffff",
+            "newsletter_enabled": true,
+            "newsletter_title": "Stay up to date",
+            "newsletter_description": "Get news, tips, and updates delivered to your inbox.",
+            "newsletter_placeholder": "Your email",
+            "newsletter_button_text": "Subscribe",
+            "newsletter_style": "inline",
+            "copyright_text": "© {year} BenriCMS. All rights reserved.",
+            "legal_links": [
+              { "label": "Privacy Policy", "url": "/privacy" },
+              { "label": "Terms of Service", "url": "/terms" },
+              { "label": "Cookies", "url": "/cookies" },
+              { "label": "License", "url": "/license" }
+            ],
+            "layout": "standard",
+            "columns_count": "4",
+            "container_width": "wide",
+            "background_type": "solid",
+            "background_color": "#0f172a",
+            "text_color": "#94a3b8",
+            "heading_color": "#ffffff",
+            "link_color": "#94a3b8",
+            "link_hover_color": "#ffffff",
+            "divider_enabled": true,
+            "divider_color": "#1e293b",
+            "back_to_top_enabled": true,
+            "back_to_top_style": "icon"
+          }
+        }
+      ]
+    }
+  }
+}

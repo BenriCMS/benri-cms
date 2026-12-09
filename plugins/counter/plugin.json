@@ -1,0 +1,339 @@
+{
+  "id": "counter",
+  "name": "Counter",
+  "version": "1.0.0",
+  "wasm": "counter.wasm",
+  "capabilities": {
+    "ui": true,
+    "db": [],
+    "http": false,
+    "fs": false,
+    "js": false
+  },
+  "metadata": {
+    "description": "A responsive counter row for audience numbers, milestones, and key stats",
+    "author": "Michał Piasecki",
+    "icon": "🔢",
+    "ui-category": "Content"
+  },
+  "schema": {
+    "type": "object",
+    "properties": {
+      "items": {
+        "type": "array",
+        "description": "Counters displayed in this row",
+        "default": [
+          { "number": "118k+", "description": "na Instagramie" },
+          { "number": "46k+", "description": "na Facebooku" },
+          { "number": "31k+", "description": "w newsletterze" }
+        ],
+        "items": {
+          "type": "object",
+          "properties": {
+            "number": {
+              "type": "string",
+              "description": "Large number shown at the top",
+              "default": "118k+"
+            },
+            "description": {
+              "type": "string",
+              "description": "Short label shown under the number",
+              "default": "na Instagramie"
+            },
+            "custom_style": {
+              "type": "boolean",
+              "description": "Use custom typography for this counter",
+              "default": false
+            },
+            "number_size": {
+              "type": "number",
+              "minimum": 24,
+              "maximum": 112,
+              "multipleOf": 1,
+              "default": 64,
+              "description": "Number size override"
+            },
+            "number_color": {
+              "type": "string",
+              "default": "",
+              "description": "Number color override"
+            },
+            "number_font_family": {
+              "type": "string",
+              "default": "inherit",
+              "description": "Number font override"
+            },
+            "description_size": {
+              "type": "number",
+              "minimum": 12,
+              "maximum": 48,
+              "multipleOf": 1,
+              "default": 24,
+              "description": "Description size override"
+            },
+            "description_color": {
+              "type": "string",
+              "default": "",
+              "description": "Description color override"
+            },
+            "description_font_family": {
+              "type": "string",
+              "default": "inherit",
+              "description": "Description font override"
+            }
+          }
+        }
+      },
+      "columns": {
+        "type": "string",
+        "enum": ["auto", "2", "3", "4", "5"],
+        "default": "auto",
+        "description": "Number of counters per row"
+      },
+      "alignment": {
+        "type": "string",
+        "enum": ["left", "center", "right"],
+        "default": "center",
+        "description": "Text alignment"
+      },
+      "gap": {
+        "type": "string",
+        "enum": ["sm", "md", "lg", "xl", "2xl"],
+        "default": "xl",
+        "description": "Space between counters"
+      },
+      "number_size": {
+        "type": "number",
+        "minimum": 24,
+        "maximum": 112,
+        "multipleOf": 1,
+        "default": 64,
+        "description": "Number size"
+      },
+      "number_font_family": {
+        "type": "string",
+        "default": "inherit",
+        "description": "Number font"
+      },
+      "description_size": {
+        "type": "number",
+        "minimum": 12,
+        "maximum": 48,
+        "multipleOf": 1,
+        "default": 24,
+        "description": "Description size"
+      },
+      "description_font_family": {
+        "type": "string",
+        "default": "inherit",
+        "description": "Description font"
+      },
+      "number_color": {
+        "type": "string",
+        "default": "",
+        "description": "Number color"
+      },
+      "description_color": {
+        "type": "string",
+        "default": "#073044",
+        "description": "Description color"
+      },
+      "background_color": {
+        "type": "string",
+        "description": "Optional section background color"
+      },
+      "apply_to_all": {
+        "type": "boolean",
+        "default": true,
+        "description": "Apply selected text controls to all counters"
+      },
+      "padding_top": {
+        "type": "string",
+        "enum": ["none", "sm", "md", "lg", "xl", "2xl", "3xl"],
+        "default": "2xl",
+        "description": "Top spacing"
+      },
+      "padding_bottom": {
+        "type": "string",
+        "enum": ["none", "sm", "md", "lg", "xl", "2xl", "3xl"],
+        "default": "2xl",
+        "description": "Bottom spacing"
+      },
+      "padding_horizontal": {
+        "type": "string",
+        "enum": ["none", "sm", "md", "lg", "xl", "2xl"],
+        "default": "lg",
+        "description": "Side spacing"
+      },
+      "max_width": {
+        "type": "string",
+        "enum": ["narrow", "default", "wide", "full"],
+        "default": "wide",
+        "description": "Maximum content width"
+      },
+      "custom_class": {
+        "type": "string",
+        "description": "Additional CSS class"
+      }
+    },
+    "required": []
+  },
+  "ui_config": {
+    "order": [
+      "items",
+      "columns",
+      "alignment",
+      "gap",
+      "number_size",
+      "number_font_family",
+      "description_size",
+      "description_font_family",
+      "number_color",
+      "description_color",
+      "background_color",
+      "padding_top",
+      "padding_bottom",
+      "padding_horizontal",
+      "max_width",
+      "apply_to_all",
+      "custom_class"
+    ],
+    "groups": {
+      "content": {
+        "label": "Counters",
+        "fields": ["items"]
+      },
+      "layout": {
+        "label": "Layout",
+        "fields": ["columns", "alignment", "gap", "padding_top", "padding_bottom", "padding_horizontal", "max_width"]
+      },
+      "style": {
+        "label": "Style",
+        "fields": ["number_size", "number_font_family", "description_size", "description_font_family", "number_color", "description_color", "background_color"]
+      },
+      "advanced": {
+        "label": "Advanced",
+        "fields": ["apply_to_all", "custom_class"]
+      }
+    },
+    "fields": {
+      "items": {
+        "label": "Counters",
+        "itemLabel": "Counter",
+        "fields": {
+          "number": {
+            "type": "hidden"
+          },
+          "description": {
+            "type": "hidden"
+          },
+          "custom_style": {
+            "label": "Individual style"
+          },
+          "number_size": {
+            "label": "Text size",
+            "type": "range",
+            "suffix": "px",
+            "showWhen": { "custom_style": true }
+          },
+          "number_color": {
+            "label": "Number Color",
+            "type": "color",
+            "showWhen": { "custom_style": true }
+          },
+          "number_font_family": {
+            "label": "Number Font",
+            "type": "font-select",
+            "showWhen": { "custom_style": true }
+          },
+          "description_size": {
+            "label": "Text size",
+            "type": "range",
+            "suffix": "px",
+            "showWhen": { "custom_style": true }
+          },
+          "description_color": {
+            "label": "Description Color",
+            "type": "color",
+            "showWhen": { "custom_style": true }
+          },
+          "description_font_family": {
+            "label": "Description Font",
+            "type": "font-select",
+            "showWhen": { "custom_style": true }
+          }
+        }
+      },
+      "number": {
+        "label": "Number",
+        "placeholder": "118k+"
+      },
+      "description": {
+        "label": "Description",
+        "placeholder": "na Instagramie"
+      },
+      "columns": {
+        "label": "Columns",
+        "type": "visual-select",
+        "visualType": "columns"
+      },
+      "alignment": {
+        "label": "Alignment",
+        "type": "visual-select",
+        "visualType": "alignment"
+      },
+      "gap": {
+        "label": "Space Between"
+      },
+      "number_size": {
+        "label": "Number Size",
+        "type": "range",
+        "suffix": "px"
+      },
+      "number_font_family": {
+        "label": "Number Font",
+        "type": "font-select"
+      },
+      "description_size": {
+        "label": "Description Size",
+        "type": "range",
+        "suffix": "px"
+      },
+      "description_font_family": {
+        "label": "Description Font",
+        "type": "font-select"
+      },
+      "number_color": {
+        "label": "Number Color",
+        "type": "color"
+      },
+      "description_color": {
+        "label": "Description Color",
+        "type": "color"
+      },
+      "background_color": {
+        "label": "Background",
+        "type": "color"
+      },
+      "apply_to_all": {
+        "label": "Apply to all counters",
+        "type": "switch"
+      },
+      "padding_top": {
+        "label": "Top Spacing"
+      },
+      "padding_bottom": {
+        "label": "Bottom Spacing"
+      },
+      "padding_horizontal": {
+        "label": "Side Spacing"
+      },
+      "max_width": {
+        "label": "Width"
+      },
+      "custom_class": {
+        "label": "Custom CSS Class"
+      }
+    }
+  }
+}

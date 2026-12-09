@@ -1,0 +1,302 @@
+.visual-select {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.visual-select-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #333;
+}
+
+:root[data-admin-theme='dark'] .visual-select-label {
+  color: var(--text-primary);
+}
+
+:root[data-admin-theme='dark'] .visual-select-option {
+  color: var(--text-secondary);
+  border-color: var(--border-color);
+  background: var(--bg-tertiary);
+}
+
+:root[data-admin-theme='dark'] .visual-select-option:hover {
+  color: var(--text-primary);
+  border-color: var(--accent-color);
+  background: var(--bg-hover);
+}
+
+:root[data-admin-theme='dark'] .visual-select-option--selected {
+  color: var(--accent-color);
+  border-color: var(--accent-color);
+  background: var(--accent-color-alpha);
+}
+
+:root[data-admin-theme='dark'] .visual-select-hover-preview,
+:root[data-admin-theme='dark'] .visual-select-hover-preview--none {
+  color: var(--text-secondary);
+}
+
+:root[data-admin-theme='dark'] .visual-select-hover-preview--highlight {
+  color: var(--accent-color);
+  background: var(--accent-color-alpha);
+}
+
+.visual-select-options {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.visual-select-option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+  border: 2px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #333;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  min-height: 44px;
+}
+
+.visual-select-option:hover {
+  border-color: #3b82f6;
+  background: #fff;
+}
+
+.visual-select-option--selected {
+  border-color: #3b82f6;
+  background: rgba(59, 130, 246, 0.1);
+  color: #3b82f6;
+}
+
+.visual-select-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.visual-select-text {
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+/* Button preview styles */
+.btn-preview {
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.625rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.btn-preview-solid {
+  background: #3b82f6;
+  color: white;
+  border: none;
+}
+
+.btn-preview-outline {
+  background: transparent;
+  color: #3b82f6;
+  border: 1.5px solid #3b82f6;
+}
+
+.btn-preview-ghost {
+  background: transparent;
+  color: #3b82f6;
+  border: none;
+}
+
+.visual-select-columns-preview {
+  display: flex;
+  align-items: stretch;
+  gap: 3px;
+  width: 100%;
+  max-width: 52px;
+  height: 22px;
+}
+
+.visual-select-columns-preview-bar {
+  flex: 1 1 0;
+  min-width: 0;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.5;
+}
+
+.visual-select-option--selected .visual-select-columns-preview-bar {
+  opacity: 0.9;
+}
+
+.visual-select-hover-preview {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 3rem;
+  min-height: 1.75rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 5px;
+  color: #334155;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.visual-select-hover-preview--highlight {
+  color: #2563eb;
+  background: #dbeafe;
+}
+
+.visual-select-hover-preview--color {
+  color: #2563eb;
+}
+
+.visual-select-hover-preview--fade {
+  opacity: 0.58;
+}
+
+.visual-select-hover-preview--underline::after {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.15rem;
+  left: 0.5rem;
+  height: 2px;
+  border-radius: 999px;
+  background: #2563eb;
+  content: '';
+}
+
+.visual-select-hover-preview--lift {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 7px rgba(37, 99, 235, 0.22);
+}
+
+.visual-select-hover-preview--background {
+  color: white;
+  background: #2563eb;
+}
+
+.visual-select-hover-preview--none {
+  color: #64748b;
+  min-width: auto;
+  padding: 0;
+}
+
+.visual-select-badge-position {
+  position: relative;
+  display: block;
+  width: 42px;
+  height: 28px;
+  border: 1.5px solid currentColor;
+  border-radius: 5px;
+  opacity: 0.85;
+}
+
+.visual-select-badge-position-dot {
+  position: absolute;
+  width: 13px;
+  height: 7px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.visual-select-badge-position--top-left .visual-select-badge-position-dot {
+  top: 4px;
+  left: 4px;
+}
+
+.visual-select-badge-position--top-center .visual-select-badge-position-dot {
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.visual-select-badge-position--top-right .visual-select-badge-position-dot {
+  top: 4px;
+  right: 4px;
+}
+
+.visual-select-badge-position--center-left .visual-select-badge-position-dot {
+  top: 50%;
+  left: 4px;
+  transform: translateY(-50%);
+}
+
+.visual-select-badge-position--center .visual-select-badge-position-dot {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.visual-select-badge-position--bottom-left .visual-select-badge-position-dot {
+  bottom: 4px;
+  left: 4px;
+}
+
+.visual-select-badge-position--bottom-right .visual-select-badge-position-dot {
+  right: 4px;
+  bottom: 4px;
+}
+
+.visual-select-slider-preset {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.visual-select-slider-preset-track {
+  display: flex;
+  width: 100%;
+  height: 34px;
+  gap: 3px;
+  overflow: hidden;
+  border-radius: 5px;
+}
+
+.visual-select-slider-preset-track span {
+  flex: 0 0 100%;
+  border-radius: 4px;
+  background: currentColor;
+  opacity: 0.45;
+}
+
+.visual-select-slider-preset--cards .visual-select-slider-preset-track span {
+  flex-basis: calc((100% - 6px) / 3);
+  border: 1px solid currentColor;
+  background: transparent;
+  opacity: 0.75;
+}
+
+.visual-select-slider-preset--filmstrip .visual-select-slider-preset-track span {
+  flex-basis: calc((100% - 3px) / 2);
+}
+
+.visual-select-slider-preset--custom .visual-select-slider-preset-track span {
+  flex-basis: calc((100% - 6px) / 3);
+  background: repeating-linear-gradient(135deg, currentColor 0 2px, transparent 2px 5px);
+}
+
+.visual-select-slider-preset-dots {
+  align-self: center;
+  width: 22px;
+  height: 3px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.7;
+}
+
+/* Compact variant for size selectors */
+.visual-select-options.compact .visual-select-option {
+  padding: 0.5rem;
+  min-height: 36px;
+}
+
+.visual-select-options.compact .visual-select-text {
+  font-size: 0.75rem;
+}

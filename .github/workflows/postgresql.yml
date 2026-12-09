@@ -1,0 +1,65 @@
+name: PostgreSQL
+
+on:
+  pull_request:
+  push:
+    branches: [main, postgres-database]
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-contracts:
+    strategy:
+      fail-fast: false
+      matrix:
+        postgres: ["15", "16", "17"]
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:${{ matrix.postgres }}
+        env:
+          POSTGRES_USER: cms
+          POSTGRES_PASSWORD: cms-test-password
+          POSTGRES_DB: cms_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cms -d cms_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      CMS_TEST_POSTGRES_URL: postgres://cms:cms-test-password@127.0.0.1:5432/cms_test
+      DATABASE_URL: postgres://cms:cms-test-password@127.0.0.1:5432/cms_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.88.0
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: core
+      - name: Unit tests
+        working-directory: core
+        run: cargo test
+      - name: PostgreSQL contracts
+        run: bash scripts/test-postgres.sh
+      - name: PostgreSQL HTTP and restart smoke test
+        if: matrix.postgres == '16'
+        run: bash scripts/smoke-postgres.sh
+      - name: Authentication and authorization security tests
+        if: matrix.postgres == '16'
+        run: python3 scripts/test-auth-security.py
+      - name: Install WebAssembly component tooling
+        if: matrix.postgres == '16'
+        run: |
+          rustup target add wasm32-wasip1 wasm32-wasip2
+          cargo install cargo-component --version 0.21.1 --locked
+      - name: Build cookie consent plugin
+        if: matrix.postgres == '16'
+        working-directory: plugins/cookie-consent
+        run: |
+          cargo component build --target wasm32-wasip2 --release
+          cp target/wasm32-wasip1/release/cookie_consent.wasm cookie_consent.wasm
+      - name: Cookie consent PostgreSQL lifecycle tests
+        if: matrix.postgres == '16'
+        run: python3 scripts/test-cookie-consent.py

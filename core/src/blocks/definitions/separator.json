@@ -1,0 +1,166 @@
+{
+  "id": "separator",
+  "name": "Separator",
+  "version": "1.0.0",
+  "capabilities": {
+    "ui": true,
+    "db": [],
+    "http": false,
+    "fs": false,
+    "js": false
+  },
+  "metadata": {
+    "description": "A flexible separator component with spacers and decorative dividers",
+    "author": "Michał Piasecki",
+    "icon": "➖",
+    "ui-category": "Layout"
+  },
+  "schema": {
+    "type": "object",
+    "properties": {
+      "type": {
+        "type": "string",
+        "enum": ["spacer", "divider"],
+        "default": "spacer",
+        "description": "Type of separator: spacer (invisible) or divider (visible line)"
+      },
+      "height": {
+        "type": "string",
+        "enum": ["xs", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl"],
+        "default": "lg",
+        "description": "Height/spacing of the separator"
+      },
+      "divider_style": {
+        "type": "string",
+        "enum": ["solid", "dashed", "dotted", "double"],
+        "default": "solid",
+        "description": "Style of the divider line (only for divider type)"
+      },
+      "divider_thickness": {
+        "type": "string",
+        "enum": ["thin", "medium", "thick", "extra-thick"],
+        "default": "medium",
+        "description": "Thickness of the divider line (only for divider type)"
+      },
+      "divider_color": {
+        "type": "string",
+        "default": "#e2e8f0",
+        "description": "Color of the divider line (only for divider type)"
+      },
+      "divider_center_content": {
+        "type": "string",
+        "description": "Content to display in the center of the divider (text, emoji, icon)"
+      },
+      "divider_center_content_size": {
+        "type": "string",
+        "enum": ["xs", "sm", "md", "lg", "xl"],
+        "default": "md",
+        "description": "Size of the center content (only for divider type)"
+      },
+      "custom_class": {
+        "type": "string",
+        "description": "Additional CSS classes for the separator"
+      }
+    },
+    "required": ["type"]
+  },
+  "ui_config": {
+    "order": [
+      "type",
+      "height",
+      "divider_style",
+      "divider_thickness",
+      "divider_color",
+      "divider_center_content",
+      "divider_center_content_size",
+      "custom_class"
+    ],
+    "groups": {
+      "type": {
+        "label": "🎯 Type",
+        "fields": ["type"]
+      },
+      "spacing": {
+        "label": "📏 Spacing",
+        "fields": ["height"]
+      },
+      "divider": {
+        "label": "➖ Divider Style",
+        "fields": [
+          "divider_style",
+          "divider_thickness",
+          "divider_color"
+        ]
+      },
+      "content": {
+        "label": "📝 Center Content",
+        "fields": ["divider_center_content", "divider_center_content_size"]
+      },
+      "advanced": {
+        "label": "⚙️ Advanced",
+        "fields": ["custom_class"]
+      }
+    },
+    "fields": {
+      "type": {
+        "label": "Separator Type",
+        "type": "select",
+        "options": [
+          { "value": "spacer", "label": "Spacer (invisible)" },
+          { "value": "divider", "label": "Divider (visible line)" }
+        ]
+      },
+      "height": {
+        "label": "Margin",
+        "type": "visual-select",
+        "visualType": "size",
+        "hideValue": true,
+        "help": "Space around the separator"
+      },
+      "divider_style": {
+        "label": "Line Style",
+        "type": "select",
+        "options": [
+          { "value": "solid", "label": "Solid" },
+          { "value": "dashed", "label": "Dashed" },
+          { "value": "dotted", "label": "Dotted" },
+          { "value": "double", "label": "Double" }
+        ],
+        "showWhen": { "type": "divider" }
+      },
+      "divider_thickness": {
+        "label": "Line Thickness",
+        "type": "range",
+        "visualType": "size",
+        "showWhen": { "type": "divider" }
+      },
+      "divider_color": {
+        "label": "Line Color",
+        "type": "color",
+        "placeholder": "#e2e8f0",
+        "showWhen": { "type": "divider" }
+      },
+      "divider_center_content": {
+        "label": "Center Content",
+        "placeholder": "✦ or text",
+        "type": "text",
+        "help": "Optional content to display in the center of the divider",
+        "showWhen": { "type": "divider" }
+      },
+      "divider_center_content_size": {
+        "label": "Content Size",
+        "type": "visual-select",
+        "visualType": "size",
+        "showWhen": {
+          "type": "divider",
+          "divider_center_content": { "$ne": "" }
+        }
+      },
+      "custom_class": {
+        "label": "Custom CSS Class",
+        "placeholder": "my-separator",
+        "type": "text"
+      }
+    }
+  }
+}

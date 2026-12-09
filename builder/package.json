@@ -1,0 +1,53 @@
+{
+  "name": "benri-builder",
+  "version": "0.1.0",
+  "license": "GPL-3.0-only",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "test": "vitest run",
+    "test:cookie-e2e": "node scripts/cookie-consent-e2e.mjs",
+    "test:seo-e2e": "node scripts/seo-view-source-e2e.mjs",
+    "test:slider-e2e": "cargo build --quiet --manifest-path ../plugins/slider/Cargo.toml --example render_fixture && node scripts/slider-browser-e2e.mjs",
+    "test:media-e2e": "node scripts/media-library-browser-e2e.mjs",
+    "test:gallery-e2e": "node scripts/gallery-browser-e2e.mjs",
+    "test:faq-e2e": "node scripts/faq-browser-e2e.mjs",
+    "test:tabs-e2e": "node scripts/tabs-browser-e2e.mjs",
+    "test:data-table-e2e": "node scripts/data-table-browser-e2e.mjs",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "tsc --noEmit -p tsconfig.json && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
+    "axios": "^1.6.2",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "quill": "^2.0.3",
+    "react": "^18.2.0",
+    "react-aria-components": "^1.19.0",
+    "react-dom": "^18.2.0",
+    "react-icons": "^5.6.0",
+    "react-quilljs": "^2.0.4",
+    "react-router-dom": "^6.20.0",
+    "tailwind-merge": "^3.6.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.43",
+    "@types/react-dom": "^18.2.17",
+    "@typescript-eslint/eslint-plugin": "^6.14.0",
+    "@typescript-eslint/parser": "^6.14.0",
+    "@vitejs/plugin-react": "^4.2.1",
+    "@vitest/coverage-v8": "^2.1.9",
+    "postcss": "^8.5.12",
+    "tailwindcss": "^3.4.17",
+    "typescript": "^5.3.3",
+    "vite": "^5.0.8",
+    "vitest": "^2.1.9"
+  }
+}

@@ -1,0 +1,5 @@
+package component:content-grid;
+
+world plugin {
+    export render: func(data: string, context: string) -> string;
+}

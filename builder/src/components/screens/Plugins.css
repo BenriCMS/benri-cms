@@ -1,0 +1,34 @@
+.plugins-page-header { margin-bottom: 22px; }
+.plugins-page-header p { color: var(--text-muted); }
+.plugins-tabs { display: flex; gap: 4px; margin-bottom: 22px; padding: 4px; border-radius: 10px; background: var(--bg-secondary); }
+.plugins-tabs button { display: flex; align-items: center; gap: 7px; padding: 8px 13px; border: 0; border-radius: 7px; color: var(--text-muted); background: transparent; font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; }
+.plugins-tabs button span { display: grid; min-width: 19px; height: 19px; padding-inline: 4px; place-items: center; border-radius: 10px; background: var(--bg-hover); font-size: .68rem; }
+.plugins-tabs .plugins-tab--active { color: var(--text-primary); background: var(--bg-primary); box-shadow: 0 1px 3px rgb(15 23 42 / .08); }
+.plugins-list { display: grid; gap: 12px; }
+.plugin-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 18px; border: 1px solid var(--border-color); border-radius: 12px; background: var(--bg-secondary); }
+.plugin-card--installed { border-color: color-mix(in srgb, var(--accent-color) 20%, var(--border-color)); }
+.plugin-card-summary { display: flex; min-width: 0; align-items: center; gap: 14px; }
+.plugin-card-icon { display: grid; flex: 0 0 auto; width: 42px; height: 42px; place-items: center; border-radius: 10px; background: var(--accent-color-alpha); color: var(--accent-color); font-size: 1.25rem; }
+.plugin-card h3, .plugin-card p { margin: 0; }
+.plugin-card h3 { color: var(--text-primary); font-size: .95rem; }
+.plugin-card-title { display: flex; align-items: baseline; gap: 7px; }
+.plugin-card-title span { color: var(--text-muted); font-size: .68rem; }
+.plugin-card-summary p { margin-top: 4px; color: var(--text-muted); font-size: .8rem; line-height: 1.45; }
+.plugin-card-summary .plugin-card-error { color: var(--error-color, #b91c1c); }
+.plugin-card-actions { display: flex; align-items: center; gap: 10px; }
+.plugin-installed-badge { padding: 5px 8px; border-radius: 999px; color: var(--success-color, #15803d); background: color-mix(in srgb, var(--success-color, #16a34a) 11%, transparent); font-size: .68rem; font-weight: 700; }
+.plugin-installed-badge--error { color: var(--error-color, #b91c1c); background: color-mix(in srgb, var(--error-color, #dc2626) 11%, transparent); }
+.plugin-uninstall-button { padding: 4px; border: 0; color: var(--text-muted); background: transparent; font: inherit; font-size: .72rem; cursor: pointer; }
+.plugin-uninstall-button:hover { color: var(--error-color, #b91c1c); }
+.plugins-message { margin-bottom: 18px; padding: 10px 12px; border-radius: 8px; font-size: .82rem; }
+.plugins-message--error { color: var(--error-color, #b91c1c); background: color-mix(in srgb, var(--error-color, #dc2626) 10%, transparent); }
+.plugins-empty-state { min-height: 280px; display: grid; align-content: center; justify-items: center; gap: 9px; padding: 30px; border: 1px dashed var(--border-color); border-radius: 12px; color: var(--text-muted); text-align: center; }
+.plugins-empty-state h2, .plugins-empty-state p { margin: 0; }
+.plugins-empty-state h2 { color: var(--text-primary); font-size: 1rem; }
+.plugins-empty-state p { max-width: 360px; font-size: .82rem; line-height: 1.5; }
+
+@media (max-width: 680px) {
+  .plugin-card { grid-template-columns: 1fr; }
+  .plugin-card-actions { flex-wrap: wrap; }
+  .plugin-card > .ui-button { justify-self: start; }
+}

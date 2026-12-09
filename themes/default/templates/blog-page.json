@@ -1,0 +1,98 @@
+{
+  "name": "Blog Page",
+  "description": "A complete blog article page with the selected post and more posts below.",
+  "icon": "article",
+  "layout": {
+    "title": "Blog Page",
+    "root": {
+      "type": "container",
+      "id": "root",
+      "flex": {
+        "display": "flex",
+        "flexDirection": "column",
+        "justifyContent": "flex-start",
+        "alignItems": "stretch",
+        "flexWrap": "nowrap",
+        "minHeight": "100vh"
+      },
+      "children": [
+        {
+          "type": "block",
+          "id": "blog-page-post",
+          "plugin": "blog-post",
+          "data": {
+            "post_slug": "",
+            "slug_param": "slug",
+            "show_featured_image": true,
+            "featured_image_style": "contained",
+            "show_title": true,
+            "title_size": "3xl",
+            "show_meta": true,
+            "show_author": true,
+            "show_author_avatar": false,
+            "show_date": true,
+            "show_updated_date": false,
+            "date_format": "long",
+            "show_category": false,
+            "show_tags": true,
+            "show_read_time": true,
+            "content_width": "medium",
+            "show_table_of_contents": false,
+            "toc_position": "top",
+            "show_share_buttons": false,
+            "show_navigation": false,
+            "show_related_posts": false,
+            "related_posts_count": 3,
+            "not_found_message": "No blog post found yet.",
+            "back_link_text": "← Back to blog",
+            "back_link_url": "/blog",
+            "typography_style": "default",
+            "custom_class": ""
+          }
+        },
+        {
+          "type": "block",
+          "id": "blog-page-divider",
+          "plugin": "separator",
+          "data": {
+            "type": "spacer",
+            "height": "2xl"
+          }
+        },
+        {
+          "type": "block",
+          "id": "blog-page-other-posts",
+          "plugin": "blog-list",
+          "data": {
+            "title": "More posts",
+            "title_size": "xl",
+            "layout": "cards",
+            "columns": 3,
+            "posts_per_page": 3,
+            "show_pagination": false,
+            "show_featured_image": true,
+            "show_excerpt": true,
+            "excerpt_length": 140,
+            "show_date": true,
+            "show_author": false,
+            "show_category": false,
+            "show_read_time": true,
+            "date_format": "medium",
+            "order_by": "date_desc",
+            "filter_status": "published",
+            "post_url_pattern": "/blog/{slug}",
+            "read_more_text": "Read more",
+            "empty_message": "No other posts yet.",
+            "card_style": "elevated",
+            "image_aspect_ratio": "16:9",
+            "image_position": "top",
+            "hover_effect": "lift",
+            "gap": "1.5rem",
+            "filter_category": "",
+            "custom_class": ""
+          }
+        }
+      ]
+    }
+  }
+}

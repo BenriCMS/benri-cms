@@ -1,0 +1,151 @@
+{
+  "id": "steps",
+  "name": "Steps",
+  "version": "1.0.0",
+  "wasm": "steps.wasm",
+  "capabilities": {
+    "ui": true,
+    "db": [],
+    "http": false,
+    "fs": false
+  },
+  "metadata": {
+    "description": "A sequence of cards with numbered markers and connecting lines or arrows",
+    "author": "Michał Piasecki",
+    "icon": "①",
+    "ui-category": "Content"
+  },
+  "schema": {
+    "type": "object",
+    "properties": {
+      "columns": {
+        "type": "string",
+        "enum": ["2", "3", "4"],
+        "default": "3",
+        "description": "Number of cards per row"
+      },
+      "gap": {
+        "type": "string",
+        "default": "xl",
+        "description": "Space between cards"
+      },
+      "number_position": {
+        "type": "string",
+        "enum": ["left", "center", "right"],
+        "default": "center"
+      },
+      "number_background_color": {
+        "type": "string",
+        "default": "#2563eb"
+      },
+      "number_text_color": {
+        "type": "string",
+        "default": "#ffffff"
+      },
+      "number_font_family": {
+        "type": "string",
+        "default": "inherit"
+      },
+      "connector": {
+        "type": "string",
+        "enum": ["none", "line", "arrows"],
+        "default": "line"
+      },
+      "connector_color": {
+        "type": "string",
+        "default": "#cbd5e1"
+      },
+      "padding_top": {
+        "type": "string",
+        "default": "xl"
+      },
+      "padding_bottom": {
+        "type": "string",
+        "default": "xl"
+      },
+      "padding_horizontal": {
+        "type": "string",
+        "default": "lg"
+      },
+      "custom_class": {
+        "type": "string",
+        "default": ""
+      }
+    },
+    "required": []
+  },
+  "ui_config": {
+    "order": [
+      "columns",
+      "gap",
+      "number_position",
+      "number_background_color",
+      "number_text_color",
+      "number_font_family",
+      "connector",
+      "connector_color",
+      "padding_top",
+      "padding_bottom",
+      "padding_horizontal",
+      "custom_class"
+    ],
+    "groups": {
+      "layout": {
+        "label": "Layout",
+        "fields": ["columns", "gap", "padding_top", "padding_bottom", "padding_horizontal"]
+      },
+      "numbers": {
+        "label": "Step numbers",
+        "fields": ["number_position", "number_background_color", "number_text_color", "number_font_family"]
+      },
+      "connectors": {
+        "label": "Connectors",
+        "fields": ["connector", "connector_color"]
+      },
+      "advanced": {
+        "label": "Advanced",
+        "fields": ["custom_class"]
+      }
+    },
+    "fields": {
+      "columns": {
+        "label": "Cards per row",
+        "type": "visual-select",
+        "visualType": "columns",
+        "columns": 3
+      },
+      "gap": { "label": "Space between cards", "type": "spacing" },
+      "number_position": {
+        "label": "Number position",
+        "type": "visual-select",
+        "visualType": "alignment",
+        "options": [
+          { "value": "left", "label": "Left" },
+          { "value": "center", "label": "Center" },
+          { "value": "right", "label": "Right" }
+        ]
+      },
+      "number_background_color": { "label": "Number background", "type": "color" },
+      "number_text_color": { "label": "Number text", "type": "color" },
+      "number_font_family": { "label": "Number font", "type": "font-select" },
+      "connector": {
+        "label": "Between cards",
+        "type": "select",
+        "options": [
+          { "value": "none", "label": "Nothing" },
+          { "value": "line", "label": "Line" },
+          { "value": "arrows", "label": "Arrows" }
+        ]
+      },
+      "connector_color": {
+        "label": "Line or arrow color",
+        "type": "color",
+        "showWhen": { "connector": ["line", "arrows"] }
+      },
+      "padding_top": { "label": "Top padding", "type": "spacing" },
+      "padding_bottom": { "label": "Bottom padding", "type": "spacing" },
+      "padding_horizontal": { "label": "Horizontal padding", "type": "spacing" },
+      "custom_class": { "label": "Custom CSS class", "placeholder": "my-steps" }
+    }
+  }
+}

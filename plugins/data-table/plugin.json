@@ -1,0 +1,143 @@
+{
+  "id": "data-table",
+  "name": "Comparison Table",
+  "version": "2.1.0",
+  "wasm": "data-table.wasm",
+  "capabilities": { "ui": true, "db": [], "http": false, "fs": false, "js": false },
+  "metadata": {
+    "description": "Flexible, accessible comparisons for products, services, plans, places, or any other options",
+    "author": "Michał Piasecki",
+    "icon": "📊",
+    "ui-category": "Content"
+  },
+  "schema": {
+    "type": "object",
+    "properties": {
+      "title": { "type": "string", "default": "Compare your options" },
+      "subtitle": { "type": "string", "default": "Choose the details that matter to your visitors." },
+      "row_heading": { "type": "string", "default": "Details" },
+      "plans": {
+        "type": "array",
+        "default": [
+          { "name": "Option A", "primary_value_label": "Value", "primary_value": "$19", "primary_value_note": "sample value", "description": "A concise overview of this option.", "highlighted": false, "highlight_label": "Highlighted", "cta_label": "", "cta_url": "", "heading_elements": ["name", "value_label", "value", "value_note", "description"] },
+          { "name": "Option B", "primary_value_label": "Value", "primary_value": "$39", "primary_value_note": "sample value", "description": "A little more room for what matters.", "highlighted": true, "highlight_label": "Popular", "cta_label": "", "cta_url": "", "heading_elements": ["name", "value_label", "value", "value_note", "description", "badge"] },
+          { "name": "Option C", "primary_value_label": "Value", "primary_value": "$79", "primary_value_note": "sample value", "description": "A complete option with extra flexibility.", "highlighted": false, "highlight_label": "Highlighted", "cta_label": "", "cta_url": "", "heading_elements": ["name", "value_label", "value", "value_note", "description"] }
+        ],
+        "items": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string", "default": "Option name" },
+            "primary_value_label": { "type": "string", "default": "" },
+            "primary_value": { "type": "string", "default": "" },
+            "primary_value_note": { "type": "string", "default": "" },
+            "description": { "type": "string", "default": "" },
+            "highlighted": { "type": "boolean", "default": false },
+            "highlight_label": { "type": "string", "default": "Highlighted" },
+            "highlight_variant": { "type": "string", "enum": ["default", "pill", "ghost", "outline", "success", "warning", "info", "danger"], "default": "default" },
+            "highlight_icon": { "type": "string", "default": "" },
+            "highlight_icon_position": { "type": "string", "enum": ["left", "right", "both"], "default": "left" },
+            "highlight_icon_left": { "type": "string", "default": "" },
+            "highlight_icon_right": { "type": "string", "default": "" },
+            "cta_label": { "type": "string", "default": "Continue" },
+            "cta_url": { "type": "string", "default": "" },
+            "background_color": { "type": "string", "default": "" },
+            "text_color": { "type": "string", "default": "" },
+            "padding": { "type": "number", "minimum": 0, "maximum": 64, "multipleOf": 1, "default": 0 },
+            "border_color": { "type": "string", "default": "" },
+            "border_width": { "type": "string", "enum": ["theme", "none", "thin", "normal", "thick"], "default": "theme" },
+            "border_radius": { "type": "string", "enum": ["theme", "none", "sm", "md", "lg", "xl"], "default": "theme" },
+            "heading_elements": { "type": "array", "items": { "type": "string", "enum": ["name", "value_label", "value", "value_note", "description", "badge", "cta"] }, "default": ["name", "value_label", "value", "value_note", "description"] }
+          },
+          "required": ["name"]
+        }
+      },
+      "features": {
+        "type": "array",
+        "default": [
+          { "label": "First comparison point", "group": "", "values": [{"type":"text","value":"Value A"},{"type":"text","value":"Value B"},{"type":"text","value":"Value C"}] }
+        ],
+        "items": {
+          "type": "object",
+          "properties": {
+            "label": { "type": "string", "default": "Comparison point" },
+            "group": { "type": "string", "default": "" },
+            "values": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "type": { "type": "string", "enum": ["boolean", "text", "number", "price", "link", "icon", "tooltip", "empty"], "default": "text" },
+                  "included": { "type": "boolean", "default": true },
+                  "value": { "type": "string", "default": "" },
+                  "condition": { "type": "string", "default": "" },
+                  "url": { "type": "string", "default": "" },
+                  "icon": { "type": "string", "enum": ["check", "cross", "star", "info", "arrow"], "default": "check" },
+                  "accessible_label": { "type": "string", "default": "" },
+                  "tooltip": { "type": "string", "default": "" },
+                  "tooltip_label": { "type": "string", "default": "Details" },
+                  "included_label": { "type": "string", "default": "" },
+                  "excluded_label": { "type": "string", "default": "" },
+                  "fallback_label": { "type": "string", "default": "" }
+                }
+              }
+            }
+          },
+          "required": ["label", "values"]
+        }
+      },
+      "heading_styles": {
+        "type": "object",
+        "default": {},
+        "additionalProperties": {
+          "type": "object",
+          "properties": {
+            "font_family": { "type": "string", "default": "inherit" },
+            "font_size": { "type": "number", "minimum": 0, "maximum": 64, "multipleOf": 1, "default": 0 },
+            "font_weight": { "type": "string", "enum": ["400", "500", "600", "700"], "default": "400" },
+            "color": { "type": "string", "default": "" },
+            "text_decoration": { "type": "array", "items": { "type": "string", "enum": ["bold", "italic", "underline", "line-through"] }, "default": [] },
+            "alignment": { "type": "string", "enum": ["left", "center", "right"], "default": "" }
+          }
+        }
+      },
+      "show_differences_only": { "type": "boolean", "default": false },
+      "footnotes": { "type": "string", "default": "" },
+      "desktop_layout": { "type": "string", "enum": ["table", "cards"], "default": "table" },
+      "tablet_layout": { "type": "string", "enum": ["cards", "scroll"], "default": "cards" },
+      "mobile_layout": { "type": "string", "enum": ["cards", "scroll"], "default": "cards" },
+      "sticky_header": { "type": "boolean", "default": true },
+      "striped": { "type": "boolean", "default": false },
+      "bordered": { "type": "boolean", "default": true },
+      "border_radius": { "type": "number", "minimum": 0, "maximum": 32, "multipleOf": 1, "default": 8 },
+      "highlight_color": { "type": "string", "default": "" },
+      "header_background": { "type": "string", "default": "" },
+      "border_color": { "type": "string", "default": "" },
+      "custom_class": { "type": "string", "default": "" }
+    }
+  },
+  "ui_config": {
+    "order": ["title", "subtitle", "row_heading", "plans", "features", "show_differences_only", "footnotes", "desktop_layout", "tablet_layout", "mobile_layout", "sticky_header", "striped", "bordered", "border_radius", "highlight_color", "header_background", "border_color", "custom_class"],
+    "groups": {
+      "content": { "label": "Comparison content", "fields": ["title", "subtitle", "row_heading", "plans", "features", "show_differences_only", "footnotes"] },
+      "layout": { "label": "Responsive layout", "fields": ["desktop_layout", "tablet_layout", "mobile_layout", "sticky_header"] },
+      "style": { "label": "Style", "fields": ["striped", "bordered", "border_radius", "highlight_color", "header_background", "border_color"] },
+      "advanced": { "label": "Advanced", "fields": ["custom_class"] }
+    },
+    "fields": {
+      "show_differences_only": { "label": "Show only differences", "type": "switch", "help": "Hides comparison points with the same values in every option." },
+      "row_heading": { "label": "Left column heading", "help": "For example: Features, Specifications, Criteria, or What matters." },
+      "footnotes": { "label": "Footnotes and conditions", "type": "textarea", "help": "Keep pricing conditions and important details visible here." },
+      "desktop_layout": { "label": "Desktop", "type": "visual-select", "columns": 2, "options": [{"value":"table","label":"Comparison table"},{"value":"cards","label":"Option cards"}] },
+      "tablet_layout": { "label": "Tablet", "type": "visual-select", "columns": 2, "options": [{"value":"cards","label":"Stacked cards"},{"value":"scroll","label":"Scrollable table"}] },
+      "mobile_layout": { "label": "Mobile", "type": "visual-select", "columns": 2, "options": [{"value":"cards","label":"Stacked cards"},{"value":"scroll","label":"Horizontal scroll"}] },
+      "sticky_header": { "label": "Keep option headings visible while scrolling", "type": "switch" },
+      "striped": { "label": "Subtle alternating rows", "type": "switch" },
+      "bordered": { "label": "Show cell borders", "type": "switch" },
+      "border_radius": { "label": "Corner radius", "type": "range", "suffix": " px" },
+      "highlight_color": { "label": "Highlighted option accent", "type": "color" },
+      "header_background": { "label": "Option heading background", "type": "color" },
+      "border_color": { "label": "Border color", "type": "color" },
+      "custom_class": { "label": "Custom CSS class" }
+    }
+  }
+}

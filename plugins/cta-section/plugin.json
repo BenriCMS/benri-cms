@@ -1,0 +1,1029 @@
+{
+  "id": "cta-section",
+  "name": "CTA Section",
+  "version": "1.0.0",
+  "wasm": "cta_section.wasm",
+  "capabilities": {
+    "ui": true,
+    "db": [],
+    "http": false,
+    "fs": false,
+    "js": true
+  },
+  "metadata": {
+    "description": "A compelling call-to-action section with customizable headlines, descriptions, and action buttons",
+    "author": "Michał Piasecki",
+    "icon": "📢",
+    "ui-category": "Content"
+  },
+  "schema": {
+    "type": "object",
+    "properties": {
+      "eyebrow": {
+        "type": "string",
+        "description": "Small text above the headline (eyebrow/kicker)",
+        "default": ""
+      },
+      "eyebrow_size": {
+        "type": "string",
+        "enum": ["default", "sm", "md", "lg", "xl"],
+        "default": "default",
+        "description": "Eyebrow text size"
+      },
+      "eyebrow_font_family": {
+        "type": "string",
+        "default": "inherit",
+        "description": "Eyebrow font"
+      },
+      "eyebrow_text_decoration": {
+        "type": "array",
+        "description": "Eyebrow text decoration",
+        "items": {
+          "type": "string",
+          "enum": ["none", "bold", "italic", "underline"]
+        },
+        "default": ["none"]
+      },
+      "eyebrow_color": {
+        "type": "string",
+        "description": "Eyebrow text color"
+      },
+      "headline": {
+        "type": "string",
+        "description": "Main headline text",
+        "default": "Create a CTA That Converts"
+      },
+      "headline_size": {
+        "type": "string",
+        "enum": ["default", "lg", "xl", "2xl", "3xl", "4xl"],
+        "default": "default",
+        "description": "Headline text size"
+      },
+      "headline_font_family": {
+        "type": "string",
+        "default": "inherit",
+        "description": "Headline font"
+      },
+      "headline_text_decoration": {
+        "type": "array",
+        "description": "Headline text decoration",
+        "items": {
+          "type": "string",
+          "enum": ["none", "bold", "italic", "underline"]
+        },
+        "default": ["none"]
+      },
+      "headline_color": {
+        "type": "string",
+        "description": "Headline text color"
+      },
+      "description": {
+        "type": "string",
+        "description": "Supporting text below the headline",
+        "default": "Combine a compelling headline, supporting copy, and a customizable action button to guide visitors toward the next step."
+      },
+      "description_size": {
+        "type": "string",
+        "enum": ["default", "sm", "md", "lg", "xl"],
+        "default": "default",
+        "description": "Description text size"
+      },
+      "description_font_family": {
+        "type": "string",
+        "default": "inherit",
+        "description": "Description font"
+      },
+      "description_text_decoration": {
+        "type": "array",
+        "description": "Description text decoration",
+        "items": {
+          "type": "string",
+          "enum": ["none", "bold", "italic", "underline"]
+        },
+        "default": ["none"]
+      },
+      "description_color": {
+        "type": "string",
+        "description": "Description text color"
+      },
+      "buttons": {
+        "type": "array",
+        "description": "Action buttons",
+        "default": [
+          {
+            "text": "Get Started",
+            "url": "#",
+            "variant": "primary",
+            "style": "solid",
+            "size": "md",
+            "color": "",
+            "text_color": "#ffffff",
+            "border_color": "transparent",
+            "border_radius": "default",
+            "border_width": 2,
+            "shadow": 2,
+            "elevation": 1,
+            "font_family": "inherit",
+            "text_decoration": ["none"],
+            "icon": "",
+            "icon_position": "right",
+            "icon_left": "",
+            "icon_right": "",
+            "new_tab": false
+          }
+        ],
+        "items": {
+          "type": "object",
+          "properties": {
+            "text": {
+              "type": "string",
+              "description": "Button label",
+              "default": "Get Started"
+            },
+            "url": {
+              "type": "string",
+              "description": "Button link URL",
+              "default": "#"
+            },
+            "variant": {
+              "type": "string",
+              "enum": ["primary", "secondary", "outline", "ghost", "link"],
+              "default": "primary",
+              "description": "Legacy button visual style"
+            },
+            "style": {
+              "type": "string",
+              "enum": ["solid", "outline", "ghost", "gradient"],
+              "default": "solid",
+              "description": "Button visual style"
+            },
+            "size": {
+              "type": "string",
+              "enum": ["sm", "md", "lg", "xl", "2xl", "3xl", "4xl"],
+              "default": "md",
+              "description": "Button size"
+            },
+            "color": {
+              "type": "string",
+              "default": "",
+              "description": "Button background color"
+            },
+            "text_color": {
+              "type": "string",
+              "default": "#ffffff",
+              "description": "Button text color"
+            },
+            "border_color": {
+              "type": "string",
+              "default": "transparent",
+              "description": "Button border color"
+            },
+            "border_radius": { "type": "string", "enum": ["default", "none", "sm", "md", "lg", "xl", "full"], "default": "default", "description": "Button corner radius" },
+            "border_width": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 8,
+              "multipleOf": 1,
+              "default": 2,
+              "description": "Button border thickness"
+            },
+            "shadow": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 40,
+              "multipleOf": 1,
+              "default": 2,
+              "description": "Button shadow strength"
+            },
+            "elevation": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 16,
+              "multipleOf": 1,
+              "default": 1,
+              "description": "Button lift from the page"
+            },
+            "font_family": {
+              "type": "string",
+              "default": "inherit",
+              "description": "Button font"
+            },
+            "text_decoration": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["none", "underline", "bold", "italic"]
+              },
+              "default": ["none"],
+              "description": "Button text decoration"
+            },
+            "icon": {
+              "type": "string",
+              "description": "Optional icon (emoji or icon class)"
+            },
+            "icon_position": {
+              "type": "string",
+              "enum": ["left", "right"],
+              "default": "right"
+            },
+            "icon_left": {
+              "type": "string",
+              "description": "Icon shown on the left"
+            },
+            "icon_right": {
+              "type": "string",
+              "description": "Icon shown on the right"
+            },
+            "new_tab": {
+              "type": "boolean",
+              "default": false,
+              "description": "Open link in new tab"
+            }
+          }
+        }
+      },
+      "element_order": {
+        "type": "array",
+        "description": "Saved order for CTA content elements",
+        "items": {
+          "type": "string"
+        },
+        "default": []
+      },
+      "layout_elements": {
+        "type": "array",
+        "default": [],
+        "description": "Column and separator elements in CTA content",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "type": "string", "enum": ["column", "separator"] },
+            "children": { "type": "array", "items": { "type": "string" }, "default": [] }
+          },
+          "required": ["id", "type"]
+        }
+      },
+      "layout": {
+        "type": "string",
+        "enum": ["centered", "split", "floating", "stacked", "minimal"],
+        "default": "centered",
+        "description": "Section layout style"
+      },
+      "split_image": {
+        "type": "string",
+        "description": "Image URL for split layout"
+      },
+      "split_media_type": {
+        "type": "string",
+        "enum": ["image", "video"],
+        "description": "Active media type for split layout"
+      },
+      "split_image_alt": {
+        "type": "string",
+        "description": "Alt text for split image",
+        "default": ""
+      },
+      "image_presentation": {
+        "type": "string",
+        "enum": ["tile", "seamless"],
+        "default": "tile",
+        "description": "Whether the split image uses a framed tile or blends into the section"
+      },
+      "image_scale": { "type": "integer", "minimum": 100, "maximum": 400, "default": 100, "description": "Image zoom percentage without distortion" },
+      "image_focus_x": { "type": "number", "minimum": 0, "maximum": 100, "multipleOf": 0.01, "default": 50, "description": "Horizontal position of the visible image area" },
+      "image_focus_y": { "type": "number", "minimum": 0, "maximum": 100, "multipleOf": 0.01, "default": 50, "description": "Vertical position of the visible image area" },
+      "split_image_size": {
+        "type": "number",
+        "default": 100,
+        "description": "Split image width percentage"
+      },
+      "split_video_url": {
+        "type": "string",
+        "description": "Video URL for split layout"
+      },
+      "split_video_title": {
+        "type": "string",
+        "description": "Accessible title for split video",
+        "default": ""
+      },
+      "split_video_title_position": {
+        "type": "string",
+        "enum": ["top", "bottom"],
+        "default": "bottom",
+        "description": "Where to show the video description"
+      },
+      "split_video_title_size": {
+        "type": "string",
+        "enum": ["default", "sm", "md", "lg", "xl"],
+        "default": "default",
+        "description": "Video description text size"
+      },
+      "split_video_title_font_family": {
+        "type": "string",
+        "default": "inherit",
+        "description": "Video description font"
+      },
+      "split_video_title_text_decoration": {
+        "type": "array",
+        "description": "Video description text decoration",
+        "items": {
+          "type": "string",
+          "enum": ["none", "bold", "italic", "underline"]
+        },
+        "default": ["none"]
+      },
+      "split_video_title_color": {
+        "type": "string",
+        "description": "Video description text color"
+      },
+      "split_video_size": {
+        "type": "number",
+        "default": 100,
+        "description": "Split video width percentage"
+      },
+      "split_position": {
+        "type": "string",
+        "enum": ["left", "right"],
+        "default": "right",
+        "description": "Image position in split layout"
+      },
+      "background_type": {
+        "type": "string",
+        "enum": ["none", "color", "gradient", "image"],
+        "default": "gradient"
+      },
+      "background_color": {
+        "type": "string",
+        "description": "Background color"
+      },
+      "background_gradient": {
+        "type": "string",
+        "description": "CSS gradient value",
+        "default": "linear-gradient(135deg, #667eea 0%, #764ba2 100%)"
+      },
+      "background_focus_x": { "type": "number", "minimum": 0, "maximum": 100, "multipleOf": 1, "default": 50, "description": "Horizontal position of the background image" },
+      "background_focus_y": { "type": "number", "minimum": 0, "maximum": 100, "multipleOf": 1, "default": 50, "description": "Vertical position of the background image" },
+      "background_image": {
+        "type": "string",
+        "description": "Background image URL"
+      },
+      "background_overlay": {
+        "type": "boolean",
+        "default": true,
+        "description": "Add dark overlay on background image"
+      },
+      "background_overlay_opacity": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "multipleOf": 0.01,
+        "default": 0.6,
+        "description": "Overlay opacity (0-1)"
+      },
+      "background_blur": {
+        "type": "boolean",
+        "default": false,
+        "description": "Apply blur effect to background"
+      },
+      "text_alignment": {
+        "type": "string",
+        "enum": ["auto", "left", "center", "right"],
+        "default": "auto",
+        "description": "Alignment for CTA text, badges, and buttons"
+      },
+      "text_color": {
+        "type": "string",
+        "enum": ["auto", "light", "dark"],
+        "default": "auto",
+        "description": "Text color scheme"
+      },
+      "content_width": {
+        "type": "string",
+        "enum": ["narrow", "medium", "wide", "full"],
+        "default": "medium",
+        "description": "Content container width"
+      },
+      "padding_vertical": {
+        "type": "string",
+        "enum": ["sm", "md", "lg", "xl", "2xl"],
+        "default": "xl",
+        "description": "Vertical padding size"
+      },
+      "border_radius": {
+        "type": "string",
+        "enum": ["none", "sm", "md", "lg", "xl", "full"],
+        "default": "none",
+        "description": "Section border radius"
+      },
+      "decoration": {
+        "type": "string",
+        "enum": ["none", "dots", "lines", "circles", "gradient-orbs"],
+        "default": "none",
+        "description": "Decorative background elements"
+      },
+      "badge_text": {
+        "type": "string",
+        "description": "Optional badge/label above eyebrow"
+      },
+      "badge_variant": {
+        "type": "string",
+        "enum": ["default", "success", "warning", "info", "danger"],
+        "default": "default"
+      },
+      "badge_icon": { "type": "string", "default": "" },
+      "badge_icon_position": {
+        "type": "string",
+        "enum": ["left", "right", "both"],
+        "default": "left"
+      },
+      "badge_icon_left": { "type": "string", "default": "" },
+      "badge_icon_right": { "type": "string", "default": "" },
+      "animate": {
+        "type": "boolean",
+        "default": true,
+        "description": "Enable scroll-triggered animations"
+      },
+      "animation_style": {
+        "type": "string",
+        "enum": ["fade-up", "fade-in", "scale", "slide-left", "slide-right"],
+        "default": "fade-up"
+      },
+      "custom_animation_css": {
+        "type": "string",
+        "default": "",
+        "description": "Advanced: custom scroll animation CSS. Use & as the CTA section root selector. When set, this CSS replaces the selected animation style."
+      },
+      "custom_class": {
+        "type": "string",
+        "description": "Additional CSS class"
+      }
+    },
+    "required": []
+  },
+  "ui_config": {
+    "order": [
+      "eyebrow",
+      "eyebrow_size",
+      "eyebrow_font_family",
+      "eyebrow_text_decoration",
+      "eyebrow_color",
+      "headline",
+      "headline_size",
+      "headline_font_family",
+      "headline_text_decoration",
+      "headline_color",
+      "description",
+      "description_size",
+      "description_font_family",
+      "description_text_decoration",
+      "description_color",
+      "buttons",
+      "layout",
+      "split_image",
+      "split_image_alt",
+      "image_presentation",
+      "split_image_size",
+      "image_scale",
+      "image_focus_x",
+      "image_focus_y",
+      "split_video_url",
+      "split_video_title",
+      "split_video_title_position",
+      "split_video_title_size",
+      "split_video_title_font_family",
+      "split_video_title_text_decoration",
+      "split_video_title_color",
+      "split_video_size",
+      "split_position",
+      "background_type",
+      "background_color",
+      "background_gradient",
+      "background_image",
+      "background_focus_x",
+      "background_focus_y",
+      "background_overlay",
+      "background_overlay_opacity",
+      "background_blur",
+      "text_alignment",
+      "text_color",
+      "content_width",
+      "padding_vertical",
+      "border_radius",
+      "decoration",
+      "badge_text",
+      "badge_variant",
+      "badge_icon",
+      "badge_icon_position",
+      "badge_icon_left",
+      "badge_icon_right",
+      "animate",
+      "animation_style",
+      "custom_animation_css",
+      "custom_class"
+    ],
+    "groups": {
+      "content": {
+        "label": "📝 Content",
+        "fields": [
+          "eyebrow",
+          "eyebrow_size",
+          "eyebrow_font_family",
+          "eyebrow_text_decoration",
+          "eyebrow_color",
+          "headline",
+          "headline_size",
+          "headline_font_family",
+          "headline_text_decoration",
+          "headline_color",
+          "description",
+          "description_size",
+          "description_font_family",
+          "description_text_decoration",
+          "description_color"
+        ]
+      },
+      "buttons": {
+        "label": "🔘 Buttons",
+        "fields": ["buttons"]
+      },
+      "layout": {
+        "label": "📐 Layout",
+        "fields": [
+          "layout",
+          "split_image",
+          "split_image_alt",
+          "image_presentation",
+          "split_image_size",
+          "image_scale",
+          "image_focus_x",
+          "image_focus_y",
+          "split_video_url",
+          "split_video_title",
+          "split_video_title_position",
+          "split_video_title_size",
+          "split_video_title_font_family",
+          "split_video_title_text_decoration",
+          "split_video_title_color",
+          "split_video_size",
+          "split_position",
+          "content_width"
+        ]
+      },
+      "background": {
+        "label": "🎨 Background",
+        "fields": [
+          "background_type",
+          "background_color",
+          "background_gradient",
+          "background_image",
+          "background_focus_x",
+          "background_focus_y",
+          "background_overlay",
+          "background_overlay_opacity",
+          "background_blur"
+        ]
+      },
+      "style": {
+        "label": "✨ Style",
+        "fields": [
+          "text_alignment",
+          "text_color",
+          "padding_vertical",
+          "border_radius",
+          "decoration"
+        ]
+      },
+      "badge": {
+        "label": "🏷️ Badge",
+        "fields": ["badge_text", "badge_variant", "badge_icon", "badge_icon_position", "badge_icon_left", "badge_icon_right"]
+      },
+      "animation": {
+        "label": "🎬 Animation",
+        "fields": ["animate", "animation_style", "custom_animation_css"]
+      },
+      "advanced": {
+        "label": "⚙️ Advanced",
+        "fields": ["custom_class"]
+      }
+    },
+    "fields": {
+      "eyebrow": {
+        "label": "Eyebrow Text",
+        "placeholder": "LIMITED OFFER",
+        "type": "text"
+      },
+      "eyebrow_size": {
+        "label": "Font Size",
+        "type": "visual-select",
+        "visualType": "size"
+      },
+      "eyebrow_font_family": {
+        "label": "Font",
+        "type": "font-select"
+      },
+      "eyebrow_text_decoration": {
+        "label": "Decoration"
+      },
+      "eyebrow_color": {
+        "label": "Text Color",
+        "type": "color"
+      },
+      "headline": {
+        "label": "Headline",
+        "placeholder": "Ready to Get Started?",
+        "type": "text"
+      },
+      "headline_size": {
+        "label": "Font Size",
+        "type": "visual-select",
+        "visualType": "size"
+      },
+      "headline_font_family": {
+        "label": "Font",
+        "type": "font-select"
+      },
+      "headline_text_decoration": {
+        "label": "Decoration"
+      },
+      "headline_color": {
+        "label": "Text Color",
+        "type": "color"
+      },
+      "description": {
+        "label": "Description",
+        "placeholder": "Supporting text for your call to action...",
+        "type": "textarea"
+      },
+      "description_size": {
+        "label": "Font Size",
+        "type": "visual-select",
+        "visualType": "size"
+      },
+      "description_font_family": {
+        "label": "Font",
+        "type": "font-select"
+      },
+      "description_text_decoration": {
+        "label": "Decoration"
+      },
+      "description_color": {
+        "label": "Text Color",
+        "type": "color"
+      },
+      "buttons": {
+        "label": "Action Buttons",
+        "type": "array",
+        "itemLabel": "Button",
+        "addLabel": "Add Button",
+        "defaultItem": {
+          "text": "Get Started",
+          "url": "#",
+          "style": "solid",
+          "size": "md",
+          "color": "",
+          "text_color": "#ffffff",
+          "border_color": "transparent",
+          "border_radius": "default",
+          "border_width": 2,
+          "shadow": 2,
+          "elevation": 1,
+          "font_family": "inherit",
+          "text_decoration": ["none"]
+        },
+        "fields": {
+          "text": {
+            "label": "Label",
+            "placeholder": "Click me",
+            "type": "textarea",
+            "rows": 3
+          },
+          "text_color": {
+            "label": "Text Color",
+            "type": "color"
+          },
+          "font_family": {
+            "label": "Font",
+            "type": "font-select"
+          },
+          "text_decoration": {
+            "label": "Text Style"
+          },
+          "url": {
+            "label": "URL",
+            "placeholder": "/signup"
+          },
+          "variant": {
+            "label": "Legacy Style",
+            "type": "select"
+          },
+          "style": {
+            "label": "Button Style",
+            "type": "visual-select"
+          },
+          "size": {
+            "label": "Button Size",
+            "type": "visual-select",
+            "visualType": "size"
+          },
+          "color": {
+            "label": "Background Color",
+            "type": "color"
+          },
+          "border_color": {
+            "label": "Border Color",
+            "type": "color"
+          },
+          "border_radius": {
+            "label": "Corner Radius",
+            "type": "select",
+            "options": [
+              { "value": "default", "label": "Default" },
+              { "value": "none", "label": "None" },
+              { "value": "sm", "label": "Small" },
+              { "value": "md", "label": "Medium" },
+              { "value": "lg", "label": "Large" },
+              { "value": "xl", "label": "Extra Large" },
+              { "value": "full", "label": "Pill" }
+            ]
+          },
+          "border_width": {
+            "label": "Border Thickness",
+            "type": "range",
+            "suffix": "px"
+          },
+          "shadow": {
+            "label": "Shadow",
+            "type": "range",
+            "suffix": "px"
+          },
+          "elevation": {
+            "label": "Elevation",
+            "type": "range",
+            "suffix": "px"
+          },
+          "icon": {
+            "label": "Icon",
+            "placeholder": "→ or icon class"
+          },
+          "icon_position": {
+            "label": "Icon Position",
+            "type": "select"
+          },
+          "icon_left": {
+            "label": "Left Icon",
+            "placeholder": "← or icon class"
+          },
+          "icon_right": {
+            "label": "Right Icon",
+            "placeholder": "→ or icon class"
+          },
+          "new_tab": {
+            "label": "Open in New Tab"
+          }
+        }
+      },
+      "layout": {
+        "label": "Layout Style",
+        "type": "visual-select",
+        "options": [
+          { "value": "centered", "label": "Centered", "icon": "⬜" },
+          { "value": "split", "label": "Split", "icon": "◧" },
+          { "value": "floating", "label": "Floating", "icon": "◈" },
+          { "value": "stacked", "label": "Stacked", "icon": "▭" },
+          { "value": "minimal", "label": "Minimal", "icon": "―" }
+        ]
+      },
+      "split_image": {
+        "label": "Image",
+        "type": "image",
+        "showWhen": { "layout": "split" }
+      },
+      "split_image_alt": {
+        "label": "Image description",
+        "placeholder": "Describe the image for visitors who cannot see it",
+        "showWhen": { "layout": "split" }
+      },
+      "image_presentation": {
+        "label": "Image presentation",
+        "type": "visual-select",
+        "options": [
+          { "value": "tile", "label": "Tile" },
+          { "value": "seamless", "label": "Seamless" }
+        ],
+        "showWhen": { "layout": "split" }
+      },
+      "image_scale": { "label": "Image zoom", "type": "range", "suffix": "%" },
+      "image_focus_x": { "label": "Visible Area: Horizontal", "type": "range", "suffix": "%" },
+      "image_focus_y": { "label": "Visible Area: Vertical", "type": "range", "suffix": "%" },
+      "split_image_size": {
+        "label": "Image size",
+        "type": "range",
+        "min": 25,
+        "max": 100,
+        "step": 1,
+        "showWhen": { "layout": "split" }
+      },
+      "split_video_url": {
+        "label": "Video URL",
+        "placeholder": "https://youtu.be/...",
+        "type": "text",
+        "showWhen": { "layout": "split" }
+      },
+      "split_video_title": {
+        "label": "Video Title",
+        "placeholder": "Describe the video",
+        "type": "text",
+        "showWhen": { "layout": "split" }
+      },
+      "split_video_title_position": {
+        "label": "Description Position",
+        "type": "visual-select",
+        "options": [
+          { "value": "top", "label": "Top" },
+          { "value": "bottom", "label": "Bottom" }
+        ],
+        "showWhen": { "layout": "split" }
+      },
+      "split_video_title_size": {
+        "label": "Description Size",
+        "type": "visual-select",
+        "visualType": "size",
+        "showWhen": { "layout": "split" }
+      },
+      "split_video_title_font_family": {
+        "label": "Description Font",
+        "type": "font-select",
+        "showWhen": { "layout": "split" }
+      },
+      "split_video_title_text_decoration": {
+        "label": "Description Decoration",
+        "showWhen": { "layout": "split" }
+      },
+      "split_video_title_color": {
+        "label": "Description Color",
+        "type": "color",
+        "showWhen": { "layout": "split" }
+      },
+      "split_video_size": {
+        "label": "Video size",
+        "type": "range",
+        "min": 25,
+        "max": 100,
+        "step": 1,
+        "showWhen": { "layout": "split" }
+      },
+      "split_position": {
+        "label": "Media Position",
+        "type": "visual-select",
+        "options": [
+          { "value": "left", "label": "Left" },
+          { "value": "right", "label": "Right" }
+        ],
+        "showWhen": { "layout": "split" }
+      },
+      "background_type": {
+        "label": "Background Type",
+        "type": "visual-select",
+        "visualType": "background_type"
+      },
+      "background_color": {
+        "label": "Background Color",
+        "type": "color",
+        "showWhen": { "background_type": "color" }
+      },
+      "background_gradient": {
+        "label": "Gradient",
+        "type": "gradient",
+        "showWhen": { "background_type": "gradient" }
+      },
+      "background_focus_x": { "label": "Background: Horizontal", "type": "range", "suffix": "%", "showWhen": { "background_type": "image" } },
+      "background_focus_y": { "label": "Background: Vertical", "type": "range", "suffix": "%", "showWhen": { "background_type": "image" } },
+      "background_image": {
+        "label": "Background Image",
+        "type": "image",
+        "showWhen": { "background_type": "image" }
+      },
+      "background_overlay": {
+        "label": "Add Overlay",
+        "showWhen": { "background_type": "image" }
+      },
+      "background_overlay_opacity": {
+        "label": "Overlay Opacity",
+        "type": "range",
+        "min": 0,
+        "max": 1,
+        "step": 0.01,
+        "showWhen": { "background_type": "image", "background_overlay": true }
+      },
+      "background_blur": {
+        "label": "Blur Background",
+        "showWhen": { "background_type": "image" }
+      },
+      "text_alignment": {
+        "label": "Text alignment",
+        "type": "visual-select",
+        "options": [
+          { "value": "auto", "label": "Auto" },
+          { "value": "left", "label": "Left" },
+          { "value": "center", "label": "Center" },
+          { "value": "right", "label": "Right" }
+        ]
+      },
+      "text_color": {
+        "label": "Text Color",
+        "type": "select",
+        "options": [
+          { "value": "auto", "label": "Auto (based on background)" },
+          { "value": "light", "label": "Light" },
+          { "value": "dark", "label": "Dark" }
+        ]
+      },
+      "content_width": {
+        "label": "Content Width",
+        "type": "visual-select",
+        "visualType": "size"
+      },
+      "padding_vertical": {
+        "label": "Vertical Padding",
+        "type": "visual-select",
+        "visualType": "size"
+      },
+      "border_radius": {
+        "label": "Border Radius",
+        "type": "visual-select",
+        "visualType": "radius"
+      },
+      "decoration": {
+        "label": "Background Decoration",
+        "type": "select",
+        "options": [
+          { "value": "none", "label": "None" },
+          { "value": "dots", "label": "Dot Pattern" },
+          { "value": "lines", "label": "Line Pattern" },
+          { "value": "circles", "label": "Circles" },
+          { "value": "gradient-orbs", "label": "Gradient Orbs" }
+        ]
+      },
+      "badge_text": {
+        "label": "Badge Text",
+        "placeholder": "New Feature"
+      },
+      "badge_variant": {
+        "label": "Badge Style",
+        "type": "select",
+        "options": [
+          { "value": "default", "label": "Default" },
+          { "value": "success", "label": "Success" },
+          { "value": "warning", "label": "Warning" },
+          { "value": "info", "label": "Info" },
+          { "value": "danger", "label": "Danger" }
+        ]
+      },
+      "badge_icon": {
+        "label": "Icon",
+        "type": "phosphor-icon-rich",
+        "showWhen": { "badge_icon_position": ["left", "right"] }
+      },
+      "badge_icon_position": {
+        "label": "Icon Position",
+        "type": "visual-select",
+        "options": [
+          { "value": "left", "label": "Left" },
+          { "value": "right", "label": "Right" },
+          { "value": "both", "label": "Both" }
+        ]
+      },
+      "badge_icon_left": {
+        "label": "Left Icon",
+        "type": "phosphor-icon-rich",
+        "showWhen": { "badge_icon_position": "both" }
+      },
+      "badge_icon_right": {
+        "label": "Right Icon",
+        "type": "phosphor-icon-rich",
+        "showWhen": { "badge_icon_position": "both" }
+      },
+      "animate": {
+        "label": "Animate on Scroll"
+      },
+      "animation_style": {
+        "label": "Animation Style",
+        "type": "select",
+        "showWhen": { "animate": true }
+      },
+      "custom_animation_css": {
+        "label": "Custom Scroll Animation CSS",
+        "type": "textarea",
+        "rows": 8,
+        "placeholder": "& .cta-section__content {\n  opacity: 0;\n  transform: translateY(100px) rotate(-2deg);\n}\n&.is-scroll-visible .cta-section__content {\n  animation: my-cta-reveal 1.2s ease forwards;\n}\n@keyframes my-cta-reveal {\n  to { opacity: 1; transform: none; }\n}",
+        "description": "Applied after the built-in animation CSS and scoped to this CTA. Use & for this CTA root and .is-scroll-visible for the triggered state. Adding CSS here replaces the selected animation style.",
+        "showWhen": { "animate": true }
+      },
+      "custom_class": {
+        "label": "Custom CSS Class",
+        "placeholder": "my-custom-cta"
+      }
+    }
+  }
+}

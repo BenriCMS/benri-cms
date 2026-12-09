@@ -1,0 +1,30 @@
+const samples: Record<string, string> = {
+  "Feature visitors care about": "Cecha ważna dla odwiedzających",
+  "New column": "Nowa kolumna",
+  "New legal link": "Nowy link prawny",
+  "New item": "Nowa pozycja",
+  "Icon action": "Działanie ikony",
+  "New eyebrow": "Nowy nadtytuł",
+  "New tagline": "Nowy podtytuł",
+  "New heading": "Nowy nagłówek",
+  "New text": "Nowy tekst",
+  "Describe this feature...": "Opisz tę funkcję…",
+  "Heading": "Nagłówek",
+  "Description": "Opis",
+  "Limited offer": "Oferta ograniczona czasowo",
+  "Ready to Get Started?": "Chcesz rozpocząć?",
+  "Add supporting text for your call to action.": "Dodaj tekst uzupełniający wezwanie do działania.",
+  "Sample value": "Przykładowa wartość",
+  "Edit the value context": "Opisz kontekst wartości",
+  "A short description of this option.": "Krótki opis tego wariantu.",
+  "Tab": "Zakładka",
+  "Frequently asked questions": "Najczęściej zadawane pytania",
+  "Add a short introduction here.": "Dodaj tutaj krótkie wprowadzenie.",
+  "Question": "Pytanie",
+  "(copy)": "(kopia)",
+  "Option": "Wariant",
+  "New comparison point": "Nowy punkt porównania",
+  "Feature": "Cecha"
+};
+
+export default samples;

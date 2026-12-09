@@ -1,0 +1,86 @@
+.email-settings-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.email-settings-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.email-settings-summary > div {
+  padding: 14px;
+  border-right: 1px solid var(--border-color);
+}
+
+.email-settings-summary > div:last-child {
+  border-right: 0;
+}
+
+.email-settings-summary dt {
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.email-settings-summary dd {
+  margin-top: 5px;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.email-settings-guidance {
+  padding: 12px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  color: var(--text-secondary);
+  background: var(--bg-tertiary);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.email-settings-guidance code {
+  color: var(--text-primary);
+}
+
+.email-settings-summary + .user-notice,
+.email-settings-summary + .user-error,
+.email-settings-guidance + .user-notice,
+.email-settings-guidance + .user-error {
+  margin-top: 14px;
+}
+
+@media (max-width: 680px) {
+  .email-settings-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .email-settings-header .user-primary-action {
+    align-self: flex-start;
+  }
+
+  .email-settings-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .email-settings-summary > div {
+    border-right: 0;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .email-settings-summary > div:last-child {
+    border-bottom: 0;
+  }
+}

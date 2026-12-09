@@ -1,0 +1,51 @@
+{
+  "name": "Light",
+  "version": "1.0.0",
+  "description": "A default theme. Copy it, alter it, make it your own.",
+  "author": "Michał Piasecki",
+
+  "colors": {
+    "primary": "#2563eb",
+    "secondary": "#7c3aed",
+    "accent": "#06b6d4",
+    "background": "#ffffff",
+    "surface": "#f8fafc",
+    "surface_elevated": "#f8fafc",
+    "text": "#0f172a",
+    "text_muted": "#64748b",
+    "border": "#e2e8f0",
+    "error": "#dc2626",
+    "success": "#16a34a",
+    "warning": "#d97706"
+  },
+
+  "fonts": {
+    "heading": "'Outfit', system-ui, -apple-system, sans-serif",
+    "body": "'Source Sans 3', system-ui, -apple-system, sans-serif",
+    "mono": "'JetBrains Mono', ui-monospace, 'Cascadia Code', monospace"
+  },
+
+  "spacing": {
+    "xs": "0.25rem",
+    "sm": "0.5rem",
+    "md": "1rem",
+    "lg": "1.5rem",
+    "xl": "2.5rem",
+    "2xl": "4rem",
+    "3xl": "6rem"
+  },
+
+  "global_styles": [
+    "assets/css/base.css",
+    "assets/css/utilities.css",
+    "assets/css/rich-content.css"
+  ],
+
+  "templates": {
+    "landing": "templates/landing.json",
+    "blog-page": "templates/blog-page.json",
+    "blog-post": "templates/blog-post.json",
+    "blog-listing": "templates/blog-listing.json",
+    "blog-single": "templates/blog-single.json"
+  }
+}

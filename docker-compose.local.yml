@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cms
+      POSTGRES_USER: cms
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cms-local-password}
+    volumes:
+      - cms-local-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cms -d cms"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - cms-local
+
+  cms:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://cms:${POSTGRES_PASSWORD:-cms-local-password}@postgres:5432/cms
+      CMS_ENV: development
+      CMS_PUBLIC_URL: http://localhost:8080
+      CMS_ALLOWED_ORIGINS: http://localhost:8080
+      CMS_TRUST_PROXY: "false"
+      CMS_SETUP_TOKEN: ${CMS_SETUP_TOKEN:-local-alpha-setup-token-change-me}
+    ports:
+      - "8080:8080"
+    volumes:
+      - cms-local-uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8080/api/health/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - cms-local
+
+volumes:
+  cms-local-postgres-data:
+  cms-local-uploads:
+
+networks:
+  cms-local:
+

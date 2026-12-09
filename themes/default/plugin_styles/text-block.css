@@ -1,0 +1,129 @@
+/* Default Theme - Text Block Plugin Styles */
+
+.text-block {
+  padding:
+    var(--text-block-pt, var(--theme-spacing-lg, 1.5rem))
+    var(--text-block-px, 0)
+    var(--text-block-pb, var(--theme-spacing-lg, 1.5rem));
+}
+
+.text-block-content {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  color: inherit;
+  line-height: var(--text-block-line-height, 1.5);
+}
+
+.text-block h1,
+.text-block h2,
+.text-block h3,
+.text-block h4,
+.text-block h5,
+.text-block h6 {
+  margin-bottom: var(--theme-spacing-md);
+}
+
+.text-block p {
+  line-height: inherit;
+  margin-bottom: var(--theme-spacing-md);
+}
+
+.text-block p:last-child {
+  margin-bottom: 0;
+}
+
+/* Alignment variants */
+.text-block--left .text-block-content {
+  text-align: left;
+}
+
+.text-block--center .text-block-content {
+  text-align: center;
+}
+
+.text-block--right .text-block-content {
+  text-align: right;
+}
+
+/* Size variants */
+.text-block--small {
+  font-size: 0.875rem;
+}
+
+.text-block--medium {
+  font-size: 1rem;
+}
+
+.text-block--large {
+  font-size: 1.125rem;
+}
+
+/* Rich text styling within text blocks */
+.text-block strong {
+  font-weight: 600;
+  color: inherit;
+}
+
+.text-block em {
+  font-style: italic;
+}
+
+.text-block a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 2px;
+  transition:
+    color 0.2s ease,
+    text-decoration-color 0.2s ease;
+}
+
+.text-block a:hover {
+  color: inherit;
+  text-decoration-color: transparent;
+}
+
+.text-block ul,
+.text-block ol {
+  margin-bottom: var(--theme-spacing-md);
+  padding-left: 1.5rem;
+}
+
+.text-block li {
+  margin-bottom: var(--theme-spacing-xs);
+  line-height: inherit;
+}
+
+/* Quill 2 stores every list in an <ol> and identifies its visual marker here. */
+.text-block li[data-list='bullet'] {
+  list-style-type: disc;
+}
+
+.text-block li[data-list='ordered'] {
+  list-style-type: decimal;
+}
+
+.text-block blockquote {
+  margin: var(--theme-spacing-lg) 0;
+  padding: var(--theme-spacing-md) var(--theme-spacing-lg);
+  border-left: 4px solid var(--theme-primary);
+  background: var(--theme-surface);
+  border-radius: 0 8px 8px 0;
+  font-style: italic;
+}
+
+.text-block blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+/* Drop cap for first paragraph */
+.text-block--drop-cap > p:first-of-type::first-letter {
+  float: left;
+  font-family: var(--theme-font-heading);
+  font-size: 4rem;
+  font-weight: 700;
+  line-height: 0.8;
+  padding-right: 0.5rem;
+  color: var(--theme-primary);
+}

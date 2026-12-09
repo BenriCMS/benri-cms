@@ -1,0 +1,557 @@
+# Developing BenriCMS plugins
+
+The project is **BenriCMS**; the product name shown to users is **BenriCMS**.
+Run the commands below from the repository root unless a step says otherwise.
+Start with [development setup](../docs/development.md),
+[feature development](../docs/feature-development.md),
+[testing](../docs/TESTING.md), and [contributing](../CONTRIBUTING.md).
+The [documentation index](../docs/README.md) links the operational guides.
+
+## Choose the extension boundary
+
+| Requirement | Implementation | Starting point |
+| --- | --- | --- |
+| Basic visual component shipped with every site | Built-in Rust block in Core | [Built-in blocks](../docs/builtin-blocks.md) |
+| Independently packaged HTML renderer | UI WASM component | Minimal example below; `plugins/video-embed` |
+| Data ownership and initialization | Core WASM component | `plugins/blog-core` |
+| Rendering with database access | DB-UI WASM component | `plugins/blog-list`, `plugins/blog-post` |
+| Site-wide document metadata or virtual routes | Rust provider compiled into Core, plus a manifest | `core/src/global_extensions.rs`, `plugins/seo` |
+
+Raw HTML, Button, Text Block, Separator, Badge and Image are built-ins. Do not
+create new packages for these IDs or recreate the former `plugins/shared`
+directory. Their definitions and renderers live in `core/src/blocks`; shared
+rendering helpers live in `crates/render-utils` with crate name
+`cms-plugin-utils`. The combined `/api/plugins` catalog reports
+`runtime: "builtin"` or `runtime: "wasm"`. This backend is separate from the
+`type` field described below.
+
+A plugin is not a frontend bundle loaded into Builder. Core discovers its
+manifest, compiles the WASM component with Wasmtime, and calls its exports.
+Builder gets schemas and metadata from Core and requests rendered HTML through
+`POST /api/render-block`.
+
+## Minimal UI plugin
+
+This example adds a reusable Notice block. It is an alternative to the native
+Notice example in the built-in guide: do not register both with ID `notice` in
+one checkout. Use a different ID for the second implementation if trying both.
+Create:
+
+```text
+plugins/notice/
+├── Cargo.toml
+├── plugin.json
+├── src/lib.rs
+└── wit/world.wit
+```
+
+`plugins/notice/Cargo.toml`:
+
+```toml
+[package]
+name = "notice"
+version = "1.0.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+name = "notice"
+
+[dependencies]
+cms-plugin-utils = { path = "../../crates/render-utils" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+wit-bindgen-rt = { version = "0.44.0", features = ["bitflags"] }
+
+[package.metadata.component]
+package = "component:notice"
+
+[package.metadata.component.dependencies]
+```
+
+`plugins/notice/wit/world.wit`:
+
+```wit
+package component:notice;
+
+world plugin {
+    export render: func(data: string, context: string) -> string;
+}
+```
+
+UI packages in this repository use local world names such as `plugin` or `root`.
+The host's canonical UI world is `root` in [`wit/plugin.wit`](../wit/plugin.wit).
+For UI components the exported `render` signature is the relevant contract;
+there are no plugin DB imports. DB components must also match the canonical
+`root:component/db` import identity.
+
+`plugins/notice/plugin.json`:
+
+```json
+{
+  "id": "notice",
+  "name": "Notice",
+  "version": "1.0.0",
+  "wasm": "notice.wasm",
+  "type": "ui",
+  "capabilities": {
+    "ui": true,
+    "db": [],
+    "http": false,
+    "fs": false,
+    "js": false
+  },
+  "dependencies": { "plugins": [] },
+  "metadata": {
+    "description": "A short highlighted message",
+    "icon": "ⓘ",
+    "ui-category": "Content"
+  },
+  "schema": {
+    "type": "object",
+    "properties": {
+      "message": {
+        "type": "string",
+        "default": "A useful message"
+      }
+    }
+  },
+  "ui_config": {
+    "order": ["message"],
+    "fields": { "message": { "label": "Message" } }
+  }
+}
+```
+
+`plugins/notice/src/lib.rs`:
+
+```rust
+#[allow(warnings)]
+mod bindings;
+
+use bindings::Guest;
+use cms_plugin_utils::escape_html;
+use serde::Deserialize;
+
+struct Component;
+
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct NoticeData {
+    message: String,
+}
+
+fn render_notice(data: &str) -> String {
+    let notice: NoticeData = serde_json::from_str(data).unwrap_or_default();
+    format!(r#"<aside class="notice">{}</aside>"#, escape_html(&notice.message))
+}
+
+impl Guest for Component {
+    fn render(data: String, _context: String) -> String {
+        render_notice(&data)
+    }
+}
+
+bindings::export!(Component with_types_in bindings);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn escapes_author_text() {
+        assert_eq!(
+            render_notice(r#"{"message":"<script>unsafe</script>"}"#),
+            "<aside class=\"notice\">&lt;script&gt;unsafe&lt;/script&gt;</aside>"
+        );
+    }
+}
+```
+
+`bindings.rs` and the export glue are generated by `cargo component`; do not
+hand-edit generated bindings. The explicit `bindings::export!` invocation above
+matches the existing Rust component packages.
+
+### Build and load the example
+
+Install Rust 1.88+ and component tooling if absent:
+
+```bash
+cargo install cargo-component --version 0.21.1 --locked
+rustup target add wasm32-wasip2
+```
+
+Build using an explicit shared target directory, then copy the adapted component
+to the path declared by the manifest:
+
+```bash
+CARGO_TARGET_DIR="$PWD/target/plugins" cargo component build \
+  --manifest-path plugins/notice/Cargo.toml --target wasm32-wasip2 --release
+cp target/plugins/wasm32-wasip1/release/notice.wasm plugins/notice/notice.wasm
+cargo test --manifest-path plugins/notice/Cargo.toml
+```
+
+With the repository's `cargo-component` 0.21.1 build flow, the adapted component
+is emitted under `wasm32-wasip1/release`, even though the requested target is
+`wasm32-wasip2`. This is also the path used by [`build.sh`](../build.sh) and the
+[Docker build](../Dockerfile). If a different toolchain changes output paths,
+inspect the actual output before copying; do not substitute a plain core WASM
+module or use `wasm32-unknown-unknown` for this component contract.
+
+Run the component build before native `cargo test` in a fresh checkout: it
+creates `src/bindings.rs`. Generated bindings, plugin targets, plugin lockfiles
+and most WASM artifacts are ignored. Slider is explicitly exempted by the
+ignore rules; build all WASM artifacts from their checked-in source.
+Inspect `git ls-files '*.wasm'` and Git status after builds. `./build.sh` builds all
+remaining external plugin manifests, Core and Builder; a release Docker image
+builds its external components from source.
+
+Start/restart Core using `npm run core`, then run Builder in another terminal
+with `npm --prefix builder run dev`. The startup script sets `CMS_PLUGINS_DIR`
+to this repository's `plugins` directory. When running Core another way, verify
+that it points to the directory containing the rebuilt manifest and artifact.
+Reload Builder so it refetches the catalog. Search for Notice in the palette
+and insert it into a page. Unknown IDs currently fall into the Advanced group;
+`metadata.ui-category` alone does not configure palette grouping. Add an entry
+in `builder/src/components/editor/BlockPalette.tsx` if another category or custom
+palette preview is desired.
+
+The manifest is discovered from disk, but rendered WASM is cached. Rebuilding the
+artifact alone does not establish that the running process uses it; restart Core
+for verification. Inspect `/api/plugins` through the authenticated Builder API:
+Notice should have `runtime: "wasm"`, its schema, and an available artifact.
+A missing declared artifact produces an error status.
+
+## Schema, editor and theme integration
+
+The manifest has four different responsibilities:
+
+- `id`, `name`, `version`, `wasm`, and `type` identify and load the component.
+  IDs are stable saved-content keys. `wasm` is relative to the manifest
+  directory. Built-in IDs are reserved; external manifests cannot override them.
+- `capabilities` and `dependencies` determine render/host access. Use an explicit
+  `type` to avoid relying on inference from the two lists.
+- `schema` describes saved block data. Builder copies property defaults on
+  insertion (`getDefaultsFromSchema`); renderer defaults must still handle old
+  or missing data. Catalog discovery is not a substitute for validating data
+  used in HTML, CSS, URLs or JavaScript.
+- `ui_config` configures `DynamicForm`: `order`, `fields`, and optional `groups`.
+  Field UI can supply `label`, `placeholder`, a supported `type`, and `showWhen`.
+  Consult `builder/src/components/form/DynamicForm.tsx` and a similar existing
+  component before using a control. Arbitrary custom widgets are not loaded
+  from a WASM package.
+
+A basic schema-driven block needs no custom React editor. Rich controls,
+structured element trees, specialized selection, and direct canvas editing
+require explicit Builder integration. Follow
+[feature development](../docs/feature-development.md), including EN/PL strings.
+Preserve CSS classes and inline-editing attributes when changing an existing
+renderer; these are consumed by the canvas and custom themes.
+
+Place default styling in `themes/default/plugin_styles/notice.css`, for example:
+
+```css
+.notice {
+  padding: var(--theme-spacing-md, 1rem);
+  border-inline-start: 3px solid var(--theme-primary, #2563eb);
+}
+```
+
+`ThemeRegistry` auto-discovers `plugin_styles/<id>.css`; an explicit
+`plugin_styles` map in `theme.json` is also supported. Scope selectors to the
+block root. Builder renders block content in Shadow DOM using the theme CSS,
+so inspect both Builder and the published page. A changed stylesheet may require
+Core restart/theme reload and a Builder reload. Theme files remain separate
+from the WASM artifact.
+
+## Render data and context
+
+`render` accepts two JSON **strings** and returns an HTML **string**. A typical
+context is:
+
+```json
+{
+  "route_params": { "slug": "example-post" },
+  "query_params": { "page": "2" },
+  "collections": {},
+  "block_id": "block-123",
+  "current_time": "2026-12-06T12:00:00+00:00"
+}
+```
+
+`collections` is currently empty; use the DB host interface for data plugins.
+`block_id` can namespace DOM IDs and interactions. `current_time` is server UTC.
+Do not require route parameters in Builder previews: the preview endpoint supplies
+an empty route map. A preview uses the same Core render path and adds block
+markers; `preview_mode` is not a field in the general WIT context. Selected
+host integrations, such as Cookie Consent, may put their own preview flag in
+block data.
+
+Nested children are passed through block data, not a separate WIT export.
+Core renders a block's children and supplies `_cell_html`; the block renderer
+must explicitly consume that HTML. Adding a container-like plugin also needs
+layout/editor support. Do not expect merely declaring an array in a manifest
+to create nested Builder blocks.
+
+## Types, capabilities and DB access
+
+The [canonical WIT contract](../wit/README.md) has these host worlds:
+
+| Manifest `type` | Host world | Exports | DB access |
+| --- | --- | --- | --- |
+| `ui` | `root` | `render` | None |
+| `core` | `core-plugin` | `on-init`, `get-owned-tables` | Owned tables and readable dependency tables |
+| `db-ui` | `db-ui-plugin` | `render` | Owned tables and readable dependency tables |
+
+`capabilities.ui` controls whether a component is visual; it is not the same
+as `type: "ui"` (SEO is a nonvisual component with that type). `capabilities.db`
+is an array of logical table names owned by the plugin. `dependencies.plugins`
+is a list of plugin IDs whose declared tables may be read. DB host calls check
+these lists before repository access:
+
+| Operation | Required access |
+| --- | --- |
+| `ensure-table`, `insert`, `update`, `delete` | Target table in the caller's `capabilities.db` |
+| `find`, `find-by-id`, `count` | Owned table or a table declared by a direct dependency |
+
+Dependency reads do not grant writes. Declare direct dependencies for all data
+you consume; do not assume transitive permissions. Use globally distinct table
+names: the PostgreSQL repository rejects a logical table claimed by another
+plugin. Keep dependency graphs acyclic; there is no cycle-detection guarantee.
+
+`http` and `fs` are metadata flags reserved for further host support. The current
+linker provides WASI plus the DB interface where appropriate; these flags do not
+add HTTP host functions or preopened filesystem directories. Do not advertise
+network/filesystem behavior based solely on a manifest flag.
+
+### Core/data plugin
+
+Create a package like the Notice example, use a unique ID such as
+`notices-core`, and set the library name to `notices_core`. Its manifest must
+include the usual required fields (`id`, `name`, `version`, `wasm`, `schema`,
+`ui_config`) plus:
+
+```json
+{
+  "type": "core",
+  "capabilities": {
+    "ui": false,
+    "db": ["notice_items"],
+    "http": false,
+    "fs": false,
+    "js": false
+  },
+  "dependencies": { "plugins": [] }
+}
+```
+
+This is a manifest fragment, not a complete replacement for the Notice manifest.
+Use `wasm: "notices_core.wasm"`, `schema: {}` and `ui_config: {}` for a nonvisual
+package. Copy `plugins/blog-core/wit/world.wit` as a starting point: keep
+`package root:component`, the DB interface identity and the `core-plugin` world.
+For the full current DB interface (including `count`), use `interface db` from
+`wit/plugin.wit` and retain only the `core-plugin` world in the local WIT file.
+Set Cargo component package metadata to `component:notices-core`.
+
+The implementation pattern is:
+
+```rust
+#[allow(warnings)]
+mod bindings;
+use bindings::{Guest, root::component::db};
+
+struct Component;
+
+impl Guest for Component {
+    fn on_init() -> Result<(), String> {
+        db::ensure_table(r#"{
+            "name": "notice_items",
+            "display_name": "Notices",
+            "columns": [
+                { "name": "title", "type": "text", "required": true },
+                { "name": "visible", "type": "boolean", "default": true }
+            ]
+        }"#)?;
+        Ok(())
+    }
+
+    fn get_owned_tables() -> String {
+        r#"["notice_items"]"#.into()
+    }
+}
+
+bindings::export!(Component with_types_in bindings);
+```
+
+Core initializes core-type plugins at startup: it initializes declared
+dependencies, registers the plugin in the DB, and calls `on-init`. A successful
+initialization is recorded once per process. Make it idempotent and avoid
+duplicating seed data.
+Initialization failures are logged and the loader can continue after an
+individual failure. Inspect the plugin initialization log and test its data
+path; a healthy server alone does not prove that the plugin initialized.
+
+`get-owned-tables` is part of the component's required export contract. Current
+host authorization uses the **manifest's** `capabilities.db`; it does not call
+that export to discover permissions. Keep the two declarations consistent.
+Core plugins cannot be placed in page layouts and have no `render` export.
+
+### DB-UI plugin
+
+For a renderer that reads `notice_items`, start with the Notice package and use:
+
+```json
+{
+  "type": "db-ui",
+  "capabilities": {
+    "ui": true,
+    "db": [],
+    "http": false,
+    "fs": false,
+    "js": false
+  },
+  "dependencies": { "plugins": ["notices-core"] }
+}
+```
+
+Again this is a fragment; retain all standard manifest fields. Copy
+`plugins/blog-list/wit/world.wit` for the canonical `root:component/db` interface
+and `db-ui-plugin` world. The Rust implementation still implements `Guest::render`;
+add `use bindings::root::component::db` and call:
+
+```rust
+let records = db::find(
+    "notice_items",
+    r#"{"where":{"visible":true},"order_by":"title ASC","limit":20}"#,
+)?;
+let records: serde_json::Value = serde_json::from_str(&records)
+    .map_err(|error| error.to_string())?;
+```
+
+The snippet belongs in a helper returning `Result<_, String>`; `render` itself
+returns `String`, so handle a DB error and render an appropriate empty/error
+state. Escape values when producing HTML. See `blog-list` for a complete
+implementation with route-aware paging. A DB-UI renderer does not receive an
+`on-init` callback; use a core dependency for schema setup.
+
+### DB payloads and current storage behavior
+
+WIT DB operations exchange JSON strings; see [the signatures](../wit/README.md).
+`find` returns a JSON array, `find-by-id` returns an optional JSON object string,
+and records include their host-assigned `id`. Supported query keys in the
+PostgreSQL implementation include `id`, `where` (equality), `where_in`,
+`where_lte`, `order_by`, `limit` and `offset`. Use `order_by` with an underscore,
+not the informal `order-by` wording in a WIT comment. `count` accepts the filter
+keys. `limit` is capped at 10,000. Ordering uses JSON text extraction for fields
+other than `id`; numeric ordering is not a typed SQL column sort.
+
+`ensure-table` registers a **logical table schema** in `plugin_tables`; record
+payloads live in `plugin_records.data` as PostgreSQL JSONB. It does not create
+one SQL table per plugin. Repeated identical schemas return `false`; a registered
+schema change returns `true` without deleting stored records. Schema changes do
+not automatically rewrite old records, backfill defaults, or perform arbitrary
+SQL migrations. Defaults are applied to new records, and required/basic field
+types are checked by the repository. Treat changing existing field types or
+requiredness as a compatibility change needing explicit data handling.
+
+The current validator recognizes integer, numeric, boolean, object, array, and
+string-valued field families. Date/time and binary declarations are strings;
+JSON objects/arrays stay JSONB, booleans stay booleans. Historical schema
+`features` and `unique` annotations must not be interpreted as guarantees of
+new per-plugin SQL columns, uniqueness constraints, automatic slugs or publishing
+workflows. Consult `core/src/postgres_plugin.rs`, the content editor and the
+PostgreSQL integration tests before relying on such behavior.
+
+## JavaScript and consent
+
+`capabilities.js: false` makes the shared renderer strip `<script>` tags.
+`true` allows emitted scripts, which are minified before output. This mechanism
+is not a general HTML sanitizer: renderers must still validate URLs and escape
+untrusted values, including attributes and raw SVG/HTML where applicable.
+
+When Cookie Consent is active, executable scripts without a recognized consent
+classification may be warned about or stripped according to its configured
+policy. For optional integrations, emit inert scripts with a category:
+
+```html
+<script type="text/plain" data-consent-category="analytics"
+        src="https://example.com/analytics.js"></script>
+```
+
+See the [Cookie Consent contract](cookie-consent/README.md) for supported
+categories, essential integrations, cleanup and browser events. Test active,
+disabled, absent and strict-policy configurations when changing scripts. Script
+policy applies to built-in and WASM output through the same renderer stage.
+
+## Optional plugins and host-provided global extensions
+
+`metadata.optional: true` exposes install/enable/disable/update/uninstall actions
+in the Plugins screen. These actions manage settings and the recorded installed
+version; they do **not** download packages, compile WASM, run `on-init` or delete
+plugin-owned data. The manifest and artifact must already be deployed. Updating
+the installed version also does not replace the cached compiled component; deploy
+the rebuilt artifact and restart Core. Uninstall retains settings/data for
+future reuse. Nonoptional components are treated as installed by the catalog.
+
+`metadata.global: true` removes a visual component from the normal page palette.
+It does not by itself schedule rendering on every page. Cookie Consent has
+explicit host integration for global banner/data/bootstrap output.
+
+The SEO manifest additionally declares:
+
+```json
+{
+  "metadata": {
+    "optional": true,
+    "global": true,
+    "settings_path": "/plugins/seo",
+    "extensions": ["document-head", "public-routes"]
+  }
+}
+```
+
+`settings_path` links to an existing Builder settings route; it does not create
+one. `extensions` declares support for registered **Core Rust providers**.
+There are no WIT exports for document-head or public-routes. Adding these names
+to an arbitrary WASM manifest does not install a provider or route.
+
+For a new host extension, implement `GlobalExtensionProvider` in Core and
+register it with `GlobalExtensionRegistry` during startup in `core/src/main.rs`.
+Implement the appropriate provider kinds, manifest declaration and settings/UI
+integration. The provider returns typed metadata or `PublicRouteResponse`; Core
+serializes/escapes document metadata. Route registration rejects collisions
+with existing pages, extension claims, and reserved Core prefixes such as
+`/api`, `/themes`, `/uploads` and `/admin`. Installed/enabled state gates the
+optional provider's output. No generic arbitrary head-HTML injection is exposed.
+
+Content that contributes metadata or sitemap entries implements Core's
+`ContentMetadataProvider`; the bundled blog adapter demonstrates this. Register
+that adapter with the global extension registry rather than adding DB table
+queries to the SEO WASM renderer. See [SEO](seo/README.md) and
+`core/src/global_extensions.rs` for the implemented interfaces.
+
+Optional installation flags are consumed by the catalog, known global
+integrations and provider activation. They are not a generic WASM sandbox
+lifecycle: startup still initializes core-type manifests and the general block
+render path does not independently deny every disabled optional ID. A new
+optional behavior needs explicit runtime gating and lifecycle tests; do not
+assume a manifest flag alone enforces it everywhere.
+
+## Verification before review
+
+1. Build the changed component and copy the manifest's artifact; run its native
+   tests. Build a fresh package once before testing so bindings exist.
+2. Run the relevant Core/Builder checks from [testing](../docs/TESTING.md),
+   including PostgreSQL contracts for DB access and lifecycle changes.
+3. Restart Core with the intended plugin directory. Reload Builder and verify
+   catalog availability, insertion, settings, preview, save and reload.
+4. Open the published page at desktop and mobile widths. Verify theme styling,
+   links, accessibility and any scripts with the relevant consent settings.
+5. For optional/global behavior test install, disable, enable, uninstall,
+   reinstall and process restart. Verify retained settings and absent output
+   where the host contract promises it.
+
+A Rust test or isolated browser fixture does not establish actual authenticated
+Builder and published-site behavior. Record the checks performed and any blocked
+runtime verification in the review. No push or deployment is implied by these
+local steps.

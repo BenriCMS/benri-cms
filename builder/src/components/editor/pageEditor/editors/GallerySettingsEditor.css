@@ -1,0 +1,165 @@
+.gallery-settings-editor__general,
+.gallery-settings-editor__images {
+  padding: 1rem;
+}
+
+.gallery-settings-editor__images {
+  display: grid;
+  gap: 1rem;
+}
+
+.gallery-settings-editor__list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.gallery-settings-editor__item {
+  overflow: hidden;
+  border: 1px solid #dfe3ea;
+  border-radius: 8px;
+  background: #fff;
+  transition: border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.gallery-settings-editor__item--dragging {
+  opacity: 0.5;
+}
+
+.gallery-settings-editor__item--drop-target {
+  border-color: #1683ff;
+  box-shadow: 0 0 0 2px rgba(22, 131, 255, 0.14);
+}
+
+.gallery-settings-editor__item-header {
+  display: grid;
+  grid-template-columns: 28px 46px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem;
+  background: #f7f8fa;
+}
+
+.gallery-settings-editor__item-header--single {
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+}
+
+.gallery-settings-editor__item-header img {
+  width: 46px;
+  height: 38px;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.gallery-settings-editor__item-header strong {
+  min-width: 0;
+  color: #252936;
+  font-size: 0.8rem;
+}
+
+.gallery-settings-editor__drag {
+  width: 28px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: grab;
+}
+
+.gallery-settings-editor__drag:active {
+  cursor: grabbing;
+}
+
+.gallery-settings-editor__drag span,
+.gallery-settings-editor__drag span::before,
+.gallery-settings-editor__drag span::after {
+  display: block;
+  width: 14px;
+  height: 2px;
+  border-radius: 2px;
+  background: #8a91a1;
+}
+
+.gallery-settings-editor__drag span {
+  position: relative;
+}
+
+.gallery-settings-editor__drag span::before,
+.gallery-settings-editor__drag span::after {
+  position: absolute;
+  left: 0;
+  content: '';
+}
+
+.gallery-settings-editor__drag span::before { top: -5px; }
+.gallery-settings-editor__drag span::after { top: 5px; }
+
+.gallery-settings-editor__remove {
+  padding: 0.3rem 0.45rem;
+  color: var(--error-text, #b42318);
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.gallery-settings-editor__fields {
+  display: grid;
+  gap: 0.7rem;
+  padding: 0.75rem;
+}
+
+.gallery-settings-editor__fields > label {
+  display: grid;
+  gap: 0.25rem;
+  color: #353a47;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.gallery-settings-editor__fields details {
+  border-top: 1px solid #eceef2;
+  padding-top: 0.65rem;
+}
+
+.gallery-settings-editor__fields summary {
+  color: #505667;
+  font-size: 0.76rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.gallery-settings-editor__crop-controls {
+  display: grid;
+  gap: 0.85rem;
+  padding-top: 0.8rem;
+}
+
+:root[data-admin-theme='dark'] .gallery-settings-editor__item {
+  border-color: var(--border-color);
+  background: var(--bg-secondary);
+}
+
+:root[data-admin-theme='dark'] .gallery-settings-editor__item-header {
+  background: var(--bg-hover);
+}
+
+:root[data-admin-theme='dark'] .gallery-settings-editor__item-header strong,
+:root[data-admin-theme='dark'] .gallery-settings-editor__fields > label,
+:root[data-admin-theme='dark'] .gallery-settings-editor__fields summary {
+  color: var(--text-primary);
+}
+
+:root[data-admin-theme='dark'] .gallery-settings-editor__fields details {
+  border-color: var(--border-color);
+}
+
+:root[data-admin-theme='dark'] .gallery-settings-editor__fields .ui-field-input {
+  color: var(--text-primary);
+  border-color: var(--border-color);
+  background: var(--bg-secondary);
+  color-scheme: dark;
+}

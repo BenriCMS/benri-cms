@@ -1,0 +1,19 @@
+.badge { display: flex; width: 100%; }
+.badge--align-left { justify-content: flex-start; }
+.badge--align-center { justify-content: center; }
+.badge--align-right { justify-content: flex-end; }
+.badge__control { display: inline-flex; align-items: center; gap: 0.4em; box-sizing: border-box; padding: 0.32em 0.72em; border: var(--badge-border-width, 1px) solid transparent; border-radius: var(--badge-radius, 9999px); font-family: var(--badge-font, var(--theme-font-body, sans-serif)); font-weight: var(--badge-weight, 650); font-style: var(--badge-style, normal); line-height: 1.15; text-decoration: var(--badge-decoration, none); }
+.badge__control--xs { font-size: 0.7rem; }
+.badge__control--sm { font-size: 0.8rem; }
+.badge__control--md { font-size: 0.95rem; }
+.badge__control--lg { font-size: 1.1rem; }
+.badge__control--pill { background: var(--badge-background, var(--theme-primary, #6366f1)); color: var(--badge-color, #fff); }
+.badge__control--default { background: var(--badge-background, var(--theme-surface, #f1f5f9)); color: var(--badge-color, var(--theme-text, #172554)); }
+.badge__control--ghost { background: var(--badge-background, transparent); color: var(--badge-color, var(--theme-primary, #6366f1)); }
+.badge__control--outline { background: var(--badge-background, transparent); color: var(--badge-color, var(--badge-border-color, var(--theme-primary, #6366f1))); border-color: var(--badge-border-color, currentColor); }
+.badge__control--success { background: var(--badge-background, #16a34a); color: var(--badge-color, #fff); }
+.badge__control--warning { background: var(--badge-background, #f59e0b); color: var(--badge-color, #1f2937); }
+.badge__control--info { background: var(--badge-background, #2563eb); color: var(--badge-color, #fff); }
+.badge__control--danger { background: var(--badge-background, #dc2626); color: var(--badge-color, #fff); }
+.badge__icon { display: inline-flex; width: 1em; height: 1em; align-items: center; justify-content: center; flex: 0 0 auto; line-height: 1; }
+.badge__icon svg { width: 1em; height: 1em; fill: currentColor; }

@@ -1,0 +1,70 @@
+{
+  "id": "badge",
+  "name": "Badge",
+  "version": "1.0.0",
+  "capabilities": { "ui": true, "db": [], "http": false, "fs": false, "js": false },
+  "metadata": {
+    "description": "A reusable label with optional icons and status styles",
+    "author": "Michał Piasecki",
+    "icon": "🏷️",
+    "ui-category": "Content"
+  },
+  "schema": {
+    "type": "object",
+    "properties": {
+      "text": { "type": "string", "default": "Badge", "description": "Badge label" },
+      "variant": {
+        "type": "string",
+        "enum": ["pill", "default", "ghost", "outline", "success", "warning", "info", "danger"],
+        "default": "pill"
+      },
+      "size": { "type": "string", "enum": ["xs", "sm", "md", "lg"], "default": "sm" },
+      "icon": { "type": "string", "default": "" },
+      "icon_position": { "type": "string", "enum": ["left", "right", "both"], "default": "left" },
+      "icon_left": { "type": "string", "default": "" },
+      "icon_right": { "type": "string", "default": "" },
+      "alignment": { "type": "string", "enum": ["left", "center", "right"], "default": "left" },
+      "background_color": { "type": "string", "default": "" },
+      "text_color": { "type": "string", "default": "" },
+      "border_color": { "type": "string", "default": "" },
+      "border_width": { "type": "number", "minimum": 0, "maximum": 8, "multipleOf": 1, "default": 1 },
+      "border_radius": { "type": "string", "enum": ["default", "none", "sm", "md", "lg", "xl", "full"], "default": "full" },
+      "font_family": { "type": "string", "default": "inherit" },
+      "text_decoration": { "type": "array", "items": { "type": "string", "enum": ["none", "underline", "bold", "italic"] }, "default": ["none"] },
+      "custom_class": { "type": "string", "default": "" }
+    }
+  },
+  "ui_config": {
+    "order": ["text", "variant", "size", "icon", "icon_position", "icon_left", "icon_right", "alignment", "background_color", "text_color", "border_color", "border_width", "border_radius", "font_family", "text_decoration", "custom_class"],
+    "groups": {
+      "content": { "label": "Content", "fields": ["text", "icon", "icon_position", "icon_left", "icon_right"] },
+      "appearance": { "label": "Appearance", "fields": ["variant", "size", "alignment", "background_color", "text_color", "border_color", "border_width", "border_radius", "font_family", "text_decoration"] },
+      "advanced": { "label": "Advanced", "fields": ["custom_class"], "collapsible": true }
+    },
+    "fields": {
+      "text": { "label": "Text", "placeholder": "Badge" },
+      "variant": { "label": "Style", "type": "select", "options": [
+        { "value": "pill", "label": "Pill" }, { "value": "default", "label": "Default" },
+        { "value": "ghost", "label": "Ghost" }, { "value": "outline", "label": "Outline" },
+        { "value": "success", "label": "Success" }, { "value": "warning", "label": "Warning" },
+        { "value": "info", "label": "Info" }, { "value": "danger", "label": "Danger" }
+      ] },
+      "size": { "label": "Size", "type": "visual-select", "visualType": "size" },
+      "icon": { "label": "Icon", "type": "phosphor-icon-rich", "showWhen": { "icon_position": ["left", "right"] } },
+      "icon_position": { "label": "Icon position", "type": "visual-select", "options": [
+        { "value": "left", "label": "Left" }, { "value": "right", "label": "Right" }, { "value": "both", "label": "Both" }
+      ] },
+      "icon_left": { "label": "Left icon", "type": "phosphor-icon-rich", "showWhen": { "icon_position": "both" } },
+      "icon_right": { "label": "Right icon", "type": "phosphor-icon-rich", "showWhen": { "icon_position": "both" } },
+      "alignment": { "label": "Alignment", "type": "visual-select" },
+      "background_color": { "label": "Background color", "type": "color" },
+      "text_color": { "label": "Text color", "type": "color" },
+      "border_color": { "label": "Border color", "type": "color" },
+      "border_width": { "label": "Border thickness", "type": "range", "suffix": "px" },
+      "border_radius": { "label": "Corner radius", "type": "select" },
+      "font_family": { "label": "Font", "type": "font-select" },
+      "text_decoration": { "label": "Text style" },
+      "custom_class": { "label": "Custom CSS class", "placeholder": "my-badge" }
+    }
+  }
+}

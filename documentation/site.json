@@ -1,0 +1,247 @@
+{
+  "project_name": "BenriCMS",
+  "description": "Build with BenriCMS, self-host free forever, and extend your project.",
+  "language": "en",
+  "home_url": "https://benri.com",
+  "source_url": "https://github.com/BenriCMS/benri-cms/blob/main",
+  "raw_source_url": "https://raw.githubusercontent.com/BenriCMS/benri-cms/main",
+  "source_root": "..",
+  "base_path": "/",
+  "navigation": [
+    {
+      "title": "Start here",
+      "pages": [
+        {
+          "title": "Welcome",
+          "slug": "",
+          "source": "documentation/index.md"
+        },
+        {
+          "title": "Editing reference",
+          "slug": "builder",
+          "source": "docs/authoring.md"
+        },
+        {
+          "title": "Current status",
+          "slug": "status",
+          "source": "docs/status.md"
+        }
+      ]
+    },
+    {
+      "title": "Self-hosting",
+      "pages": [
+        {
+          "title": "Install BenriCMS",
+          "slug": "self-hosting",
+          "source": "docs/self-hosted-alpha.md"
+        },
+        {
+          "title": "Docker image",
+          "slug": "docker",
+          "source": "docs/docker-image-install.md"
+        },
+        {
+          "title": "PostgreSQL",
+          "slug": "postgresql",
+          "source": "docs/postgresql.md"
+        },
+        {
+          "title": "Backups and operations",
+          "slug": "operations",
+          "source": "docs/postgresql-operations.md"
+        },
+        {
+          "title": "Security",
+          "slug": "security",
+          "source": "docs/production-security.md"
+        },
+        {
+          "title": "Accounts and permissions",
+          "slug": "authorization",
+          "source": "docs/authorization.md"
+        },
+        {
+          "title": "Email delivery",
+          "slug": "email",
+          "source": "docs/email-delivery.md"
+        },
+        {
+          "title": "Audit logging",
+          "slug": "audit",
+          "source": "docs/audit-logging.md"
+        }
+      ]
+    },
+    {
+      "title": "Developing BenriCMS",
+      "pages": [
+        {
+          "title": "Development setup",
+          "slug": "getting-started",
+          "source": "docs/development.md"
+        },
+        {
+          "title": "Architecture",
+          "slug": "architecture",
+          "source": "docs/ARCHITECTURE.md"
+        },
+        {
+          "title": "Documentation sites",
+          "slug": "documentation-sites",
+          "source": "docs/documentation-sites.md"
+        },
+        {
+          "title": "Feature development",
+          "slug": "features",
+          "source": "docs/feature-development.md"
+        },
+        {
+          "title": "Built-in blocks",
+          "slug": "built-in-blocks",
+          "source": "docs/builtin-blocks.md"
+        },
+        {
+          "title": "WASM plugins",
+          "slug": "plugins",
+          "source": "plugins/README.md"
+        },
+        {
+          "title": "WIT contract",
+          "slug": "wit",
+          "source": "wit/README.md"
+        },
+        {
+          "title": "API reference",
+          "slug": "api",
+          "source": "docs/API.md"
+        },
+        {
+          "title": "Testing",
+          "slug": "testing",
+          "source": "docs/TESTING.md"
+        },
+        {
+          "title": "AI development",
+          "slug": "ai-development",
+          "source": "docs/ai-development.md"
+        },
+        {
+          "title": "Contributing",
+          "slug": "contributing",
+          "source": "CONTRIBUTING.md"
+        }
+      ]
+    },
+    {
+      "title": "Extensions",
+      "pages": [
+        {
+          "title": "SEO",
+          "slug": "seo",
+          "source": "plugins/seo/README.md"
+        },
+        {
+          "title": "Cookie consent",
+          "slug": "cookie-consent",
+          "source": "plugins/cookie-consent/README.md"
+        }
+      ]
+    }
+  ],
+  "localized_sections": [
+    {
+      "slug": "user-guide",
+      "default_language": "en",
+      "languages": {
+        "en": {
+          "label": "English",
+          "title": "User guides",
+          "description": "Step-by-step help for editing your website in BenriCMS.",
+          "navigation": [
+            {
+              "title": "Using your website",
+              "pages": [
+                {
+                  "slug": "",
+                  "title": "Getting started",
+                  "source": "docs/user-guides/en/index.md"
+                },
+                {
+                  "slug": "pages",
+                  "title": "Create and edit pages",
+                  "source": "docs/user-guides/en/pages.md"
+                },
+                {
+                  "slug": "images",
+                  "title": "Images and page speed",
+                  "source": "docs/user-guides/en/images.md"
+                },
+                {
+                  "slug": "blog",
+                  "title": "Write blog posts",
+                  "source": "docs/user-guides/en/blog.md"
+                },
+                {
+                  "slug": "settings",
+                  "title": "Website and account settings",
+                  "source": "docs/user-guides/en/settings.md"
+                },
+                {
+                  "slug": "help",
+                  "title": "Help with common problems",
+                  "source": "docs/user-guides/en/help.md"
+                }
+              ]
+            }
+          ]
+        },
+        "pl": {
+          "label": "Polski",
+          "title": "Poradniki użytkownika",
+          "description": "Instrukcje edycji witryny w BenriCMS krok po kroku.",
+          "navigation": [
+            {
+              "title": "Praca z witryną",
+              "pages": [
+                {
+                  "slug": "",
+                  "title": "Pierwsze kroki",
+                  "source": "docs/user-guides/pl/index.md"
+                },
+                {
+                  "slug": "pages",
+                  "title": "Tworzenie i edycja stron",
+                  "source": "docs/user-guides/pl/pages.md"
+                },
+                {
+                  "slug": "images",
+                  "title": "Obrazy i szybkość stron",
+                  "source": "docs/user-guides/pl/images.md"
+                },
+                {
+                  "slug": "blog",
+                  "title": "Pisanie wpisów blogowych",
+                  "source": "docs/user-guides/pl/blog.md"
+                },
+                {
+                  "slug": "settings",
+                  "title": "Ustawienia witryny i konta",
+                  "source": "docs/user-guides/pl/settings.md"
+                },
+                {
+                  "slug": "help",
+                  "title": "Pomoc w typowych problemach",
+                  "source": "docs/user-guides/pl/help.md"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "aliases": {
+    "user-guide-pl": "user-guide/pl"
+  }
+}

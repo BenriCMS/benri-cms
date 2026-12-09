@@ -1,0 +1,970 @@
+{
+  "id": "footer",
+  "name": "Footer",
+  "version": "1.0.0",
+  "wasm": "footer.wasm",
+  "capabilities": {
+    "ui": true,
+    "db": [],
+    "http": false,
+    "fs": false,
+    "js": true
+  },
+  "metadata": {
+    "description": "A comprehensive website footer with logo, link columns, social media, newsletter signup, and legal links",
+    "author": "Michał Piasecki",
+    "icon": "🦶",
+    "ui-category": "Layout"
+  },
+  "schema": {
+    "type": "object",
+    "properties": {
+      "logo_type": {
+        "type": "string",
+        "enum": ["image", "text", "both", "none"],
+        "default": "text",
+        "description": "Type of logo to display"
+      },
+      "logo_image_url": {
+        "type": "string",
+        "description": "URL of the logo image"
+      },
+      "logo_image_alt": {
+        "type": "string",
+        "description": "Alt text for logo image"
+      },
+      "logo_image_scale": { "type": "number", "default": 100, "minimum": 100, "maximum": 400 },
+      "logo_image_focus_x": { "type": "number", "default": 50, "minimum": 0, "maximum": 100 },
+      "logo_image_focus_y": { "type": "number", "default": 50, "minimum": 0, "maximum": 100 },
+      "logo_image_size": {
+        "type": "number",
+        "minimum": 16,
+        "maximum": 160,
+        "multipleOf": 1,
+        "default": 40,
+        "description": "Logo image height in pixels"
+      },
+      "logo_image_width": {
+        "type": "string",
+        "description": "Logo image width (e.g., '120px', '8rem')"
+      },
+      "logo_image_height": {
+        "type": "string",
+        "description": "Logo image height (e.g., '40px', '2.5rem')"
+      },
+      "logo_text": {
+        "type": "string",
+        "description": "Text to display as logo",
+        "default": "Your Brand"
+      },
+      "logo_text_size": {
+        "type": "string",
+        "enum": ["sm", "md", "lg", "xl", "2xl"],
+        "default": "xl"
+      },
+      "logo_text_weight": {
+        "type": "string",
+        "enum": ["normal", "medium", "semibold", "bold", "extrabold"],
+        "default": "bold"
+      },
+      "logo_text_color": {
+        "type": "string",
+        "description": "Logo text color"
+      },
+      "logo_text_hover_effect": {
+        "type": "string",
+        "enum": ["fade", "color", "underline", "lift", "none"],
+        "default": "fade",
+        "description": "How the brand name reacts on hover"
+      },
+      "logo_text_hover_color": {
+        "type": "string",
+        "description": "Brand name color on hover"
+      },
+      "logo_url": {
+        "type": "string",
+        "description": "URL the logo links to",
+        "default": "/"
+      },
+      "tagline": {
+        "type": "string",
+        "description": "Short description or tagline below the logo",
+        "default": "Building amazing experiences for our customers."
+      },
+      "link_columns": {
+        "type": "array",
+        "description": "Columns of navigation links",
+        "default": [
+          {
+            "title": "Navigation",
+            "links": [
+              { "label": "Home", "url": "/" },
+              { "label": "About", "url": "/about" },
+              { "label": "Services", "url": "/services" },
+              { "label": "Contact", "url": "/contact" }
+            ]
+          }
+        ],
+        "items": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "title_font_family": {
+              "type": "string",
+              "default": "inherit",
+              "description": "Link-list heading font"
+            },
+            "title_text_decoration": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["none", "underline", "bold", "italic"]
+              },
+              "default": ["none"],
+              "description": "Link-list heading text style"
+            },
+            "title_color": {
+              "type": "string",
+              "description": "Link-list heading color"
+            },
+            "links": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "target": {
+                    "type": "string",
+                    "enum": ["_self", "_blank"]
+                  },
+                  "icon": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "element_order": {
+        "type": "array",
+        "description": "Saved order for footer sections",
+        "items": {
+          "type": "string"
+        },
+        "default": []
+      },
+      "layout_elements": {
+        "type": "array",
+        "default": [],
+        "description": "Row, column, and separator elements in footer content",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "type": "string", "enum": ["row", "column", "separator"] },
+            "children": { "type": "array", "items": { "type": "string" }, "default": [] },
+            "columns": { "type": "number", "enum": [0, 2, 3, 4], "default": 0 },
+            "justify": { "type": "string", "enum": ["stretch", "start", "center", "end", "space-between"], "default": "stretch" }
+          },
+          "required": ["id", "type"]
+        }
+      },
+      "brand_element_order": {
+        "type": "array",
+        "description": "Saved order for elements within the brand section",
+        "items": {
+          "type": "string"
+        },
+        "default": []
+      },
+      "social_enabled": {
+        "type": "boolean",
+        "default": true,
+        "description": "Show social media links"
+      },
+      "social_title": {
+        "type": "string",
+        "description": "Title above social links"
+      },
+      "social_links": {
+        "type": "array",
+        "default": [
+          { "platform": "twitter", "url": "https://twitter.com" },
+          { "platform": "facebook", "url": "https://facebook.com" },
+          { "platform": "instagram", "url": "https://instagram.com" },
+          { "platform": "linkedin", "url": "https://linkedin.com" }
+        ],
+        "items": {
+          "type": "object",
+          "properties": {
+            "platform": {
+              "type": "string",
+              "enum": [
+                "facebook",
+                "twitter",
+                "instagram",
+                "linkedin",
+                "youtube",
+                "github",
+                "tiktok",
+                "discord",
+                "pinterest",
+                "telegram",
+                "whatsapp",
+                "email",
+                "rss"
+              ]
+            },
+            "url": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "social_style": {
+        "type": "string",
+        "enum": ["icon-only", "icon-text", "text-only"],
+        "default": "icon-only"
+      },
+      "social_icon_size": {
+        "type": "string",
+        "enum": ["sm", "md", "lg"],
+        "default": "md"
+      },
+      "social_icon_style": {
+        "type": "string",
+        "enum": ["plain", "circle", "rounded", "square"],
+        "default": "plain"
+      },
+      "social_icon_color": {
+        "type": "string"
+      },
+      "social_icon_hover_color": {
+        "type": "string"
+      },
+      "newsletter_enabled": {
+        "type": "boolean",
+        "default": false,
+        "description": "Show newsletter signup form"
+      },
+      "newsletter_title": {
+        "type": "string",
+        "default": "Subscribe to our newsletter"
+      },
+      "newsletter_description": {
+        "type": "string",
+        "description": "Description text for newsletter section"
+      },
+      "newsletter_placeholder": {
+        "type": "string",
+        "default": "Enter your email"
+      },
+      "newsletter_button_text": {
+        "type": "string",
+        "default": "Subscribe"
+      },
+      "newsletter_action_url": {
+        "type": "string",
+        "description": "Form action URL for newsletter submission"
+      },
+      "newsletter_style": {
+        "type": "string",
+        "enum": ["inline", "stacked"],
+        "default": "inline"
+      },
+      "copyright_text": {
+        "type": "string",
+        "description": "Copyright text (use {year} for current year)",
+        "default": "© {year} Your Brand. All rights reserved."
+      },
+      "legal_links": {
+        "type": "array",
+        "description": "Legal links (privacy policy, terms, etc.)",
+        "default": [
+          { "label": "Privacy Policy", "url": "/privacy" },
+          { "label": "Terms of Service", "url": "/terms" },
+          { "label": "Cookie Policy", "url": "/cookies" }
+        ],
+        "items": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            },
+            "target": {
+              "type": "string",
+              "enum": ["_self", "_blank"]
+            }
+          }
+        }
+      },
+      "legal_element_order": {
+        "type": "array",
+        "description": "Saved order for copyright and legal links",
+        "items": { "type": "string" },
+        "default": []
+      },
+      "layout": {
+        "type": "string",
+        "enum": ["standard", "centered", "minimal", "mega"],
+        "default": "standard",
+        "description": "Footer layout style"
+      },
+      "container_width": {
+        "type": "string",
+        "enum": ["narrow", "medium", "wide", "full"],
+        "default": "wide"
+      },
+      "background_type": {
+        "type": "string",
+        "enum": ["solid", "gradient", "image"],
+        "default": "solid"
+      },
+      "background_color": {
+        "type": "string",
+        "description": "Background color"
+      },
+      "background_gradient": {
+        "type": "string",
+        "description": "Background gradient CSS"
+      },
+      "background_focus_x": { "type": "number", "default": 50, "minimum": 0, "maximum": 100 },
+      "background_focus_y": { "type": "number", "default": 50, "minimum": 0, "maximum": 100 },
+      "background_image": {
+        "type": "string",
+        "description": "Background image URL"
+      },
+      "background_overlay": {
+        "type": "boolean",
+        "default": false
+      },
+      "background_overlay_color": {
+        "type": "string"
+      },
+      "background_overlay_opacity": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "default": 0.7
+      },
+      "text_color": {
+        "type": "string",
+        "description": "Main text color"
+      },
+      "heading_color": {
+        "type": "string",
+        "description": "Heading/title color"
+      },
+      "link_color": {
+        "type": "string",
+        "description": "Link color"
+      },
+      "link_hover_effect": {
+        "type": "string",
+        "enum": ["none", "highlight", "color", "underline", "lift", "background"],
+        "default": "color",
+        "description": "How footer links react on hover"
+      },
+      "link_hover_color": {
+        "type": "string",
+        "description": "Link hover color"
+      },
+      "border_top_enabled": {
+        "type": "boolean",
+        "default": false
+      },
+      "border_top_color": {
+        "type": "string"
+      },
+      "border_top_width": {
+        "type": "string",
+        "enum": ["thin", "normal", "thick"],
+        "default": "thin"
+      },
+      "divider_enabled": {
+        "type": "boolean",
+        "default": true,
+        "description": "Show the reorderable footer separator element"
+      },
+      "divider_color": {
+        "type": "string"
+      },
+      "padding_top": {
+        "type": "string"
+      },
+      "padding_bottom": {
+        "type": "string"
+      },
+      "padding_horizontal": {
+        "type": "string"
+      },
+      "back_to_top_enabled": {
+        "type": "boolean",
+        "default": false,
+        "description": "Show back to top button"
+      },
+      "back_to_top_text": {
+        "type": "string",
+        "default": "Back to top"
+      },
+      "back_to_top_style": {
+        "type": "string",
+        "enum": ["icon", "text", "both"],
+        "default": "icon"
+      },
+      "custom_class": {
+        "type": "string",
+        "description": "Custom CSS class"
+      },
+      "custom_id": {
+        "type": "string",
+        "description": "Custom element ID"
+      }
+    },
+    "required": []
+  },
+  "ui_config": {
+    "order": [
+      "logo_type",
+      "logo_image_url",
+      "logo_image_alt",
+      "logo_image_size",
+      "logo_image_scale",
+      "logo_image_focus_x",
+      "logo_image_focus_y",
+      "logo_image_width",
+      "logo_image_height",
+      "logo_text",
+      "logo_text_size",
+      "logo_text_weight",
+      "logo_text_color",
+      "logo_text_hover_effect",
+      "logo_text_hover_color",
+      "logo_url",
+      "tagline",
+      "link_columns",
+      "social_enabled",
+      "social_title",
+      "social_links",
+      "social_style",
+      "social_icon_size",
+      "social_icon_style",
+      "social_icon_color",
+      "social_icon_hover_color",
+      "newsletter_enabled",
+      "newsletter_title",
+      "newsletter_description",
+      "newsletter_placeholder",
+      "newsletter_button_text",
+      "newsletter_action_url",
+      "newsletter_style",
+      "copyright_text",
+      "legal_links",
+      "legal_element_order",
+      "layout",
+      "container_width",
+      "background_type",
+      "background_color",
+      "background_gradient",
+      "background_image",
+      "background_focus_x",
+      "background_focus_y",
+      "background_overlay",
+      "background_overlay_color",
+      "background_overlay_opacity",
+      "text_color",
+      "heading_color",
+      "link_color",
+      "link_hover_effect",
+      "link_hover_color",
+      "border_top_enabled",
+      "border_top_color",
+      "border_top_width",
+      "divider_enabled",
+      "divider_color",
+      "padding_top",
+      "padding_bottom",
+      "padding_horizontal",
+      "back_to_top_enabled",
+      "back_to_top_text",
+      "back_to_top_style",
+      "custom_class",
+      "custom_id"
+    ],
+    "groups": {
+      "logo": {
+        "label": "🏷️ Logo & Branding",
+        "fields": [
+          "logo_type",
+          "logo_image_url",
+          "logo_image_alt",
+          "logo_image_size",
+          "logo_image_scale",
+          "logo_image_focus_x",
+          "logo_image_focus_y",
+          "logo_image_width",
+          "logo_image_height",
+          "logo_text",
+          "logo_text_size",
+          "logo_text_weight",
+          "logo_text_color",
+          "logo_text_hover_effect",
+          "logo_text_hover_color",
+          "logo_url",
+          "tagline"
+        ]
+      },
+      "navigation": {
+        "label": "🔗 Link Columns",
+        "fields": ["link_columns"]
+      },
+      "social": {
+        "label": "📱 Social Media",
+        "fields": [
+          "social_enabled",
+          "social_title",
+          "social_links",
+          "social_style",
+          "social_icon_size",
+          "social_icon_style",
+          "social_icon_color",
+          "social_icon_hover_color"
+        ]
+      },
+      "newsletter": {
+        "label": "📧 Newsletter",
+        "fields": [
+          "newsletter_enabled",
+          "newsletter_title",
+          "newsletter_description",
+          "newsletter_placeholder",
+          "newsletter_button_text",
+          "newsletter_action_url",
+          "newsletter_style"
+        ]
+      },
+      "legal": {
+        "label": "⚖️ Copyright & Legal",
+        "fields": ["copyright_text", "legal_links", "legal_element_order"]
+      },
+      "layout": {
+        "label": "📐 Layout",
+        "fields": ["layout", "container_width"]
+      },
+      "background": {
+        "label": "🎨 Background",
+        "fields": [
+          "background_type",
+          "background_color",
+          "background_gradient",
+          "background_image",
+          "background_focus_x",
+          "background_focus_y",
+          "background_overlay",
+          "background_overlay_color",
+          "background_overlay_opacity"
+        ]
+      },
+      "colors": {
+        "label": "🎨 Colors",
+        "fields": [
+          "text_color",
+          "heading_color",
+          "link_color",
+          "link_hover_effect",
+          "link_hover_color"
+        ]
+      },
+      "borders": {
+        "label": "🔲 Borders & Dividers",
+        "fields": [
+          "border_top_enabled",
+          "border_top_color",
+          "border_top_width",
+          "divider_enabled",
+          "divider_color"
+        ]
+      },
+      "spacing": {
+        "label": "📏 Spacing",
+        "fields": ["padding_top", "padding_bottom", "padding_horizontal"]
+      },
+      "extras": {
+        "label": "✨ Extra Features",
+        "fields": [
+          "back_to_top_enabled",
+          "back_to_top_text",
+          "back_to_top_style"
+        ]
+      },
+      "advanced": {
+        "label": "⚙️ Advanced",
+        "fields": ["custom_class", "custom_id"]
+      }
+    },
+    "fields": {
+      "logo_type": {
+        "label": "Logo Type",
+        "type": "visual-select"
+      },
+      "logo_image_url": {
+        "label": "Logo Image URL",
+        "placeholder": "https://example.com/logo.png",
+        "showWhen": { "logo_type": ["image", "both"] }
+      },
+      "logo_image_alt": {
+        "label": "Logo Alt Text",
+        "placeholder": "Company Name",
+        "showWhen": { "logo_type": ["image", "both"] }
+      },
+      "logo_image_scale": { "label": "Logo zoom", "type": "range", "suffix": "%", "showWhen": { "logo_type": ["image", "both"] } },
+      "logo_image_focus_x": { "label": "Logo horizontal position", "type": "range", "suffix": "%", "showWhen": { "logo_type": ["image", "both"] } },
+      "logo_image_focus_y": { "label": "Logo vertical position", "type": "range", "suffix": "%", "showWhen": { "logo_type": ["image", "both"] } },
+      "logo_image_size": {
+        "label": "Image Size",
+        "type": "range",
+        "suffix": " px",
+        "showWhen": { "logo_type": ["image", "both"] }
+      },
+      "logo_image_width": {
+        "label": "Logo Width",
+        "placeholder": "120px"
+      },
+      "logo_image_height": {
+        "label": "Logo Height",
+        "placeholder": "40px"
+      },
+      "logo_text": {
+        "label": "Logo Text",
+        "placeholder": "Brand Name",
+        "showWhen": { "logo_type": ["text", "both"] }
+      },
+      "logo_text_size": {
+        "label": "Logo Text Size",
+        "type": "visual-select",
+        "visualType": "size",
+        "showWhen": { "logo_type": ["text", "both"] }
+      },
+      "logo_text_weight": {
+        "label": "Logo Text Weight",
+        "type": "visual-select",
+        "showWhen": { "logo_type": ["text", "both"] }
+      },
+      "logo_text_color": {
+        "label": "Logo Text Color",
+        "type": "color",
+        "showWhen": { "logo_type": ["text", "both"] }
+      },
+      "logo_text_hover_effect": {
+        "label": "Brand Hover Effect",
+        "type": "visual-select",
+        "visualType": "hover-effect",
+        "columns": 3,
+        "showWhen": { "logo_type": ["text", "both"] }
+      },
+      "logo_text_hover_color": {
+        "label": "Brand Hover Color",
+        "type": "color",
+        "showWhen": { "logo_type": ["text", "both"] }
+      },
+      "logo_url": {
+        "label": "Logo Link URL",
+        "placeholder": "/"
+      },
+      "tagline": {
+        "label": "Tagline / Description",
+        "type": "textarea",
+        "placeholder": "A brief description of your company or website..."
+      },
+      "link_columns": {
+        "label": "Link Columns",
+        "type": "array",
+        "itemLabel": "Column",
+        "fields": {
+          "title": {
+            "label": "Column Title",
+            "placeholder": "Navigation"
+          },
+          "title_font_family": {
+            "label": "Heading Font",
+            "type": "font-select"
+          },
+          "title_text_decoration": {
+            "label": "Heading Style"
+          },
+          "title_color": {
+            "label": "Heading Color",
+            "type": "color"
+          },
+          "links": {
+            "label": "Links",
+            "type": "array",
+            "itemLabel": "Link",
+            "fields": {
+              "label": {
+                "label": "Label",
+                "placeholder": "Home"
+              },
+              "url": {
+                "label": "URL",
+                "placeholder": "/"
+              },
+              "target": {
+                "label": "Open in",
+                "type": "select"
+              },
+              "icon": {
+                "label": "Icon (optional)",
+                "placeholder": "info"
+              }
+            }
+          }
+        }
+      },
+      "social_enabled": {
+        "label": "Show Social Links",
+        "type": "switch"
+      },
+      "social_title": {
+        "label": "Social Section Title",
+        "placeholder": "Follow Us",
+        "showWhen": { "social_enabled": true }
+      },
+      "social_links": {
+        "label": "Social Links",
+        "type": "array",
+        "itemLabel": "Social Link",
+        "showWhen": { "social_enabled": true },
+        "fields": {
+          "platform": {
+            "label": "Platform",
+            "type": "select"
+          },
+          "url": {
+            "label": "URL",
+            "placeholder": "https://twitter.com/username"
+          }
+        }
+      },
+      "social_style": {
+        "label": "Display Style",
+        "type": "visual-select",
+        "showWhen": { "social_enabled": true }
+      },
+      "social_icon_size": {
+        "label": "Icon Size",
+        "type": "visual-select",
+        "visualType": "size",
+        "showWhen": { "social_enabled": true, "social_style": ["icon-only", "icon-text"] }
+      },
+      "social_icon_style": {
+        "label": "Icon Style",
+        "type": "visual-select",
+        "showWhen": { "social_enabled": true, "social_style": "icon-only" }
+      },
+      "social_icon_color": {
+        "label": "Icon Color",
+        "type": "color",
+        "showWhen": { "social_enabled": true }
+      },
+      "social_icon_hover_color": {
+        "label": "Icon Hover Color",
+        "type": "color",
+        "showWhen": { "social_enabled": true }
+      },
+      "newsletter_enabled": {
+        "label": "Show Newsletter Form",
+        "type": "switch"
+      },
+      "newsletter_title": {
+        "label": "Title",
+        "placeholder": "Subscribe to our newsletter",
+        "showWhen": { "newsletter_enabled": true }
+      },
+      "newsletter_description": {
+        "label": "Description",
+        "type": "textarea",
+        "placeholder": "Get the latest updates delivered to your inbox.",
+        "showWhen": { "newsletter_enabled": true }
+      },
+      "newsletter_placeholder": {
+        "label": "Input Placeholder",
+        "placeholder": "Enter your email",
+        "showWhen": { "newsletter_enabled": true }
+      },
+      "newsletter_button_text": {
+        "label": "Button Text",
+        "placeholder": "Subscribe",
+        "showWhen": { "newsletter_enabled": true }
+      },
+      "newsletter_action_url": {
+        "label": "Form Action URL",
+        "placeholder": "/api/newsletter/subscribe",
+        "showWhen": { "newsletter_enabled": true }
+      },
+      "newsletter_style": {
+        "label": "Form Style",
+        "type": "visual-select",
+        "showWhen": { "newsletter_enabled": true }
+      },
+      "copyright_text": {
+        "label": "Copyright Text",
+        "placeholder": "© {year} Company Name. All rights reserved."
+      },
+      "legal_links": {
+        "label": "Legal Links",
+        "type": "array",
+        "itemLabel": "Legal Link",
+        "fields": {
+          "label": {
+            "label": "Label",
+            "placeholder": "Privacy Policy"
+          },
+          "url": {
+            "label": "URL",
+            "placeholder": "/privacy"
+          },
+          "target": {
+            "label": "Open in",
+            "type": "select"
+          }
+        }
+      },
+      "layout": {
+        "label": "Footer Layout",
+        "type": "visual-select"
+      },
+      "container_width": {
+        "label": "Container Width",
+        "type": "visual-select"
+      },
+      "background_type": {
+        "label": "Background Type",
+        "type": "visual-select",
+        "visualType": "background_type"
+      },
+      "background_color": {
+        "label": "Background Color",
+        "type": "color",
+        "showWhen": { "background_type": "solid" }
+      },
+      "background_gradient": {
+        "label": "Background Gradient",
+        "type": "gradient",
+        "showWhen": { "background_type": "gradient" }
+      },
+      "background_focus_x": { "label": "Background horizontal position", "type": "range", "suffix": "%", "showWhen": { "background_type": "image" } },
+      "background_focus_y": { "label": "Background vertical position", "type": "range", "suffix": "%", "showWhen": { "background_type": "image" } },
+      "background_image": {
+        "label": "Background Image URL",
+        "placeholder": "https://example.com/bg.jpg",
+        "showWhen": { "background_type": "image" }
+      },
+      "background_overlay": {
+        "label": "Enable Overlay",
+        "type": "switch",
+        "showWhen": { "background_type": "image" }
+      },
+      "background_overlay_color": {
+        "label": "Overlay Color",
+        "type": "color",
+        "showWhen": { "background_type": "image", "background_overlay": true }
+      },
+      "background_overlay_opacity": {
+        "label": "Overlay Opacity",
+        "type": "range",
+        "showWhen": { "background_type": "image", "background_overlay": true }
+      },
+      "text_color": {
+        "label": "Text Color",
+        "type": "color"
+      },
+      "heading_color": {
+        "label": "Heading Color",
+        "type": "color"
+      },
+      "link_color": {
+        "label": "Link Color",
+        "type": "color"
+      },
+      "link_hover_effect": {
+        "label": "Link Hover Effect",
+        "type": "visual-select",
+        "visualType": "hover-effect",
+        "columns": 3
+      },
+      "link_hover_color": {
+        "label": "Link Hover Color",
+        "type": "color"
+      },
+      "border_top_enabled": {
+        "label": "Top Border",
+        "type": "switch"
+      },
+      "border_top_color": {
+        "label": "Border Color",
+        "type": "color",
+        "showWhen": { "border_top_enabled": true }
+      },
+      "border_top_width": {
+        "label": "Border Width",
+        "type": "visual-select",
+        "showWhen": { "border_top_enabled": true }
+      },
+      "divider_enabled": {
+        "label": "Separator",
+        "type": "switch"
+      },
+      "divider_color": {
+        "label": "Divider Color",
+        "type": "color",
+        "showWhen": { "divider_enabled": true }
+      },
+      "padding_top": {
+        "label": "Top Padding",
+        "type": "spacing"
+      },
+      "padding_bottom": {
+        "label": "Bottom Padding",
+        "type": "spacing"
+      },
+      "padding_horizontal": {
+        "label": "Horizontal Padding",
+        "type": "spacing"
+      },
+      "back_to_top_enabled": {
+        "label": "Back to Top Button",
+        "type": "switch"
+      },
+      "back_to_top_text": {
+        "label": "Button Text",
+        "placeholder": "Back to top",
+        "showWhen": { "back_to_top_enabled": true }
+      },
+      "back_to_top_style": {
+        "label": "Button Style",
+        "type": "visual-select",
+        "showWhen": { "back_to_top_enabled": true }
+      },
+      "custom_class": {
+        "label": "Custom CSS Class",
+        "placeholder": "my-custom-footer"
+      },
+      "custom_id": {
+        "label": "Custom Element ID",
+        "placeholder": "site-footer"
+      }
+    }
+  }
+}

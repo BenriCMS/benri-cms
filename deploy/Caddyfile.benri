@@ -1,0 +1,9 @@
+# Example only: configure owned domains and reachable private upstreams first.
+# The CMS upstream requires production URL/origin/proxy settings.
+{$BENRI_DOMAIN:benri.com} {
+	reverse_proxy {$BENRI_CMS_UPSTREAM:cms:8080}
+}
+
+{$BENRI_DOCS_DOMAIN:docs.benri.com} {
+	reverse_proxy {$BENRI_DOCS_UPSTREAM:docs:8081}
+}

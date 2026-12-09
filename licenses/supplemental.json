@@ -1,0 +1,1186 @@
+{
+  "cargo:alloc-stdlib@0.2.4": [
+    {
+      "file": "licenses/upstream/c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae",
+      "source": "https://raw.githubusercontent.com/dropbox/rust-alloc-no-stdlib/ae42d22078b98549e987d2f03d12df7b984fde47/LICENSE"
+    }
+  ],
+  "cargo:ast_node@5.0.0": [
+    {
+      "file": "licenses/upstream/d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91",
+      "source": "https://raw.githubusercontent.com/swc-project/swc/main/LICENSE"
+    }
+  ],
+  "cargo:base64-simd@0.7.0": [
+    {
+      "file": "licenses/upstream/71674605ec4c087fe9eb534e3e4f9e26eb2e4aabcd76a29fd156c6a844d44b3d.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "71674605ec4c087fe9eb534e3e4f9e26eb2e4aabcd76a29fd156c6a844d44b3d",
+      "source": "https://raw.githubusercontent.com/Nugine/simd/220c2e5f615d897b999aba46acdce3d281ef4ca4/LICENSE"
+    }
+  ],
+  "cargo:base64-simd@0.8.0": [
+    {
+      "file": "licenses/upstream/71674605ec4c087fe9eb534e3e4f9e26eb2e4aabcd76a29fd156c6a844d44b3d.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "71674605ec4c087fe9eb534e3e4f9e26eb2e4aabcd76a29fd156c6a844d44b3d",
+      "source": "https://raw.githubusercontent.com/Nugine/simd/d74c030d9dc4f3cae02146d1f497ff62726ef09a/LICENSE"
+    }
+  ],
+  "cargo:better_scoped_tls@1.0.1": [
+    {
+      "file": "licenses/upstream/d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91",
+      "source": "https://raw.githubusercontent.com/swc-project/swc/main/LICENSE"
+    }
+  ],
+  "cargo:bytes-str@0.2.8": [
+    {
+      "file": "licenses/upstream/58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+      "source": "https://raw.githubusercontent.com/dudykr/ddbase/962bccaa3a774d2c7a699c0fe88355ad761c7978/LICENSE"
+    }
+  ],
+  "cargo:cranelift-assembler-x64-meta@0.118.0": [
+    {
+      "file": "licenses/upstream/268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+      "source": "https://raw.githubusercontent.com/bytecodealliance/wasmtime/7a9be587f853ce4c4060fd4fcf9638d61907e6dd/LICENSE"
+    }
+  ],
+  "cargo:cranelift-assembler-x64@0.118.0": [
+    {
+      "file": "licenses/upstream/268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+      "source": "https://raw.githubusercontent.com/bytecodealliance/wasmtime/7a9be587f853ce4c4060fd4fcf9638d61907e6dd/LICENSE"
+    }
+  ],
+  "cargo:cranelift-bitset@0.118.0": [
+    {
+      "file": "licenses/upstream/268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+      "source": "https://raw.githubusercontent.com/bytecodealliance/wasmtime/7a9be587f853ce4c4060fd4fcf9638d61907e6dd/LICENSE"
+    }
+  ],
+  "cargo:cranelift-isle@0.118.0": [
+    {
+      "file": "licenses/upstream/268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+      "source": "https://raw.githubusercontent.com/bytecodealliance/wasmtime/7a9be587f853ce4c4060fd4fcf9638d61907e6dd/LICENSE"
+    }
+  ],
+  "cargo:from_variant@3.0.0": [
+    {
+      "file": "licenses/upstream/d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91",
+      "source": "https://raw.githubusercontent.com/swc-project/swc/main/LICENSE"
+    }
+  ],
+  "cargo:fxprof-processed-profile@0.6.0": [
+    {
+      "file": "licenses/upstream/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "source": "https://raw.githubusercontent.com/mstange/samply/e04633d3aedc24818ac4b02f47be0093a9d33c97/LICENSE-APACHE"
+    },
+    {
+      "file": "licenses/upstream/a59f933e4ae3a569f798c651e3214a3576ce82d25d3d731158def05669dab79f.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "a59f933e4ae3a569f798c651e3214a3576ce82d25d3d731158def05669dab79f",
+      "source": "https://raw.githubusercontent.com/mstange/samply/e04633d3aedc24818ac4b02f47be0093a9d33c97/LICENSE-MIT"
+    }
+  ],
+  "cargo:ittapi-sys@0.4.0": [
+    {
+      "file": "licenses/upstream/cf48cdd9ed87c2031b68fb1b9f4cfb55d00dcf815b21a30bf8304aa1e5e6f76a.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "cf48cdd9ed87c2031b68fb1b9f4cfb55d00dcf815b21a30bf8304aa1e5e6f76a",
+      "source": "https://raw.githubusercontent.com/intel/ittapi/master/LICENSES/BSD-3-Clause.txt"
+    }
+  ],
+  "cargo:ittapi@0.4.0": [
+    {
+      "file": "licenses/upstream/cf48cdd9ed87c2031b68fb1b9f4cfb55d00dcf815b21a30bf8304aa1e5e6f76a.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "cf48cdd9ed87c2031b68fb1b9f4cfb55d00dcf815b21a30bf8304aa1e5e6f76a",
+      "source": "https://raw.githubusercontent.com/intel/ittapi/master/LICENSES/BSD-3-Clause.txt"
+    }
+  ],
+  "cargo:jsonschema@0.17.1": [
+    {
+      "file": "licenses/upstream/1f20c5f6df32fedf6f8451ea6b3246842fc56debf14b6a6761a06e2b13f46a1f.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "1f20c5f6df32fedf6f8451ea6b3246842fc56debf14b6a6761a06e2b13f46a1f",
+      "source": "https://raw.githubusercontent.com/Stranger6667/jsonschema-rs/8a2fa1f5a6783b3f531a1b30f5f0eaa1ad465dbd/LICENSE"
+    }
+  ],
+  "cargo:lightningcss-derive@1.0.0-alpha.43": [
+    {
+      "file": "licenses/upstream/5eba353fe5076ac3432177f8ab1cf75e3afcd0584251e37c3bfead5f447d040e.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "5eba353fe5076ac3432177f8ab1cf75e3afcd0584251e37c3bfead5f447d040e",
+      "source": "https://raw.githubusercontent.com/parcel-bundler/lightningcss/c7fc5a10120b1a98c603855dd319a6747e6b9409/LICENSE"
+    }
+  ],
+  "cargo:mni@0.1.1": [
+    {
+      "file": "licenses/upstream/4930627598e4d19c931d8b7ec135e80839effc83bac39a72faffd76ef41a85ea.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "4930627598e4d19c931d8b7ec135e80839effc83bac39a72faffd76ef41a85ea",
+      "source": "https://raw.githubusercontent.com/epistates/mni/main/LICENSE"
+    }
+  ],
+  "cargo:par-core@2.0.0": [
+    {
+      "file": "licenses/upstream/58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+      "source": "https://raw.githubusercontent.com/dudykr/ddbase/d46ef439d30d2b64eb87d4e197929548b51b21be/LICENSE"
+    }
+  ],
+  "cargo:pulley-interpreter@31.0.0": [
+    {
+      "file": "licenses/upstream/268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+      "source": "https://raw.githubusercontent.com/bytecodealliance/wasmtime/7a9be587f853ce4c4060fd4fcf9638d61907e6dd/LICENSE"
+    }
+  ],
+  "cargo:simd-abstraction@0.7.1": [
+    {
+      "file": "licenses/upstream/71674605ec4c087fe9eb534e3e4f9e26eb2e4aabcd76a29fd156c6a844d44b3d.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "71674605ec4c087fe9eb534e3e4f9e26eb2e4aabcd76a29fd156c6a844d44b3d",
+      "source": "https://raw.githubusercontent.com/Nugine/simd/f3381a842a6b86f4eafd5ac587f8081cd7e9bb2f/LICENSE"
+    }
+  ],
+  "cargo:string_enum@1.0.2": [
+    {
+      "file": "licenses/upstream/d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91",
+      "source": "https://raw.githubusercontent.com/swc-project/swc/main/LICENSE"
+    }
+  ],
+  "cargo:swc_allocator@4.0.1": [
+    {
+      "file": "licenses/upstream/d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91",
+      "source": "https://raw.githubusercontent.com/swc-project/swc/main/LICENSE"
+    }
+  ],
+  "cargo:swc_atoms@9.0.3": [
+    {
+      "file": "licenses/upstream/d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91",
+      "source": "https://raw.githubusercontent.com/swc-project/swc/main/LICENSE"
+    }
+  ],
+  "cargo:swc_common@21.0.2": [
+    {
+      "file": "licenses/upstream/d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91",
+      "source": "https://raw.githubusercontent.com/swc-project/swc/main/LICENSE"
+    }
+  ],
+  "cargo:swc_config@4.0.1": [
+    {
+      "file": "licenses/upstream/d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91",
+      "source": "https://raw.githubusercontent.com/swc-project/swc/main/LICENSE"
+    }
+  ],
+  "cargo:swc_config_macro@1.0.1": [
+    {
+      "file": "licenses/upstream/d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91",
+      "source": "https://raw.githubusercontent.com/swc-project/swc/main/LICENSE"
+    }
+  ],
+  "cargo:swc_core@63.1.3": [
+    {
+      "file": "licenses/upstream/d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91",
+      "source": "https://raw.githubusercontent.com/swc-project/swc/main/LICENSE"
+    }
+  ],
+  "cargo:swc_ecma_ast@23.0.1": [
+    {
+      "file": "licenses/upstream/d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91",
+      "source": "https://raw.githubusercontent.com/swc-project/swc/main/LICENSE"
+    }
+  ],
+  "cargo:swc_ecma_codegen@26.0.2": [
+    {
+      "file": "licenses/upstream/d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91",
+      "source": "https://raw.githubusercontent.com/swc-project/swc/main/LICENSE"
+    }
+  ],
+  "cargo:swc_ecma_codegen_macros@2.0.2": [
+    {
+      "file": "licenses/upstream/d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91",
+      "source": "https://raw.githubusercontent.com/swc-project/swc/main/LICENSE"
+    }
+  ],
+  "cargo:swc_ecma_hooks@0.7.0": [
+    {
+      "file": "licenses/upstream/d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91",
+      "source": "https://raw.githubusercontent.com/swc-project/swc/main/LICENSE"
+    }
+  ],
+  "cargo:swc_ecma_minifier@51.1.0": [
+    {
+      "file": "licenses/upstream/d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91",
+      "source": "https://raw.githubusercontent.com/swc-project/swc/main/LICENSE"
+    }
+  ],
+  "cargo:swc_ecma_parser@38.0.2": [
+    {
+      "file": "licenses/upstream/d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91",
+      "source": "https://raw.githubusercontent.com/swc-project/swc/main/LICENSE"
+    }
+  ],
+  "cargo:swc_ecma_transforms_base@41.0.1": [
+    {
+      "file": "licenses/upstream/d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91",
+      "source": "https://raw.githubusercontent.com/swc-project/swc/main/LICENSE"
+    }
+  ],
+  "cargo:swc_ecma_transforms_optimization@43.0.0": [
+    {
+      "file": "licenses/upstream/d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91",
+      "source": "https://raw.githubusercontent.com/swc-project/swc/cd3dc011b4087386a498224563e38dffd75cbf7b/LICENSE"
+    }
+  ],
+  "cargo:swc_ecma_utils@29.1.1": [
+    {
+      "file": "licenses/upstream/d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91",
+      "source": "https://raw.githubusercontent.com/swc-project/swc/main/LICENSE"
+    }
+  ],
+  "cargo:swc_ecma_visit@23.0.0": [
+    {
+      "file": "licenses/upstream/d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91",
+      "source": "https://raw.githubusercontent.com/swc-project/swc/main/LICENSE"
+    }
+  ],
+  "cargo:swc_eq_ignore_macros@1.0.1": [
+    {
+      "file": "licenses/upstream/d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91",
+      "source": "https://raw.githubusercontent.com/swc-project/swc/main/LICENSE"
+    }
+  ],
+  "cargo:swc_macros_common@1.0.1": [
+    {
+      "file": "licenses/upstream/d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91",
+      "source": "https://raw.githubusercontent.com/swc-project/swc/main/LICENSE"
+    }
+  ],
+  "cargo:swc_sourcemap@10.0.2": [
+    {
+      "file": "licenses/upstream/d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91",
+      "source": "https://raw.githubusercontent.com/swc-project/swc/main/LICENSE"
+    }
+  ],
+  "cargo:swc_timer@1.0.0": [
+    {
+      "file": "licenses/upstream/d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91",
+      "source": "https://raw.githubusercontent.com/swc-project/swc/30f9a70d578b11c3a1572ff80db856c6d089b11f/LICENSE"
+    }
+  ],
+  "cargo:swc_visit@2.0.1": [
+    {
+      "file": "licenses/upstream/d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "d96eba1f1881334d50ffc144276dfa98e147a415e7c591ecdfcb81680361dc91",
+      "source": "https://raw.githubusercontent.com/swc-project/swc/main/LICENSE"
+    }
+  ],
+  "cargo:system-configuration@0.5.1": [
+    {
+      "file": "licenses/upstream/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "source": "https://raw.githubusercontent.com/mullvad/system-configuration-rs/56e415eb24b0897bef96a9a38fe7883cfbe2bb94/LICENSE-APACHE"
+    },
+    {
+      "file": "licenses/upstream/35b228510156c3d7bf94b129c81b7e3cc72d347586e632be15686232b342562a.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "35b228510156c3d7bf94b129c81b7e3cc72d347586e632be15686232b342562a",
+      "source": "https://raw.githubusercontent.com/mullvad/system-configuration-rs/56e415eb24b0897bef96a9a38fe7883cfbe2bb94/LICENSE-MIT"
+    }
+  ],
+  "cargo:trait-variant@0.1.2": [
+    {
+      "file": "licenses/upstream/cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "source": "https://raw.githubusercontent.com/rust-lang/impl-trait-utils/a9bea3f025b2474c60b508408b09324642978e5a/LICENSE-APACHE"
+    },
+    {
+      "file": "licenses/upstream/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "source": "https://raw.githubusercontent.com/rust-lang/impl-trait-utils/a9bea3f025b2474c60b508408b09324642978e5a/LICENSE-MIT"
+    }
+  ],
+  "cargo:valuable@0.1.1": [
+    {
+      "file": "licenses/upstream/ed60d479b8fd1f64e9cbc3de449a16a53ac1b3d1b6aeb9bf9d190a8e93061b44.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "ed60d479b8fd1f64e9cbc3de449a16a53ac1b3d1b6aeb9bf9d190a8e93061b44",
+      "source": "https://raw.githubusercontent.com/tokio-rs/valuable/9efc29b6e58cef28f6566a47aa7e142a55fead77/LICENSE"
+    }
+  ],
+  "cargo:vsimd@0.8.0": [
+    {
+      "file": "licenses/upstream/71674605ec4c087fe9eb534e3e4f9e26eb2e4aabcd76a29fd156c6a844d44b3d.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "71674605ec4c087fe9eb534e3e4f9e26eb2e4aabcd76a29fd156c6a844d44b3d",
+      "source": "https://raw.githubusercontent.com/Nugine/simd/d74c030d9dc4f3cae02146d1f497ff62726ef09a/LICENSE"
+    }
+  ],
+  "cargo:wasm-encoder@0.226.0": [
+    {
+      "file": "licenses/upstream/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "source": "https://raw.githubusercontent.com/bytecodealliance/wasm-tools/41f183bb0e391d8c1ff2f243083f6e5898bfb33a/LICENSE-APACHE"
+    },
+    {
+      "file": "licenses/upstream/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "source": "https://raw.githubusercontent.com/bytecodealliance/wasm-tools/41f183bb0e391d8c1ff2f243083f6e5898bfb33a/LICENSE-MIT"
+    }
+  ],
+  "cargo:wasmparser@0.226.0": [
+    {
+      "file": "licenses/upstream/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "source": "https://raw.githubusercontent.com/bytecodealliance/wasm-tools/41f183bb0e391d8c1ff2f243083f6e5898bfb33a/LICENSE-APACHE"
+    },
+    {
+      "file": "licenses/upstream/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "source": "https://raw.githubusercontent.com/bytecodealliance/wasm-tools/41f183bb0e391d8c1ff2f243083f6e5898bfb33a/LICENSE-MIT"
+    }
+  ],
+  "cargo:wasmprinter@0.226.0": [
+    {
+      "file": "licenses/upstream/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "source": "https://raw.githubusercontent.com/bytecodealliance/wasm-tools/41f183bb0e391d8c1ff2f243083f6e5898bfb33a/LICENSE-APACHE"
+    },
+    {
+      "file": "licenses/upstream/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "source": "https://raw.githubusercontent.com/bytecodealliance/wasm-tools/41f183bb0e391d8c1ff2f243083f6e5898bfb33a/LICENSE-MIT"
+    }
+  ],
+  "cargo:wasmtime-asm-macros@31.0.0": [
+    {
+      "file": "licenses/upstream/268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+      "source": "https://raw.githubusercontent.com/bytecodealliance/wasmtime/7a9be587f853ce4c4060fd4fcf9638d61907e6dd/LICENSE"
+    }
+  ],
+  "cargo:wasmtime-component-macro@31.0.0": [
+    {
+      "file": "licenses/upstream/268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+      "source": "https://raw.githubusercontent.com/bytecodealliance/wasmtime/7a9be587f853ce4c4060fd4fcf9638d61907e6dd/LICENSE"
+    }
+  ],
+  "cargo:wasmtime-component-util@31.0.0": [
+    {
+      "file": "licenses/upstream/268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+      "source": "https://raw.githubusercontent.com/bytecodealliance/wasmtime/7a9be587f853ce4c4060fd4fcf9638d61907e6dd/LICENSE"
+    }
+  ],
+  "cargo:wasmtime-jit-debug@31.0.0": [
+    {
+      "file": "licenses/upstream/268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+      "source": "https://raw.githubusercontent.com/bytecodealliance/wasmtime/7a9be587f853ce4c4060fd4fcf9638d61907e6dd/LICENSE"
+    }
+  ],
+  "cargo:wasmtime-jit-icache-coherence@31.0.0": [
+    {
+      "file": "licenses/upstream/268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+      "source": "https://raw.githubusercontent.com/bytecodealliance/wasmtime/7a9be587f853ce4c4060fd4fcf9638d61907e6dd/LICENSE"
+    }
+  ],
+  "cargo:wasmtime-math@31.0.0": [
+    {
+      "file": "licenses/upstream/268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+      "source": "https://raw.githubusercontent.com/bytecodealliance/wasmtime/7a9be587f853ce4c4060fd4fcf9638d61907e6dd/LICENSE"
+    }
+  ],
+  "cargo:wasmtime-slab@31.0.0": [
+    {
+      "file": "licenses/upstream/268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+      "source": "https://raw.githubusercontent.com/bytecodealliance/wasmtime/7a9be587f853ce4c4060fd4fcf9638d61907e6dd/LICENSE"
+    }
+  ],
+  "cargo:wasmtime-versioned-export-macros@31.0.0": [
+    {
+      "file": "licenses/upstream/268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+      "source": "https://raw.githubusercontent.com/bytecodealliance/wasmtime/7a9be587f853ce4c4060fd4fcf9638d61907e6dd/LICENSE"
+    }
+  ],
+  "cargo:wasmtime-wasi-io@31.0.0": [
+    {
+      "file": "licenses/upstream/268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+      "source": "https://raw.githubusercontent.com/bytecodealliance/wasmtime/7a9be587f853ce4c4060fd4fcf9638d61907e6dd/LICENSE"
+    }
+  ],
+  "cargo:wasmtime-wit-bindgen@31.0.0": [
+    {
+      "file": "licenses/upstream/268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+      "source": "https://raw.githubusercontent.com/bytecodealliance/wasmtime/7a9be587f853ce4c4060fd4fcf9638d61907e6dd/LICENSE"
+    }
+  ],
+  "cargo:wast@35.0.2": [
+    {
+      "file": "licenses/upstream/268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+      "source": "https://raw.githubusercontent.com/bytecodealliance/wasm-tools/61b23615e3784c6e1aad8904e3832bb55ce9356e/LICENSE"
+    }
+  ],
+  "cargo:winapi-i686-pc-windows-gnu@0.4.0": [
+    {
+      "file": "licenses/upstream/ce7bc3499fee93d5022ef430d5e4201e79a6d9154f3974e42f41349f0569e09b.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "ce7bc3499fee93d5022ef430d5e4201e79a6d9154f3974e42f41349f0569e09b",
+      "source": "https://raw.githubusercontent.com/retep998/winapi-rs/0.3/LICENSE-MIT"
+    }
+  ],
+  "cargo:winapi-x86_64-pc-windows-gnu@0.4.0": [
+    {
+      "file": "licenses/upstream/ce7bc3499fee93d5022ef430d5e4201e79a6d9154f3974e42f41349f0569e09b.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "ce7bc3499fee93d5022ef430d5e4201e79a6d9154f3974e42f41349f0569e09b",
+      "source": "https://raw.githubusercontent.com/retep998/winapi-rs/0.3/LICENSE-MIT"
+    }
+  ],
+  "cargo:wit-parser@0.226.0": [
+    {
+      "file": "licenses/upstream/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "source": "https://raw.githubusercontent.com/bytecodealliance/wasm-tools/41f183bb0e391d8c1ff2f243083f6e5898bfb33a/LICENSE-APACHE"
+    },
+    {
+      "file": "licenses/upstream/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3.txt",
+      "scope": "repository license at package VCS commit",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "source": "https://raw.githubusercontent.com/bytecodealliance/wasm-tools/41f183bb0e391d8c1ff2f243083f6e5898bfb33a/LICENSE-MIT"
+    }
+  ],
+  "npm:@esbuild/aix-ppc64@0.21.5": [
+    {
+      "file": "licenses/texts/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681",
+      "source": "https://registry.npmjs.org/esbuild/-/esbuild-0.21.5.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@esbuild/android-arm64@0.21.5": [
+    {
+      "file": "licenses/texts/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681",
+      "source": "https://registry.npmjs.org/esbuild/-/esbuild-0.21.5.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@esbuild/android-arm@0.21.5": [
+    {
+      "file": "licenses/texts/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681",
+      "source": "https://registry.npmjs.org/esbuild/-/esbuild-0.21.5.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@esbuild/android-x64@0.21.5": [
+    {
+      "file": "licenses/texts/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681",
+      "source": "https://registry.npmjs.org/esbuild/-/esbuild-0.21.5.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@esbuild/darwin-arm64@0.21.5": [
+    {
+      "file": "licenses/texts/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681",
+      "source": "https://registry.npmjs.org/esbuild/-/esbuild-0.21.5.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@esbuild/darwin-x64@0.21.5": [
+    {
+      "file": "licenses/texts/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681",
+      "source": "https://registry.npmjs.org/esbuild/-/esbuild-0.21.5.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@esbuild/freebsd-arm64@0.21.5": [
+    {
+      "file": "licenses/texts/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681",
+      "source": "https://registry.npmjs.org/esbuild/-/esbuild-0.21.5.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@esbuild/freebsd-x64@0.21.5": [
+    {
+      "file": "licenses/texts/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681",
+      "source": "https://registry.npmjs.org/esbuild/-/esbuild-0.21.5.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@esbuild/linux-arm64@0.21.5": [
+    {
+      "file": "licenses/texts/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681",
+      "source": "https://registry.npmjs.org/esbuild/-/esbuild-0.21.5.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@esbuild/linux-arm@0.21.5": [
+    {
+      "file": "licenses/texts/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681",
+      "source": "https://registry.npmjs.org/esbuild/-/esbuild-0.21.5.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@esbuild/linux-ia32@0.21.5": [
+    {
+      "file": "licenses/texts/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681",
+      "source": "https://registry.npmjs.org/esbuild/-/esbuild-0.21.5.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@esbuild/linux-loong64@0.21.5": [
+    {
+      "file": "licenses/texts/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681",
+      "source": "https://registry.npmjs.org/esbuild/-/esbuild-0.21.5.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@esbuild/linux-mips64el@0.21.5": [
+    {
+      "file": "licenses/texts/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681",
+      "source": "https://registry.npmjs.org/esbuild/-/esbuild-0.21.5.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@esbuild/linux-ppc64@0.21.5": [
+    {
+      "file": "licenses/texts/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681",
+      "source": "https://registry.npmjs.org/esbuild/-/esbuild-0.21.5.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@esbuild/linux-riscv64@0.21.5": [
+    {
+      "file": "licenses/texts/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681",
+      "source": "https://registry.npmjs.org/esbuild/-/esbuild-0.21.5.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@esbuild/linux-s390x@0.21.5": [
+    {
+      "file": "licenses/texts/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681",
+      "source": "https://registry.npmjs.org/esbuild/-/esbuild-0.21.5.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@esbuild/linux-x64@0.21.5": [
+    {
+      "file": "licenses/texts/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681",
+      "source": "https://registry.npmjs.org/esbuild/-/esbuild-0.21.5.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@esbuild/netbsd-x64@0.21.5": [
+    {
+      "file": "licenses/texts/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681",
+      "source": "https://registry.npmjs.org/esbuild/-/esbuild-0.21.5.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@esbuild/openbsd-x64@0.21.5": [
+    {
+      "file": "licenses/texts/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681",
+      "source": "https://registry.npmjs.org/esbuild/-/esbuild-0.21.5.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@esbuild/sunos-x64@0.21.5": [
+    {
+      "file": "licenses/texts/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681",
+      "source": "https://registry.npmjs.org/esbuild/-/esbuild-0.21.5.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@esbuild/win32-arm64@0.21.5": [
+    {
+      "file": "licenses/texts/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681",
+      "source": "https://registry.npmjs.org/esbuild/-/esbuild-0.21.5.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@esbuild/win32-ia32@0.21.5": [
+    {
+      "file": "licenses/texts/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681",
+      "source": "https://registry.npmjs.org/esbuild/-/esbuild-0.21.5.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@esbuild/win32-x64@0.21.5": [
+    {
+      "file": "licenses/texts/b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "b40ec5baec7bb34fa5b1c09521fa3cd52d5fad7adafed74932a2010d3612a681",
+      "source": "https://registry.npmjs.org/esbuild/-/esbuild-0.21.5.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-android-arm-eabi@4.54.0": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.54.0.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-android-arm-eabi@4.60.2": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.60.2.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-android-arm64@4.54.0": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.54.0.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-android-arm64@4.60.2": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.60.2.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-darwin-arm64@4.54.0": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.54.0.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-darwin-arm64@4.60.2": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.60.2.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-darwin-x64@4.54.0": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.54.0.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-darwin-x64@4.60.2": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.60.2.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-freebsd-arm64@4.54.0": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.54.0.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-freebsd-arm64@4.60.2": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.60.2.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-freebsd-x64@4.54.0": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.54.0.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-freebsd-x64@4.60.2": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.60.2.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-linux-arm-gnueabihf@4.54.0": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.54.0.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-linux-arm-gnueabihf@4.60.2": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.60.2.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-linux-arm-musleabihf@4.54.0": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.54.0.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-linux-arm-musleabihf@4.60.2": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.60.2.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-linux-arm64-gnu@4.54.0": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.54.0.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-linux-arm64-gnu@4.60.2": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.60.2.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-linux-arm64-musl@4.54.0": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.54.0.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-linux-arm64-musl@4.60.2": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.60.2.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-linux-loong64-gnu@4.54.0": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.54.0.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-linux-loong64-gnu@4.60.2": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.60.2.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-linux-loong64-musl@4.60.2": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.60.2.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-linux-ppc64-gnu@4.54.0": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.54.0.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-linux-ppc64-gnu@4.60.2": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.60.2.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-linux-ppc64-musl@4.60.2": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.60.2.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-linux-riscv64-gnu@4.54.0": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.54.0.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-linux-riscv64-gnu@4.60.2": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.60.2.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-linux-riscv64-musl@4.54.0": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.54.0.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-linux-riscv64-musl@4.60.2": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.60.2.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-linux-s390x-gnu@4.54.0": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.54.0.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-linux-s390x-gnu@4.60.2": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.60.2.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-linux-x64-gnu@4.54.0": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.54.0.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-linux-x64-gnu@4.60.2": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.60.2.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-linux-x64-musl@4.54.0": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.54.0.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-linux-x64-musl@4.60.2": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.60.2.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-openbsd-x64@4.60.2": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.60.2.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-openharmony-arm64@4.54.0": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.54.0.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-openharmony-arm64@4.60.2": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.60.2.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-win32-arm64-msvc@4.54.0": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.54.0.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-win32-arm64-msvc@4.60.2": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.60.2.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-win32-ia32-msvc@4.54.0": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.54.0.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-win32-ia32-msvc@4.60.2": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.60.2.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-win32-x64-gnu@4.54.0": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.54.0.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-win32-x64-gnu@4.60.2": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.60.2.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-win32-x64-msvc@4.54.0": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.54.0.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:@rollup/rollup-win32-x64-msvc@4.60.2": [
+    {
+      "file": "licenses/texts/fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "fa1bd040c5bdeefe65b3821cebf474f2733ce65df13089bd151dda1778e62fe8",
+      "source": "https://registry.npmjs.org/rollup/-/rollup-4.60.2.tgz",
+      "upstream_file": "LICENSE.md"
+    }
+  ],
+  "npm:client-only@0.0.1": [
+    {
+      "file": "licenses/upstream/da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93.txt",
+      "scope": "current upstream repository license; package archive omits license text, not version-pinned",
+      "sha256": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93",
+      "source": "https://raw.githubusercontent.com/facebook/react/main/LICENSE"
+    }
+  ]
+}

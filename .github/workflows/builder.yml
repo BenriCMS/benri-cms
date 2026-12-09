@@ -1,0 +1,26 @@
+name: Builder
+
+on:
+  pull_request:
+  push:
+    branches: [main, postgres-database]
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: builder/package-lock.json
+      - name: Install Builder dependencies
+        run: npm --prefix builder ci
+      - name: Test Builder
+        run: npm --prefix builder test
+      - name: Typecheck and build Builder
+        run: npm --prefix builder run build

@@ -1,0 +1,146 @@
+{
+  "id": "gallery",
+  "name": "Gallery",
+  "version": "1.0.0",
+  "wasm": "gallery.wasm",
+  "capabilities": {
+    "ui": true,
+    "db": [],
+    "http": false,
+    "fs": false,
+    "js": true
+  },
+  "metadata": {
+    "description": "A responsive image gallery with captions and an optional lightbox",
+    "author": "Michał Piasecki",
+    "icon": "🖼️",
+    "ui-category": "Content"
+  },
+  "schema": {
+    "type": "object",
+    "properties": {
+      "images": {
+        "type": "array",
+        "default": [],
+        "description": "Images displayed in the gallery",
+        "items": {
+          "type": "object",
+          "properties": {
+            "url": { "type": "string", "default": "" },
+            "alt": { "type": "string", "default": "" },
+            "caption": { "type": "string", "default": "" },
+            "image_scale": { "type": "integer", "minimum": 100, "maximum": 400, "default": 100 },
+            "image_focus_x": { "type": "number", "minimum": 0, "maximum": 100, "multipleOf": 0.01, "default": 50 },
+            "image_focus_y": { "type": "number", "minimum": 0, "maximum": 100, "multipleOf": 0.01, "default": 50 }
+          }
+        }
+      },
+      "layout": {
+        "type": "string",
+        "enum": ["grid", "masonry"],
+        "default": "grid",
+        "description": "Gallery layout"
+      },
+      "columns_desktop": { "type": "integer", "minimum": 1, "maximum": 6, "default": 3 },
+      "columns_tablet": { "type": "integer", "minimum": 1, "maximum": 4, "default": 2 },
+      "columns_mobile": { "type": "integer", "minimum": 1, "maximum": 2, "default": 1 },
+      "gap": { "type": "number", "minimum": 0, "maximum": 64, "multipleOf": 1, "default": 16 },
+      "aspect_ratio": {
+        "type": "string",
+        "enum": ["natural", "square", "landscape", "portrait"],
+        "default": "landscape",
+        "description": "Image frame shape"
+      },
+      "object_fit": {
+        "type": "string",
+        "enum": ["cover", "contain"],
+        "default": "cover",
+        "description": "How images fit their frames"
+      },
+      "border_radius": { "type": "number", "minimum": 0, "maximum": 64, "multipleOf": 1, "default": 8 },
+      "show_captions": { "type": "boolean", "default": true },
+      "lightbox": { "type": "boolean", "default": true },
+      "lightbox_captions": { "type": "boolean", "default": true },
+      "custom_class": { "type": "string", "default": "", "description": "Extra CSS classes on the gallery" }
+    },
+    "required": []
+  },
+  "ui_config": {
+    "order": [
+      "images",
+      "layout",
+      "columns_desktop",
+      "columns_tablet",
+      "columns_mobile",
+      "gap",
+      "aspect_ratio",
+      "object_fit",
+      "border_radius",
+      "show_captions",
+      "lightbox",
+      "lightbox_captions",
+      "custom_class"
+    ],
+    "groups": {
+      "content": { "label": "Images", "fields": ["images", "show_captions"] },
+      "layout": { "label": "Layout", "fields": ["layout", "columns_desktop", "columns_tablet", "columns_mobile", "gap", "aspect_ratio", "object_fit", "border_radius"] },
+      "lightbox": { "label": "Lightbox", "fields": ["lightbox", "lightbox_captions"] },
+      "advanced": { "label": "Advanced", "fields": ["custom_class"] }
+    },
+    "fields": {
+      "images": {
+        "label": "Gallery images",
+        "type": "array",
+        "itemLabel": "Image",
+        "addLabel": "Add image",
+        "defaultItem": { "url": "", "alt": "", "caption": "", "image_scale": 100, "image_focus_x": 50, "image_focus_y": 50 },
+        "fields": {
+          "url": { "label": "Image", "type": "image", "help": "Choose an image from the media library or paste an image link" },
+          "alt": { "label": "Image description", "placeholder": "Describe the image for visitors who cannot see it" },
+          "caption": { "label": "Caption", "placeholder": "Optional caption text" },
+          "image_scale": { "label": "Image zoom", "type": "range", "suffix": "%" },
+          "image_focus_x": { "label": "Visible Area: Horizontal", "type": "range", "suffix": "%" },
+          "image_focus_y": { "label": "Visible Area: Vertical", "type": "range", "suffix": "%" }
+        }
+      },
+      "layout": {
+        "label": "Layout style",
+        "type": "visual-select",
+        "columns": 2,
+        "options": [
+          { "value": "grid", "label": "Grid" },
+          { "value": "masonry", "label": "Masonry" }
+        ]
+      },
+      "columns_desktop": { "label": "Desktop columns", "type": "range" },
+      "columns_tablet": { "label": "Tablet columns", "type": "range" },
+      "columns_mobile": { "label": "Mobile columns", "type": "range" },
+      "gap": { "label": "Image spacing", "type": "range", "suffix": " px" },
+      "aspect_ratio": {
+        "label": "Image shape",
+        "type": "select",
+        "showWhen": { "layout": "grid" },
+        "options": [
+          { "value": "natural", "label": "Original shape" },
+          { "value": "square", "label": "Square" },
+          { "value": "landscape", "label": "Landscape" },
+          { "value": "portrait", "label": "Portrait" }
+        ]
+      },
+      "object_fit": {
+        "label": "Image fit",
+        "type": "select",
+        "options": [
+          { "value": "cover", "label": "Fill and crop" },
+          { "value": "contain", "label": "Show whole image" }
+        ],
+        "showWhen": { "layout": "grid" }
+      },
+      "border_radius": { "label": "Corner radius", "type": "range", "suffix": " px" },
+      "show_captions": { "label": "Show captions", "type": "switch" },
+      "lightbox": { "label": "Open images in lightbox", "type": "switch" },
+      "lightbox_captions": { "label": "Show captions in lightbox", "type": "switch", "showWhen": { "lightbox": true } },
+      "custom_class": { "label": "Custom CSS class", "placeholder": "my-gallery" }
+    }
+  }
+}

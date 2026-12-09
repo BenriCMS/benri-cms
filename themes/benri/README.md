@@ -1,0 +1,78 @@
+# BenriCMS product website starter
+
+This theme builds the BenriCMS product website with the existing CMS components.
+It extends the default theme's component styles and supplies its own global CSS,
+colors, system fonts and English/Polish homepage templates. No remote fonts,
+stock photos or third-party artwork are required.
+
+## Use the starter
+
+1. Keep both `themes/default` and `themes/benri` in the deployment's themes
+   directory. Core discovers themes at startup; restart it to discover a newly
+   added directory. Check `CMS_THEMES_DIR` when using a nonstandard location.
+2. Select the **BenriCMS** theme in Builder. Theme selection changes the whole
+   site's presentation, so use a separate installation for the product website.
+3. Create a page using **BenriCMS — Product homepage (English)** or
+   **BenriCMS — Strona produktu (polski)**. Template IDs are `benri-home` and
+   `benri-home-pl`. Save the desired homepage at `/`.
+4. When an administrator creates a page from this starter, the template can
+   initialize the shared site navigation and footer only when those settings
+   have never been saved. Existing settings, including an explicitly saved empty
+   configuration, are preserved. Editor accounts create page content without
+   changing shared settings.
+5. Edit the hero, feature grid and FAQ with their existing controls. Navigation
+   and footer use the shared site-element controls. The editor screenshot and
+   hosting comparison are Raw HTML blocks; edit their markup through the Raw
+   HTML controls. Workflow and
+   developer copy use existing Feature Grid and Text Block controls.
+6. Open the saved public page at desktop and mobile widths; check keyboard
+   navigation, FAQ behavior and all links. Saving a template file does not
+   update pages previously created from it.
+
+The template stores navigation and footer defaults in top-level `site_elements`,
+separate from its page `layout`. Navigation and footer are shared site elements,
+not page children. Keep `hideNavigation` and `hideFooter` false to display them.
+If shared-setting initialization fails after page creation, Builder warns and
+opens the successfully created page; it does not create another page.
+
+The shared navigation/footer apply to every page in the installation. Choosing
+the Polish starter after the English one preserves the existing shared settings;
+translate them explicitly if changing the whole site's language.
+
+The `hero`, `nav-bar`, `feature-grid`, `faq` and `footer` WASM components must be
+built and deployed as documented in [development](../../docs/development.md).
+`raw-html` is compiled into Core and needs no WASM package.
+
+## Product screenshot
+
+The showcase image is served from `assets/images/builder-preview.png` in this
+theme. Use a real, non-sensitive BenriCMS Builder capture at 1440 × 900 pixels or
+the same 8:5 ratio. The surrounding browser frame is original CSS; it is not an
+interactive editor or a visitor demo. Refresh the capture when the editor changes.
+
+## Product promises and links
+
+- Self-hosted BenriCMS is free forever, with all CMS features. Server and domain
+  costs belong to the self-hoster.
+- **BenriCMS Cloud** means managed hosting for the same CMS. Hosting resources and
+  services are the paid offering.
+- Cloud, interactive demo creation, checkout and automated publication are
+  explicitly marked as in development. The starter does not imply these services
+  are available, collect payments or link to a nonexistent demo.
+- Documentation links target `https://docs.benri.com`, the intended canonical
+  domain. Configure its DNS/TLS and documentation deployment before publishing
+  this website. The theme does not configure domain ownership or networking.
+- Self-hosting, source and status links currently use the project's GitHub
+  repository so they are usable before the documentation domain launches.
+
+Both language templates contain complete, independent content. They do not
+install a language switcher or create a translated page automatically. If
+publishing both, create the second page at an explicit path and add matching
+navigation links after both pages exist.
+
+## Verification boundaries
+
+The layout JSON, referenced files and component schema enum values can be
+checked without running the site. Real acceptance also requires Core with the
+built components, a saved page and a browser. These checks do not prove that the
+public domain, billing, demo isolation or hosting provisioning works.

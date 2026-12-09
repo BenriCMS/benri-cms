@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import {
+  applyGridCardTemplate,
+  getCardTexts,
+  getDefaultCardElementOrder,
+  updateCardText,
+} from './cardUtils';
+import { GRID_SHARED_CARD_FIELDS } from './fieldSets';
+
+describe('Card description persistence', () => {
+  it.each([undefined, []])('saves an inline legacy description with texts=%j', (texts) => {
+    const original = { title: 'Card', description: 'Original', texts };
+    const updated = updateCardText(original, 0, 'Edited description');
+    const reloaded = JSON.parse(JSON.stringify(updated));
+    expect(getCardTexts(reloaded)).toEqual([{ text: 'Edited description' }]);
+    expect(getDefaultCardElementOrder(reloaded)).toContain('text:0');
+    expect(reloaded.description).toBe('');
+    expect(original.description).toBe('Original');
+    expect(original.texts).toEqual(texts);
+  });
+
+  it('preserves other descriptions and the edited text styling', () => {
+    const data = {
+      description: 'Legacy',
+      texts: [{ text: 'First', text_color: '#123456' }, { text: 'Second' }],
+    };
+    expect(updateCardText(data, 0, 'Updated').texts).toEqual([
+      { text: 'Updated', text_color: '#123456' }, { text: 'Second' },
+    ]);
+    expect(data.texts[0].text).toBe('First');
+  });
+
+  it('allows clearing a description without restoring its legacy value', () => {
+    expect(getCardTexts(updateCardText({ description: 'Original', texts: [] }, 0, '')))
+      .toEqual([{ text: '' }]);
+  });
+});
+
+describe('shared grid card icon design', () => {
+  it('shares icon styling without replacing each card icon', () => {
+    const result = applyGridCardTemplate(
+      {
+        icon: '<svg>template</svg>',
+        icon_type: 'svg',
+        icon_size: 48,
+        icon_color: '#FF0000',
+        icon_background: true,
+      },
+      {
+        icon: '<svg>individual</svg>',
+        icon_type: 'svg',
+        icon_size: 20,
+        icon_color: '#000000',
+      },
+      GRID_SHARED_CARD_FIELDS
+    );
+
+    expect(result.icon).toBe('<svg>individual</svg>');
+    expect(result.icon_type).toBe('svg');
+    expect(result.icon_size).toBe(48);
+    expect(result.icon_color).toBe('#FF0000');
+    expect(result.icon_background).toBe(true);
+  });
+});

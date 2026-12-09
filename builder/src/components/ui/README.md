@@ -1,0 +1,25 @@
+# Builder UI
+
+The Builder uses a manually integrated shadcn/ui foundation (Tailwind, CVA and
+`cn`) with the existing palette. `shadcn.css` maps semantic tokens to `ui.css`
+colors, including the existing dark theme and destructive foreground.
+
+Use `ActionButton`, `Input`, `Textarea` and `NativeSelect` from `primitives` for
+native controls. Always specify `type="submit"` for a form submission; other
+buttons default to `button`. File, checkbox, radio, color, range and hidden inputs
+retain their native/custom presentation.
+
+The existing `Button`, `TextField`, `ModalDialog`, sliders and pickers retain
+React Aria behavior and API contracts. Shared buttons use the same CVA variants;
+shared text fields use the same appearance tokens. Keep React Aria controls where
+triggers, focus management or press handling rely on them.
+
+Do not add global element styles or redefine shared `.ui-field-*` classes in
+feature CSS. Attribute-scoped compatibility styles keep legacy route styles from
+overriding migrated primitives. Bespoke font choices, status controls, authored
+content previews and plugin-specific controls retain their own presentation.
+
+`components.json` and the `@/` aliases support adding further shadcn components.
+Review generated colors against these semantic tokens and preserve React Aria
+adapters where they are already used. Avoid Tailwind Preflight: the Builder also
+hosts authored content previews that must retain their own CSS.

@@ -1,0 +1,245 @@
+{
+  "id": "tabs",
+  "name": "Tabs",
+  "version": "1.0.0",
+  "wasm": "tabs.wasm",
+  "capabilities": {
+    "ui": true,
+    "db": [],
+    "http": false,
+    "fs": false,
+    "js": true
+  },
+  "metadata": {
+    "description": "Accessible tabbed content with a mobile accordion fallback",
+    "author": "Michał Piasecki",
+    "icon": "🗂️",
+    "ui-category": "Content"
+  },
+  "schema": {
+    "type": "object",
+    "properties": {
+      "items": {
+        "type": "array",
+        "default": [
+          {
+            "label": "Overview",
+            "content": "<p>Introduce this topic with clear, useful information.</p>",
+            "media_type": "none",
+            "image_url": "",
+            "image_alt": "",
+            "video_url": "",
+            "video_title": "",
+            "media_position": "above"
+          },
+          {
+            "label": "Details",
+            "content": "<p>Add supporting details, links, or other rich content here.</p>",
+            "media_type": "none",
+            "image_url": "",
+            "image_alt": "",
+            "video_url": "",
+            "video_title": "",
+            "media_position": "above"
+          }
+        ],
+        "description": "Labels and rich content shown in this tab set",
+        "items": {
+          "type": "object",
+          "properties": {
+            "label": { "type": "string", "default": "New tab" },
+            "content": { "type": "string", "default": "<p>Add tab content here.</p>" },
+            "media_type": {
+              "type": "string",
+              "enum": ["none", "image", "video"],
+              "default": "none"
+            },
+            "image_url": { "type": "string", "default": "" },
+            "image_alt": { "type": "string", "default": "" },
+            "video_url": { "type": "string", "default": "" },
+            "video_title": { "type": "string", "default": "" },
+            "media_position": {
+              "type": "string",
+              "enum": ["above", "below"],
+              "default": "above"
+            }
+          },
+          "required": ["label", "content"]
+        }
+      },
+      "default_tab": {
+        "type": "integer",
+        "minimum": 0,
+        "default": 0,
+        "description": "Zero-based index of the tab selected initially"
+      },
+      "orientation": {
+        "type": "string",
+        "enum": ["horizontal", "vertical"],
+        "default": "horizontal",
+        "description": "Tab layout on larger screens"
+      },
+      "style": {
+        "type": "string",
+        "enum": ["underline", "pills", "boxed"],
+        "default": "underline",
+        "description": "Visual treatment for the tab controls"
+      },
+      "tab_alignment": {
+        "type": "string",
+        "enum": ["left", "center", "right"],
+        "default": "left",
+        "description": "Horizontal alignment of the tab controls"
+      },
+      "tab_width": {
+        "type": "string",
+        "enum": ["equal", "auto"],
+        "default": "equal",
+        "description": "Make tab controls share the full width or fit their content"
+      },
+      "tab_padding_x": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 48,
+        "multipleOf": 1,
+        "default": 16,
+        "description": "Horizontal space inside each tab control"
+      },
+      "tab_padding_y": {
+        "type": "number",
+        "minimum": 4,
+        "maximum": 32,
+        "multipleOf": 1,
+        "default": 12,
+        "description": "Vertical space inside each tab control"
+      },
+      "gap": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 48,
+        "multipleOf": 1,
+        "default": 8,
+        "description": "Space between tab controls"
+      },
+      "content_padding": {
+        "type": "number",
+        "minimum": 8,
+        "maximum": 64,
+        "multipleOf": 1,
+        "default": 24,
+        "description": "Space inside each content panel"
+      },
+      "border_radius": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 32,
+        "multipleOf": 1,
+        "default": 8,
+        "description": "Corner radius for controls and panels"
+      },
+      "content_border": {
+        "type": "boolean",
+        "default": true,
+        "description": "Show a border around the tab content"
+      },
+      "content_background": {
+        "type": "boolean",
+        "default": true,
+        "description": "Show the theme surface behind the tab content"
+      },
+      "custom_class": {
+        "type": "string",
+        "default": "",
+        "description": "Extra CSS classes on the tab set"
+      }
+    },
+    "required": []
+  },
+  "ui_config": {
+    "order": ["items", "default_tab", "orientation", "style", "tab_width", "tab_alignment", "tab_padding_x", "tab_padding_y", "gap", "content_padding", "content_border", "content_background", "border_radius", "custom_class"],
+    "groups": {
+      "content": { "label": "Tabs", "fields": ["items", "default_tab"] },
+      "layout": { "label": "Layout", "fields": ["orientation", "style", "tab_width", "tab_alignment", "tab_padding_x", "tab_padding_y", "gap", "content_padding", "content_border", "content_background", "border_radius"] },
+      "advanced": { "label": "Advanced", "fields": ["custom_class"] }
+    },
+    "fields": {
+      "items": {
+        "label": "Tabs",
+        "type": "array",
+        "itemLabel": "Tab",
+        "addLabel": "Add tab",
+        "defaultItem": {
+          "label": "New tab",
+          "content": "<p>Add tab content here.</p>",
+          "media_type": "none",
+          "image_url": "",
+          "image_alt": "",
+          "video_url": "",
+          "video_title": "",
+          "media_position": "above"
+        },
+        "fields": {
+          "label": { "label": "Label", "placeholder": "Tab label" },
+          "content": { "label": "Content", "type": "richtext", "placeholder": "Write the tab content" },
+          "media_type": { "label": "Media", "type": "select" },
+          "image_url": { "label": "Image", "type": "image" },
+          "image_alt": { "label": "Alternative text" },
+          "video_url": { "label": "Video URL" },
+          "video_title": { "label": "Video title" },
+          "media_position": { "label": "Media position", "type": "select" }
+        }
+      },
+      "default_tab": {
+        "label": "Default tab",
+        "type": "number",
+        "help": "The first tab is 0, the second is 1, and so on"
+      },
+      "orientation": {
+        "label": "Layout",
+        "type": "visual-select",
+        "columns": 2,
+        "options": [
+          { "value": "horizontal", "label": "Horizontal" },
+          { "value": "vertical", "label": "Vertical" }
+        ]
+      },
+      "style": {
+        "label": "Tab style",
+        "type": "visual-select",
+        "columns": 3,
+        "options": [
+          { "value": "underline", "label": "Underline" },
+          { "value": "pills", "label": "Pills" },
+          { "value": "boxed", "label": "Boxed" }
+        ]
+      },
+      "tab_alignment": {
+        "label": "Tab alignment",
+        "type": "visual-select",
+        "columns": 3,
+        "options": [
+          { "value": "left", "label": "Left" },
+          { "value": "center", "label": "Center" },
+          { "value": "right", "label": "Right" }
+        ]
+      },
+      "tab_width": {
+        "label": "Tab width",
+        "type": "visual-select",
+        "columns": 2,
+        "options": [
+          { "value": "equal", "label": "Fill equally" },
+          { "value": "auto", "label": "Fit content" }
+        ]
+      },
+      "tab_padding_x": { "label": "Tab horizontal padding", "type": "range", "suffix": " px" },
+      "tab_padding_y": { "label": "Tab vertical padding", "type": "range", "suffix": " px" },
+      "gap": { "label": "Tab spacing", "type": "range", "suffix": " px" },
+      "content_padding": { "label": "Content padding", "type": "range", "suffix": " px" },
+      "content_border": { "label": "Content border" },
+      "content_background": { "label": "Content background" },
+      "border_radius": { "label": "Corner radius", "type": "range", "suffix": " px" },
+      "custom_class": { "label": "Custom CSS class", "placeholder": "my-tabs" }
+    }
+  }
+}

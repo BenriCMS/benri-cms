@@ -1,0 +1,6 @@
+package component:card;
+
+/// The plugin world
+world plugin {
+    export render: func(data: string, context: string) -> string;
+}

@@ -1,0 +1,54 @@
+[package]
+name = "benri-core"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+license = "GPL-3.0-only"
+
+[dependencies]
+cms-plugin-utils = { path = "../crates/render-utils" }
+futures = "0.3"
+# HTTP server
+axum = { version = "0.7", features = ["multipart"] }
+tokio = { version = "1", features = ["full"] }
+tower = "0.4"
+tower-http = { version = "0.5", features = ["fs", "cors", "trace", "compression-gzip", "compression-br"] }
+
+# PostgreSQL database with connection pooling and migrations
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio-rustls", "postgres", "json", "migrate", "macros"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0", features = ["preserve_order"] }
+
+# WASM runtime with component model
+wasmtime = { version = "31.0", features = ["component-model"] }
+wasmtime-wasi = "31.0"
+
+# Utilities
+anyhow = "1.0"
+thiserror = "1.0"
+uuid = { version = "1.0", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+url = "2.5"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+
+# Validation
+jsonschema = "0.17"
+
+# File watching for hot-reload
+notify = { version = "6.1", default-features = false, features = ["macos_fsevent"] }
+notify-debouncer-mini = "0.4"
+
+# JavaScript minification (SWC-based, stable)
+mni = "0.1"
+
+# Caching
+quick_cache = "0.6"
+argon2 = "0.5"
+rand_core = { version = "0.6", features = ["getrandom"] }
+sha2 = "0.10"
+subtle = "2.6"
+lettre = { version = "0.11", default-features = false, features = ["tokio1-rustls-tls", "builder", "smtp-transport"] }
+async-trait = "0.1"

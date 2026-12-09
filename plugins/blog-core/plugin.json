@@ -1,0 +1,150 @@
+{
+  "id": "blog-core",
+  "name": "Blog Core",
+  "version": "1.2.0",
+  "wasm": "blog_core.wasm",
+  "type": "core",
+  "capabilities": {
+    "ui": false,
+    "db": ["blog_posts", "blog_authors"],
+    "http": false,
+    "fs": false,
+    "js": false
+  },
+  "dependencies": {
+    "plugins": []
+  },
+  "metadata": {
+    "description": "Core blog plugin that manages the blog_posts table. Other blog plugins depend on this.",
+    "author": "Michał Piasecki",
+    "icon": "📚"
+  },
+  "schema": {
+    "type": "object",
+    "description": "Blog post schema",
+    "properties": {
+      "title": {
+        "type": "string",
+        "description": "Post title"
+      },
+      "slug": {
+        "type": "string",
+        "description": "Optional web address for this post. Leave it blank to create one automatically from the title."
+      },
+      "excerpt": {
+        "type": "string",
+        "description": "Optional short summary shown in blog lists"
+      },
+      "author": {
+        "type": "string",
+        "description": "Optional author name"
+      },
+      "author_id": {
+        "type": "string",
+        "description": "Optional author record ID"
+      },
+      "tags": {
+        "type": "string",
+        "description": "Optional tags separated by commas"
+      },
+      "reading_time": {
+        "type": "integer",
+        "minimum": 1,
+        "description": "Optional reading time in minutes. Leave blank to estimate it from the post content."
+      },
+      "content": {
+        "type": "string",
+        "description": "Post content (HTML)"
+      },
+      "content_blocks": {
+        "type": "array",
+        "description": "Structured post content used by the visual blog editor."
+      },
+      "status": {
+        "type": "string",
+        "enum": ["draft", "scheduled", "published", "archived"],
+        "description": "Post status"
+      },
+      "published_at": {
+        "type": "string",
+        "description": "Publication date (ISO 8601)"
+      },
+      "featured_image": {
+        "type": "string",
+        "description": "URL to featured image"
+      },
+      "seo_title": {
+        "type": "string",
+        "description": "Optional search title"
+      },
+      "seo_description": {
+        "type": "string",
+        "description": "Optional search description"
+      },
+      "canonical_url": {
+        "type": "string",
+        "description": "Optional canonical URL"
+      },
+      "social_title": {
+        "type": "string",
+        "description": "Optional social sharing title"
+      },
+      "social_description": {
+        "type": "string",
+        "description": "Optional social sharing description"
+      },
+      "social_image": {
+        "type": "string",
+        "description": "Optional social sharing image"
+      },
+      "seo_index": {
+        "type": "boolean",
+        "default": true
+      },
+      "seo_follow": {
+        "type": "boolean",
+        "default": true
+      },
+      "include_in_sitemap": {
+        "type": "boolean",
+        "default": true
+      },
+      "sitemap_priority": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "change_frequency": {
+        "type": "string",
+        "enum": ["always", "hourly", "daily", "weekly", "monthly", "yearly", "never"]
+      }
+    },
+    "required": ["title", "content"],
+    "order": [
+      "title",
+      "slug",
+      "excerpt",
+      "author",
+      "author_id",
+      "tags",
+      "reading_time",
+      "featured_image",
+      "seo_title",
+      "seo_description",
+      "canonical_url",
+      "social_title",
+      "social_description",
+      "social_image",
+      "seo_index",
+      "seo_follow",
+      "include_in_sitemap",
+      "sitemap_priority",
+      "change_frequency",
+      "content_blocks",
+      "content",
+      "status",
+      "published_at"
+    ]
+  },
+  "ui_config": null
+}

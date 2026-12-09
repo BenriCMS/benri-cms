@@ -1,0 +1,505 @@
+.admin-sidebar {
+  position: relative;
+  z-index: 50;
+  width: 248px;
+  min-width: 248px;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border-color);
+  transition:
+    width 180ms ease,
+    min-width 180ms ease,
+    transform 180ms ease;
+}
+
+.admin-sidebar.is-collapsed {
+  width: 58px;
+  min-width: 58px;
+}
+
+.admin-sidebar-header {
+  min-height: 64px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.admin-brand {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-brand-mark,
+.mobile-brand-mark {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  color: #fff;
+  background: linear-gradient(145deg, #ff875f, #f65d35);
+  box-shadow: 0 5px 14px rgba(246, 93, 53, 0.25);
+  font-weight: 750;
+}
+
+.admin-brand-copy,
+.admin-account-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-brand-copy strong,
+.admin-account-copy strong {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-brand-copy small,
+.admin-account-copy small {
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-sidebar-collapse {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--text-secondary);
+  background: var(--bg-secondary);
+  cursor: pointer;
+}
+
+.admin-sidebar-collapse:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.admin-sidebar-collapse svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.admin-navigation {
+  flex: 1;
+  min-height: 0;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+}
+
+.admin-nav-link {
+  min-height: 38px;
+  padding: 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 9px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 550;
+  transition:
+    color 140ms ease,
+    background 140ms ease;
+}
+
+.admin-nav-link:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.admin-nav-link--active {
+  color: var(--accent-color);
+  background: var(--accent-color-alpha);
+}
+
+.admin-nav-icon {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.admin-sidebar-footer {
+  position: relative;
+  padding: 5px 6px 6px;
+  border-top: 1px solid var(--border-color);
+}
+
+.admin-account {
+  position: relative;
+  min-height: 42px;
+  padding: 4px 5px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-avatar {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-color);
+  border-radius: 50%;
+  color: var(--text-secondary);
+  background: var(--bg-tertiary);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.admin-avatar::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  bottom: 0;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--bg-secondary);
+  border-radius: 50%;
+  background: #22c55e;
+}
+
+.admin-account-copy {
+  flex: 1;
+}
+
+.admin-account-menu {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--text-muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.admin-account-menu:hover {
+  border-color: var(--border-color);
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.admin-account-menu--open {
+  border-color: var(--border-color);
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.admin-account-menu svg {
+  width: 17px;
+  height: 17px;
+  fill: currentColor;
+}
+
+.admin-sidebar.is-collapsed .admin-brand-copy,
+.admin-sidebar.is-collapsed .admin-nav-link span,
+.admin-sidebar.is-collapsed .admin-account-copy,
+.admin-sidebar.is-collapsed .admin-account-menu {
+  display: none;
+}
+
+.admin-sidebar.is-collapsed .admin-sidebar-header {
+  min-height: 56px;
+  justify-content: center;
+  padding: 8px;
+}
+
+.admin-sidebar.is-collapsed .admin-brand {
+  flex: none;
+}
+
+.admin-sidebar.is-collapsed .admin-brand-mark {
+  width: 34px;
+  height: 34px;
+  flex-basis: 34px;
+  border-radius: 10px;
+}
+
+.admin-sidebar.is-collapsed .admin-sidebar-collapse {
+  position: absolute;
+  top: 12px;
+  right: -14px;
+  width: 28px;
+  height: 28px;
+  flex-basis: 28px;
+  z-index: 2;
+  border-color: var(--border-color);
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12);
+}
+
+.admin-sidebar.is-collapsed .admin-navigation {
+  padding: 6px 5px;
+  gap: 3px;
+}
+
+.admin-sidebar.is-collapsed .admin-nav-link {
+  min-height: 36px;
+  justify-content: center;
+  padding-inline: 0;
+  border-radius: 8px;
+}
+
+.admin-sidebar.is-collapsed .admin-sidebar-footer {
+  padding: 4px 5px 5px;
+}
+
+.admin-sidebar.is-collapsed .admin-account {
+  min-height: 38px;
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.admin-sidebar.is-collapsed .admin-avatar {
+  width: 30px;
+  height: 30px;
+  flex-basis: 30px;
+}
+
+.admin-sidebar-backdrop {
+  display: none;
+}
+
+.admin-account-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  border: 0;
+  background: rgba(15, 23, 42, 0.24);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.admin-account-drawer-backdrop.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.admin-account-drawer {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 7px);
+  left: 0;
+  z-index: 2;
+  width: auto;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 11px;
+  background: var(--bg-secondary);
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.18);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(18px) scale(0.98);
+  transform-origin: left bottom;
+  transition:
+    opacity 160ms ease,
+    transform 180ms ease;
+}
+
+.admin-account-drawer--open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+
+.admin-account-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px 7px 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.admin-account-drawer-link > span {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.admin-account-drawer-header > strong,
+.admin-account-drawer-link strong {
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+
+.admin-account-drawer-link small {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+.admin-account-drawer-close {
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--text-muted);
+  background: transparent;
+  font-size: 1.25rem;
+  cursor: pointer;
+}
+
+.admin-account-drawer-close:hover {
+  border-color: var(--border-color);
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
+.admin-account-drawer-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px;
+}
+
+.admin-account-drawer-link {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 9px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--text-primary);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.admin-account-drawer-link:hover,
+.admin-account-drawer-link--active {
+  color: var(--accent-color);
+  background: var(--accent-color-alpha);
+}
+
+.admin-account-drawer-link .admin-nav-icon {
+  width: 18px;
+  height: 18px;
+  flex-basis: 18px;
+}
+
+.admin-account-drawer-link--logout {
+  margin-top: 4px;
+  border-top: 1px solid var(--border-color);
+  border-radius: 0 0 8px 8px;
+  color: var(--text-muted);
+}
+
+.admin-account-drawer-link:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+
+.admin-account-drawer-link:disabled:hover {
+  color: var(--text-muted);
+  background: transparent;
+}
+
+@media (max-width: 760px) {
+  .admin-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: min(280px, calc(100vw - 42px));
+    min-width: 0;
+    box-shadow: 18px 0 48px rgba(15, 23, 42, 0.18);
+    transform: translateX(-105%);
+  }
+
+  .admin-sidebar.is-collapsed {
+    width: min(280px, calc(100vw - 42px));
+    min-width: 0;
+  }
+
+  .admin-sidebar.is-mobile-open {
+    transform: translateX(0);
+  }
+
+  .admin-sidebar.is-collapsed .admin-sidebar-header {
+    min-height: 64px;
+    padding: 10px 12px;
+    flex-direction: row;
+  }
+
+  .admin-sidebar.is-collapsed .admin-brand-copy,
+  .admin-sidebar.is-collapsed .admin-nav-link span,
+  .admin-sidebar.is-collapsed .admin-account-copy,
+  .admin-sidebar.is-collapsed .admin-account-menu {
+    display: flex;
+  }
+
+  .admin-sidebar.is-collapsed .admin-nav-link {
+    justify-content: flex-start;
+    padding-inline: 12px;
+  }
+
+  .admin-sidebar.is-collapsed .admin-account {
+    justify-content: flex-start;
+    padding-inline: 8px;
+  }
+
+  .admin-sidebar-collapse {
+    display: none;
+  }
+
+  .admin-sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: block;
+    border: 0;
+    background: rgba(15, 23, 42, 0.42);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease;
+  }
+
+  .admin-sidebar-backdrop.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}

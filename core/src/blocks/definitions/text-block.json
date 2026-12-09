@@ -1,0 +1,138 @@
+{
+  "id": "text-block",
+  "name": "Text Block",
+  "version": "1.0.0",
+  "capabilities": {
+    "ui": true,
+    "db": [],
+    "http": false,
+    "fs": false
+  },
+  "metadata": {
+    "description": "A simple text block for displaying formatted text",
+    "author": "Michał Piasecki",
+    "icon": "📝",
+    "ui-category": "Content"
+  },
+  "schema": {
+    "type": "object",
+    "properties": {
+      "content": {
+        "type": "string",
+        "description": "Text content shown on the page",
+        "default": ""
+      },
+      "size": {
+        "type": "string",
+        "enum": ["default", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl"],
+        "default": "default",
+        "description": "Text size"
+      },
+      "font_family": {
+        "type": "string",
+        "default": "inherit",
+        "description": "Text font"
+      },
+      "text_decoration": {
+        "type": "array",
+        "description": "Text decoration",
+        "items": {
+          "type": "string",
+          "enum": ["none", "underline", "bold", "italic"]
+        },
+        "default": ["none"]
+      },
+      "color": {
+        "type": "string",
+        "description": "Text color"
+      },
+      "align": {
+        "type": "string",
+        "enum": ["left", "center", "right"],
+        "default": "left",
+        "description": "Text alignment"
+      },
+      "line_height": {
+        "type": "number",
+        "minimum": 1,
+        "maximum": 2,
+        "multipleOf": 0.05,
+        "default": 1.5,
+        "description": "Space between lines of text"
+      },
+      "spacing_top": {
+        "type": "string",
+        "enum": ["none", "xs", "sm", "md", "lg", "xl", "2xl", "3xl"],
+        "default": "lg",
+        "description": "Top spacing"
+      },
+      "spacing_bottom": {
+        "type": "string",
+        "enum": ["none", "xs", "sm", "md", "lg", "xl", "2xl", "3xl"],
+        "default": "lg",
+        "description": "Bottom spacing"
+      },
+      "spacing_sides": {
+        "type": "string",
+        "enum": ["none", "xs", "sm", "md", "lg", "xl", "2xl", "3xl"],
+        "default": "none",
+        "description": "Side spacing"
+      }
+    },
+    "required": []
+  },
+  "ui_config": {
+    "order": [
+      "text_decoration",
+      "color",
+      "line_height",
+      "align",
+      "spacing_top",
+      "spacing_bottom",
+      "spacing_sides"
+    ],
+    "groups": {
+      "typography": {
+        "label": "Text Style",
+        "fields": ["text_decoration", "color", "line_height"]
+      },
+      "layout": {
+        "label": "Layout",
+        "fields": ["align", "spacing_top", "spacing_bottom", "spacing_sides"]
+      }
+    },
+    "fields": {
+      "content": {
+        "label": "Content",
+        "type": "richtext",
+        "placeholder": "Enter your content here..."
+      },
+      "text_decoration": {
+        "label": "Decoration"
+      },
+      "color": {
+        "label": "Text Color",
+        "type": "color"
+      },
+      "line_height": {
+        "label": "Line Height",
+        "type": "range",
+        "suffix": " em"
+      },
+      "align": {
+        "label": "Alignment",
+        "type": "visual-select",
+        "visualType": "alignment"
+      },
+      "spacing_top": {
+        "label": "Top Spacing"
+      },
+      "spacing_bottom": {
+        "label": "Bottom Spacing"
+      },
+      "spacing_sides": {
+        "label": "Side Spacing"
+      }
+    }
+  }
+}

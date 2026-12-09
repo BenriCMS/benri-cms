@@ -1,0 +1,152 @@
+.editable-block {
+  position: relative;
+  min-height: 40px;
+  transition: outline 0.2s;
+  /* Don't set cursor here - let dragHandleProps handle it */
+  /* Don't force width - let flex container control it */
+  width: auto;
+  max-width: 100%;
+}
+
+.editable-block[data-dragging='true'] {
+  cursor: grabbing;
+}
+
+.editable-block-hovered {
+  outline: 2px solid #4a90e2;
+  outline-offset: 2px;
+}
+
+.editable-block-dragging {
+  opacity: 0.5;
+}
+
+.editable-block-content {
+  pointer-events: auto;
+}
+
+.editable-block-overlay {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: rgba(74, 144, 226, 0.9);
+  color: white;
+  padding: 0.25rem 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  z-index: 10;
+  font-size: 0.75rem;
+  font-weight: 500;
+  border-radius: 0 0 0 4px;
+}
+
+.editable-block-label {
+  white-space: nowrap;
+}
+
+.editable-block-shadow-host {
+  min-height: 40px;
+  display: block;
+  /* Reset all inherited styles */
+  all: initial;
+  display: block;
+  /* Prevent style inheritance from builder */
+  font-family: initial;
+  font-size: initial;
+  color: initial;
+  background: initial;
+  margin: 0;
+  padding: 0;
+  border: none;
+  box-sizing: border-box;
+  /* Don't force width - let flex container control it */
+  width: auto;
+  max-width: 100%;
+}
+
+.editable-block-drag-handle-visible {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  pointer-events: none;
+  user-select: none;
+  font-size: 1rem;
+  opacity: 0.7;
+  background: rgba(74, 144, 226, 0.95);
+  color: white;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  z-index: 15;
+  transition: opacity 0.2s;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.editable-block:hover .editable-block-drag-handle-visible {
+  opacity: 1;
+}
+
+.editable-block-action-button {
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: white;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: background 0.2s;
+}
+
+.editable-block-action-button:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.editable-block-action-button--danger:hover {
+  background: rgba(220, 53, 69, 0.8);
+}
+
+.editable-block-empty {
+  border: 2px dashed #ccc;
+  background: #f9f9f9;
+}
+
+.editable-block-placeholder {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+  pointer-events: auto;
+  cursor: pointer;
+  min-height: 60px;
+}
+
+.editable-block-placeholder-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  color: #666;
+  font-size: 0.875rem;
+}
+
+.editable-block-placeholder-icon {
+  font-size: 2rem;
+  opacity: 0.5;
+}
+
+.editable-block-placeholder-text {
+  font-weight: 500;
+}
+
+.editable-block-empty:hover .editable-block-placeholder {
+  background: rgba(74, 144, 226, 0.05);
+}
+
+.editable-block-empty:hover .editable-block-placeholder-content {
+  color: #4a90e2;
+}

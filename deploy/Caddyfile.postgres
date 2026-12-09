@@ -1,0 +1,4 @@
+{$CMS_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy cms:8080
+}

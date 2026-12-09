@@ -1,0 +1,49 @@
+# Rust
+target/
+Cargo.lock
+!core/Cargo.lock
+!plugins/data-table/Cargo.lock
+*.db
+*.db-shm
+*.db-wal
+
+# Node
+node_modules/
+dist/
+build/
+coverage/
+*.log
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build artifacts
+.builder-cache/
+*.wasm
+
+# Runtime files
+.env
+.env.*
+!.env.example
+.run.pid*
+logs/
+uploads/
+
+
+bindings.rs
+!plugins/data-table/src/bindings.rs
+
+# Python documentation/demo tooling
+__pycache__/
+*.pyc
+
+# Isolated local product website configuration, credentials and uploads
+.local/

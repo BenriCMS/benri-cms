@@ -1,0 +1,179 @@
+{
+  "id": "button",
+  "name": "Button",
+  "version": "1.1.0",
+  "capabilities": {
+    "ui": true,
+    "db": [],
+    "http": false,
+    "fs": false,
+    "js": true
+  },
+  "metadata": {
+    "description": "A single customizable link or action button",
+    "author": "Michał Piasecki",
+    "icon": "🔘",
+    "ui-category": "Content"
+  },
+  "schema": {
+    "type": "object",
+    "properties": {
+      "text": {
+        "type": "string",
+        "default": "Button",
+        "description": "Button label edited directly in the page preview"
+      },
+      "url": {
+        "type": "string",
+        "default": "#",
+        "description": "Page or website the button opens"
+      },
+      "action": {
+        "type": "string",
+        "default": "",
+        "description": "Optional JavaScript action used when URL is empty"
+      },
+      "variant": {
+        "type": "string",
+        "enum": ["solid", "outline", "ghost", "gradient"],
+        "default": "solid",
+        "description": "Button visual style"
+      },
+      "size": {
+        "type": "string",
+        "enum": ["xs", "sm", "md", "lg", "xl"],
+        "default": "md",
+        "description": "Button size"
+      },
+      "background_color": { "type": "string", "default": "", "description": "Custom button background color" },
+      "text_color": { "type": "string", "default": "", "description": "Custom button text color" },
+      "border_color": { "type": "string", "default": "", "description": "Custom button border color" },
+      "border_width": { "type": "number", "minimum": 0, "maximum": 8, "multipleOf": 1, "default": 2, "description": "Button border thickness" },
+      "border_radius": { "type": "string", "enum": ["default", "none", "sm", "md", "lg", "xl", "full"], "default": "default", "description": "Button corner radius" },
+      "icon": {
+        "type": "string",
+        "default": "",
+        "description": "Optional button icon"
+      },
+      "icon_position": {
+        "type": "string",
+        "enum": ["left", "right"],
+        "default": "right",
+        "description": "Icon position relative to the label"
+      },
+      "alignment": {
+        "type": "string",
+        "enum": ["left", "center", "right"],
+        "default": "left",
+        "description": "Button alignment within the available space"
+      },
+      "new_tab": {
+        "type": "boolean",
+        "default": false,
+        "description": "Open the URL in a new tab"
+      },
+      "disabled": {
+        "type": "boolean",
+        "default": false,
+        "description": "Disable the button"
+      },
+      "custom_class": {
+        "type": "string",
+        "default": "",
+        "description": "Additional CSS class for advanced styling"
+      }
+    }
+  },
+  "ui_config": {
+    "order": [
+      "url",
+      "new_tab",
+      "variant",
+      "size",
+      "background_color",
+      "text_color",
+      "border_color",
+      "border_width",
+      "border_radius",
+      "icon",
+      "icon_position",
+      "alignment",
+      "disabled",
+      "action",
+      "custom_class"
+    ],
+    "groups": {
+      "advanced": {
+        "label": "Advanced",
+        "fields": ["action", "custom_class"],
+        "collapsible": true
+      }
+    },
+    "fields": {
+      "url": {
+        "label": "Link URL",
+        "placeholder": "/page"
+      },
+      "action": {
+        "label": "Action",
+        "placeholder": "Optional JavaScript action"
+      },
+      "variant": {
+        "label": "Style",
+        "type": "visual-select",
+        "options": [
+          { "value": "solid", "label": "Solid" },
+          { "value": "outline", "label": "Outline" },
+          { "value": "ghost", "label": "Ghost" },
+          { "value": "gradient", "label": "Gradient" }
+        ]
+      },
+      "size": {
+        "label": "Size",
+        "type": "visual-select",
+        "visualType": "size"
+      },
+      "background_color": { "label": "Background Color", "type": "color" },
+      "text_color": { "label": "Text Color", "type": "color" },
+      "border_color": { "label": "Border Color", "type": "color" },
+      "border_width": { "label": "Border Thickness", "type": "range", "suffix": "px" },
+      "border_radius": {
+        "label": "Corner Radius",
+        "type": "select",
+        "options": [
+          { "value": "default", "label": "Default" },
+          { "value": "none", "label": "None" },
+          { "value": "sm", "label": "Small" },
+          { "value": "md", "label": "Medium" },
+          { "value": "lg", "label": "Large" },
+          { "value": "xl", "label": "Extra Large" },
+          { "value": "full", "label": "Pill" }
+        ]
+      },
+      "icon": {
+        "label": "Icon",
+        "type": "phosphor-icon-rich"
+      },
+      "icon_position": {
+        "label": "Icon position",
+        "type": "visual-select"
+      },
+      "alignment": {
+        "label": "Alignment",
+        "type": "visual-select"
+      },
+      "new_tab": {
+        "label": "Open in new tab",
+        "type": "switch"
+      },
+      "disabled": {
+        "label": "Disabled",
+        "type": "switch"
+      },
+      "custom_class": {
+        "label": "Custom CSS class",
+        "placeholder": "my-button"
+      }
+    }
+  }
+}

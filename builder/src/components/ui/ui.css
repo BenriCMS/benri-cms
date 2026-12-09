@@ -1,0 +1,273 @@
+:root {
+  --ui-color-bg: #f6f7f9;
+  --ui-color-surface: #ffffff;
+  --ui-color-surface-subtle: #f8fafc;
+  --ui-color-border: #d9dee7;
+  --ui-color-border-strong: #c4ccd8;
+  --ui-color-text: #1f2937;
+  --ui-color-text-muted: #667085;
+  --ui-color-primary: #2563eb;
+  --ui-color-primary-hover: #1d4ed8;
+  --ui-color-primary-soft: #eff6ff;
+  --ui-color-danger: #dc2626;
+  --ui-color-danger-hover: #b91c1c;
+  --ui-color-danger-text: #ffffff;
+  --ui-radius-sm: 4px;
+  --ui-radius-md: 6px;
+  --ui-radius-lg: 8px;
+  --ui-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
+  --ui-shadow-md: 0 8px 20px rgba(16, 24, 40, 0.12);
+  --ui-shadow-lg: 0 24px 64px rgba(16, 24, 40, 0.24);
+  --ui-focus-ring: 0 0 0 3px rgba(37, 99, 235, 0.2);
+  --ui-font-mono: 'SF Mono', 'Monaco', 'Consolas', monospace;
+}
+
+:root[data-admin-theme='dark'] {
+  --ui-color-bg: var(--bg-primary);
+  --ui-color-surface: var(--bg-secondary);
+  --ui-color-surface-subtle: var(--bg-tertiary);
+  --ui-color-border: var(--border-color);
+  --ui-color-border-strong: #475569;
+  --ui-color-text: var(--text-primary);
+  --ui-color-text-muted: var(--text-muted);
+  --ui-color-primary: var(--accent-color);
+  --ui-color-primary-hover: var(--accent-hover);
+  --ui-color-primary-soft: var(--accent-color-alpha);
+  --ui-color-danger: #f87171;
+  --ui-color-danger-hover: #fca5a5;
+  --ui-color-danger-text: #111827;
+}
+
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 38px;
+  padding: 0.5rem 0.875rem;
+  border: 1px solid transparent;
+  border-radius: var(--ui-radius-md);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.ui-button--sm {
+  min-height: 32px;
+  padding: 0.4rem 0.7rem;
+  font-size: 0.8125rem;
+}
+
+.ui-button--xs {
+  min-height: 26px;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.75rem;
+}
+
+.ui-button--primary {
+  background: var(--ui-color-primary);
+  color: #ffffff;
+  border-color: var(--ui-color-primary);
+}
+
+.ui-button--primary:hover,
+.ui-button--primary[data-hovered] {
+  background: var(--ui-color-primary-hover);
+  border-color: var(--ui-color-primary-hover);
+}
+
+.ui-button--secondary {
+  background: var(--ui-color-surface);
+  color: var(--ui-color-text);
+  border-color: var(--ui-color-border);
+  box-shadow: var(--ui-shadow-sm);
+}
+
+.ui-button--secondary:hover,
+.ui-button--secondary[data-hovered] {
+  background: var(--ui-color-surface-subtle);
+  border-color: var(--ui-color-border-strong);
+}
+
+.ui-button--danger {
+  background: var(--ui-color-danger);
+  color: var(--ui-color-danger-text);
+  border-color: var(--ui-color-danger);
+}
+
+.ui-button--danger:hover,
+.ui-button--danger[data-hovered] {
+  background: var(--ui-color-danger-hover);
+  border-color: var(--ui-color-danger-hover);
+}
+
+.ui-button--ghost {
+  background: transparent;
+  color: var(--ui-color-text-muted);
+  border-color: transparent;
+}
+
+.ui-button--ghost:hover,
+.ui-button--ghost[data-hovered] {
+  background: var(--ui-color-surface-subtle);
+  color: var(--ui-color-text);
+}
+
+.ui-button:focus-visible,
+.ui-button[data-focus-visible] {
+  outline: none;
+  box-shadow: var(--ui-focus-ring);
+}
+
+.ui-button[disabled],
+.ui-button[data-disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.ui-field-label {
+  color: var(--ui-color-text);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.ui-field-input,
+.ui-field-select,
+.ui-field-textarea {
+  width: 100%;
+  min-height: 38px;
+  padding: 0.55rem 0.7rem;
+  color: var(--ui-color-text);
+  background: var(--ui-color-surface);
+  border: 1px solid var(--ui-color-border);
+  border-radius: var(--ui-radius-md);
+  font: inherit;
+  font-size: 0.875rem;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.ui-field-textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.ui-field-input:focus,
+.ui-field-select:focus,
+.ui-field-textarea:focus,
+.ui-field-input[data-focused],
+.ui-field-select[data-focused],
+.ui-field-textarea[data-focused] {
+  outline: none;
+  border-color: var(--ui-color-primary);
+  box-shadow: var(--ui-focus-ring);
+}
+
+.ui-field-description {
+  color: var(--ui-color-text-muted);
+  font-size: 0.75rem;
+}
+
+.ui-field-error {
+  color: var(--ui-color-danger);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.ui-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgba(15, 23, 42, 0.52);
+  backdrop-filter: blur(3px);
+}
+
+.ui-modal-overlay[data-entering] {
+  animation: ui-fade-in 0.14s ease-out;
+}
+
+.ui-modal {
+  width: min(100%, 480px);
+  max-height: calc(100vh - 3rem);
+  overflow: hidden;
+  background: var(--ui-color-surface);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: var(--ui-radius-lg);
+  box-shadow: var(--ui-shadow-lg);
+}
+
+.ui-modal--wide {
+  width: min(100%, 640px);
+}
+
+.ui-dialog {
+  display: flex;
+  max-height: inherit;
+  flex-direction: column;
+  outline: none;
+}
+
+.ui-dialog-header,
+.ui-dialog-footer {
+  display: flex;
+  align-items: center;
+  padding: 1rem 1.25rem;
+  background: var(--ui-color-surface-subtle);
+}
+
+.ui-dialog-header {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--ui-color-border);
+}
+
+.ui-dialog-title {
+  margin: 0;
+  color: var(--ui-color-text);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.ui-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.25rem;
+  overflow-y: auto;
+}
+
+.ui-dialog-footer {
+  justify-content: flex-end;
+  gap: 0.75rem;
+  border-top: 1px solid var(--ui-color-border);
+}
+
+@keyframes ui-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}

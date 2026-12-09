@@ -1,0 +1,435 @@
+{
+  "id": "blog-list",
+  "name": "Posts List",
+  "version": "1.0.0",
+  "wasm": "blog_list.wasm",
+  "type": "db-ui",
+  "capabilities": {
+    "ui": true,
+    "db": [],
+    "http": false,
+    "fs": false,
+    "js": true
+  },
+  "dependencies": {
+    "plugins": ["blog-core"]
+  },
+  "metadata": {
+    "description": "Displays a list of blog posts from blog-core with customizable layout and styling",
+    "author": "Michał Piasecki",
+    "icon": "📰",
+    "ui-category": "Blog"
+  },
+  "schema": {
+    "type": "object",
+    "properties": {
+      "layout": {
+        "type": "string",
+        "enum": ["list", "grid", "cards", "minimal"],
+        "default": "cards",
+        "description": "Layout style for displaying posts"
+      },
+      "columns": {
+        "type": "number",
+        "enum": [1, 2, 3, 4],
+        "default": 3,
+        "description": "Number of columns in grid/cards layout"
+      },
+      "posts_per_page": {
+        "type": "number",
+        "default": 10,
+        "description": "Number of posts per page"
+      },
+      "image_focus_x": {
+        "type": "number",
+        "default": 50,
+        "minimum": 0,
+        "maximum": 100
+      },
+      "image_focus_y": {
+        "type": "number",
+        "default": 50,
+        "minimum": 0,
+        "maximum": 100
+      },
+      "show_featured_image": {
+        "type": "boolean",
+        "default": true,
+        "description": "Show featured image for each post"
+      },
+      "show_excerpt": {
+        "type": "boolean",
+        "default": true,
+        "description": "Show excerpt/summary for each post"
+      },
+      "excerpt_length": {
+        "type": "number",
+        "default": 150,
+        "description": "Maximum characters in excerpt"
+      },
+      "show_date": {
+        "type": "boolean",
+        "default": true,
+        "description": "Show publication date"
+      },
+      "show_author": {
+        "type": "boolean",
+        "default": true,
+        "description": "Show author name"
+      },
+      "show_category": {
+        "type": "boolean",
+        "default": true,
+        "description": "Show post category/tags"
+      },
+      "show_read_time": {
+        "type": "boolean",
+        "default": false,
+        "description": "Show estimated reading time"
+      },
+      "date_format": {
+        "type": "string",
+        "enum": [
+          "day-month-year",
+          "month-day-year",
+          "year-month-day",
+          "relative"
+        ],
+        "default": "day-month-year",
+        "description": "Date display format"
+      },
+      "date_show_time": {
+        "type": "boolean",
+        "default": false,
+        "description": "Show the publication time next to the date"
+      },
+      "order_by": {
+        "type": "string",
+        "enum": ["date_desc", "date_asc", "title_asc", "title_desc"],
+        "default": "date_desc",
+        "description": "Post ordering"
+      },
+      "post_url_pattern": {
+        "type": "string",
+        "default": "/blog/{slug}",
+        "description": "URL pattern for individual posts"
+      },
+      "read_more_text": {
+        "type": "string",
+        "default": "Read more",
+        "description": "Text for the read more link"
+      },
+      "empty_message": {
+        "type": "string",
+        "default": "No posts yet.",
+        "description": "Message shown when no posts are available"
+      },
+      "title": {
+        "type": "string",
+        "description": "Optional section title above the post list"
+      },
+      "title_size": {
+        "type": "string",
+        "enum": ["sm", "md", "lg", "xl", "2xl"],
+        "default": "xl"
+      },
+      "card_style": {
+        "type": "string",
+        "enum": ["elevated", "bordered", "flat", "glass"],
+        "default": "elevated",
+        "description": "Card visual style"
+      },
+      "image_aspect_ratio": {
+        "type": "string",
+        "enum": ["16:9", "4:3", "1:1", "3:2"],
+        "default": "16:9"
+      },
+      "image_position": {
+        "type": "string",
+        "enum": ["top", "left", "right", "background"],
+        "default": "top",
+        "description": "Position of featured image relative to content"
+      },
+      "hover_effect": {
+        "type": "string",
+        "enum": ["none", "lift", "glow", "zoom"],
+        "default": "lift"
+      },
+      "gap": {
+        "type": "string",
+        "default": "1.5rem",
+        "description": "Gap between post items"
+      },
+      "filter_category": {
+        "type": "string",
+        "description": "Only show posts from this category"
+      },
+      "filter_status": {
+        "type": "string",
+        "enum": ["all", "published", "draft"],
+        "default": "published",
+        "description": "Only show posts with this status"
+      },
+      "custom_class": {
+        "type": "string",
+        "description": "Custom CSS class for styling"
+      },
+      "show_pagination": {
+        "type": "boolean",
+        "default": false,
+        "description": "Enable pagination for the post list"
+      },
+      "pagination_style": {
+        "type": "string",
+        "enum": ["numbered", "simple"],
+        "default": "numbered",
+        "description": "Style of pagination controls"
+      },
+      "prev_text": {
+        "type": "string",
+        "default": "← Previous",
+        "description": "Text for previous page button"
+      },
+      "next_text": {
+        "type": "string",
+        "default": "Next →",
+        "description": "Text for next page button"
+      }
+    },
+    "required": []
+  },
+  "ui_config": {
+    "order": [
+      "layout",
+      "columns",
+      "posts_per_page",
+      "show_pagination",
+      "pagination_style",
+      "show_featured_image",
+      "image_focus_x",
+      "image_focus_y",
+      "show_excerpt",
+      "excerpt_length",
+      "show_date",
+      "show_author",
+      "show_category",
+      "show_read_time",
+      "date_format",
+      "date_show_time",
+      "order_by",
+      "filter_status",
+      "post_url_pattern",
+      "read_more_text",
+      "empty_message",
+      "title",
+      "title_size",
+      "card_style",
+      "image_aspect_ratio",
+      "image_position",
+      "hover_effect",
+      "gap",
+      "filter_category",
+      "prev_text",
+      "next_text",
+      "custom_class"
+    ],
+    "groups": {
+      "data": {
+        "label": "📊 Data Source",
+        "fields": [
+          "posts_per_page",
+          "order_by",
+          "filter_category",
+          "filter_status"
+        ]
+      },
+      "layout": {
+        "label": "📐 Layout",
+        "fields": ["layout", "columns", "gap"]
+      },
+      "pagination": {
+        "label": "📄 Pagination",
+        "fields": [
+          "show_pagination",
+          "pagination_style",
+          "prev_text",
+          "next_text"
+        ]
+      },
+      "content": {
+        "label": "📝 Content Display",
+        "fields": [
+          "show_featured_image",
+          "show_excerpt",
+          "excerpt_length",
+          "show_date",
+          "show_author",
+          "show_category",
+          "show_read_time"
+        ]
+      },
+      "formatting": {
+        "label": "✏️ Formatting",
+        "fields": [
+          "date_format",
+          "date_show_time",
+          "post_url_pattern",
+          "read_more_text",
+          "empty_message"
+        ]
+      },
+      "header": {
+        "label": "🏷️ Section Header",
+        "fields": ["title", "title_size"]
+      },
+      "style": {
+        "label": "🎨 Styling",
+        "fields": [
+          "card_style",
+          "image_aspect_ratio",
+          "image_position",
+          "image_focus_x",
+          "image_focus_y",
+          "hover_effect"
+        ]
+      },
+      "advanced": {
+        "label": "⚙️ Advanced",
+        "fields": ["custom_class"]
+      }
+    },
+    "fields": {
+      "image_focus_x": {
+        "label": "Image position horizontal",
+        "type": "range",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "showWhen": { "show_featured_image": true }
+      },
+      "image_focus_y": {
+        "label": "Image position vertical",
+        "type": "range",
+        "min": 0,
+        "max": 100,
+        "step": 1,
+        "showWhen": { "show_featured_image": true }
+      },
+      "layout": {
+        "label": "Layout Style",
+        "type": "visual-select"
+      },
+      "columns": {
+        "label": "Columns",
+        "type": "visual-select"
+      },
+      "posts_per_page": {
+        "label": "Posts per Page",
+        "type": "number"
+      },
+      "show_pagination": {
+        "label": "Enable Pagination",
+        "description": "Show pagination controls when there are more posts than posts_per_page"
+      },
+      "pagination_style": {
+        "label": "Pagination Style",
+        "type": "select",
+        "description": "numbered = page numbers, simple = just prev/next"
+      },
+      "prev_text": {
+        "label": "Previous Button Text",
+        "placeholder": "← Previous"
+      },
+      "next_text": {
+        "label": "Next Button Text",
+        "placeholder": "Next →"
+      },
+      "show_featured_image": {
+        "label": "Show Featured Image"
+      },
+      "show_excerpt": {
+        "label": "Show Excerpt"
+      },
+      "excerpt_length": {
+        "label": "Excerpt Length (characters)",
+        "type": "number"
+      },
+      "show_date": {
+        "label": "Show Date"
+      },
+      "show_author": {
+        "label": "Show Author"
+      },
+      "show_category": {
+        "label": "Show Category"
+      },
+      "show_read_time": {
+        "label": "Show Reading Time"
+      },
+      "date_format": {
+        "label": "Date Format",
+        "type": "select"
+      },
+      "date_show_time": {
+        "label": "Show Time"
+      },
+      "order_by": {
+        "label": "Sort Order",
+        "type": "select"
+      },
+      "filter_status": {
+        "label": "Post Status",
+        "type": "select"
+      },
+      "post_url_pattern": {
+        "label": "Post URL Pattern",
+        "placeholder": "/blog/{slug}"
+      },
+      "read_more_text": {
+        "label": "Read More Text",
+        "placeholder": "Read more"
+      },
+      "empty_message": {
+        "label": "Empty State Message",
+        "placeholder": "No posts yet."
+      },
+      "title": {
+        "label": "Section Title",
+        "placeholder": "Latest Posts"
+      },
+      "title_size": {
+        "label": "Title Size",
+        "type": "visual-select",
+        "visualType": "size"
+      },
+      "card_style": {
+        "label": "Card Style",
+        "type": "visual-select"
+      },
+      "image_aspect_ratio": {
+        "label": "Image Aspect Ratio",
+        "type": "visual-select"
+      },
+      "image_position": {
+        "label": "Image Position",
+        "type": "visual-select"
+      },
+      "hover_effect": {
+        "label": "Hover Effect",
+        "type": "visual-select"
+      },
+      "gap": {
+        "label": "Gap Between Items",
+        "type": "spacing"
+      },
+      "filter_category": {
+        "label": "Filter by Category",
+        "placeholder": "Leave empty to show all"
+      },
+      "custom_class": {
+        "label": "Custom CSS Class",
+        "placeholder": "my-blog-list"
+      }
+    }
+  }
+}

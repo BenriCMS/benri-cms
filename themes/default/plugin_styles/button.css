@@ -1,0 +1,151 @@
+/* Default Theme - Button Plugin */
+
+.button {
+  display: flex;
+  width: 100%;
+}
+
+.button--align-left {
+  justify-content: flex-start;
+}
+
+.button--align-center {
+  justify-content: center;
+}
+
+.button--align-right {
+  justify-content: flex-end;
+}
+
+.button__control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  padding: calc(var(--button-size, 1rem) * 0.75)
+    calc(var(--button-size, 1rem) * 1.5);
+  color: var(--button-text-color, #fff);
+  font-family: var(--theme-font-body, sans-serif);
+  font-size: var(--button-size, 1rem);
+  font-weight: 600;
+  line-height: 1;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  border: var(--button-border-width, 2px) solid transparent;
+  border-radius: var(--button-border-radius, 8px);
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    color 0.2s ease,
+    background 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.button__control:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.button__control--disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.button__control--solid {
+  color: var(--button-text-color, #fff);
+  background: var(--button-background-color, var(--theme-primary, #6366f1));
+  border-color: var(--button-border-color, var(--theme-primary, #6366f1));
+}
+
+.button__control--solid:hover:not(.button__control--disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px
+    color-mix(in srgb, var(--button-background-color, var(--theme-primary, #6366f1)) 28%, transparent);
+}
+
+.button__control--outline {
+  color: var(--button-text-color, var(--theme-primary, #6366f1));
+  background: var(--button-background-color, transparent);
+  border-color: var(--button-border-color, currentColor);
+}
+
+.button__control--outline:hover:not(.button__control--disabled) {
+  color: var(--button-text-color, #fff);
+  background: var(--button-background-color, var(--theme-primary, #6366f1));
+  border-color: var(--button-border-color, var(--theme-primary, #6366f1));
+}
+
+.button__control--ghost {
+  color: var(--button-text-color, var(--theme-primary, #6366f1));
+  background: var(--button-background-color, transparent);
+  border-color: var(--button-border-color, transparent);
+}
+
+.button__control--ghost:hover:not(.button__control--disabled) {
+  background: color-mix(
+    in srgb,
+    var(--theme-primary, #6366f1) 12%,
+    transparent
+  );
+}
+
+.button__control--gradient {
+  color: var(--button-text-color, #fff);
+  background: var(--button-background-color, linear-gradient(
+    135deg,
+    var(--theme-primary, #6366f1),
+    var(--theme-secondary, #8b5cf6)
+  ));
+  border-color: var(--button-border-color, transparent);
+}
+
+.button__control--gradient:hover:not(.button__control--disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+.button__text {
+  display: inline-block;
+  font-weight: inherit;
+}
+
+.button__text[data-button-editing='true'] {
+  outline: 1px dashed currentColor;
+  outline-offset: 0.2rem;
+}
+
+.button__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1em;
+  height: 1em;
+  line-height: 1;
+}
+
+.button__icon svg {
+  width: 1em;
+  height: 1em;
+  fill: currentColor;
+}
+
+.button__control--icon-left .button__icon {
+  order: -1;
+}
+
+@media (max-width: 480px) {
+  .button__control {
+    max-width: 100%;
+    white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button__control {
+    transition: none;
+  }
+}

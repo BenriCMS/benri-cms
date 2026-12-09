@@ -1,0 +1,5 @@
+# Host access for Core running through Cargo; shares the local Compose database.
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:${CMS_POSTGRES_PORT:-5432}:5432"

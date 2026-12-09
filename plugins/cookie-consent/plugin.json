@@ -1,0 +1,82 @@
+{
+  "id": "cookie-consent",
+  "name": "Cookie Consent",
+  "version": "1.1.0",
+  "wasm": "cookie_consent.wasm",
+  "capabilities": {
+    "ui": true,
+    "db": [],
+    "http": false,
+    "fs": false,
+    "js": true
+  },
+  "metadata": {
+    "description": "Customizable site-wide cookie consent and preference controls",
+    "author": "CMS",
+    "icon": "🍪",
+    "ui-category": "Privacy",
+    "optional": true,
+    "global": true,
+    "settings_path": "/plugins/cookie-consent"
+  },
+  "schema": {
+    "type": "object",
+    "properties": {
+      "title": { "type": "string", "default": "We value your privacy" },
+      "description": { "type": "string", "default": "We use cookies to improve your experience. You can accept all cookies, reject non-essential cookies, or choose your preferences." },
+      "accept_label": { "type": "string", "default": "Accept all" },
+      "reject_label": { "type": "string", "default": "Reject non-essential" },
+      "manage_label": { "type": "string", "default": "Manage preferences" },
+      "save_label": { "type": "string", "default": "Save choices" },
+      "close_label": { "type": "string", "default": "Close cookie preferences" },
+      "reopen_label": { "type": "string", "default": "Cookie settings" },
+      "preferences_title": { "type": "string", "default": "Cookie preferences" },
+      "preferences_intro": { "type": "string", "default": "Choose which optional cookies you allow. Necessary cookies are always active." },
+      "policy_label": { "type": "string", "default": "Cookie policy" },
+      "policy_url": { "type": "string", "default": "/cookie-policy" },
+      "position": { "type": "string", "enum": ["bottom", "top", "bottom-left", "bottom-right", "center"], "default": "bottom" },
+      "primary_color": { "type": "string", "default": "#2563eb" },
+      "background_color": { "type": "string", "default": "#ffffff" },
+      "text_color": { "type": "string", "default": "#0f172a" },
+      "muted_color": { "type": "string", "default": "#475569" },
+      "border_color": { "type": "string", "default": "#cbd5e1" },
+      "secondary_color": { "type": "string", "default": "#f1f5f9" },
+      "border_radius": { "type": "number", "minimum": 0, "maximum": 32, "default": 14 },
+      "consent_version": { "type": "number", "minimum": 1, "default": 1 },
+      "expiry_days": { "type": "number", "minimum": 1, "maximum": 730, "default": 180 },
+      "analytics_enabled": { "type": "boolean", "default": true },
+      "marketing_enabled": { "type": "boolean", "default": true },
+      "preferences_enabled": { "type": "boolean", "default": true },
+      "respect_gpc": { "type": "boolean", "default": true },
+      "respect_dnt": { "type": "boolean", "default": false }
+      ,"necessary_label": { "type": "string", "default": "Necessary" }
+      ,"necessary_description": { "type": "string", "default": "Required for the website to function." }
+      ,"analytics_label": { "type": "string", "default": "Analytics" }
+      ,"analytics_description": { "type": "string", "default": "Helps us understand how the website is used." }
+      ,"marketing_label": { "type": "string", "default": "Marketing" }
+      ,"marketing_description": { "type": "string", "default": "Used to deliver relevant advertising and measure campaigns." }
+      ,"preferences_label": { "type": "string", "default": "Preferences" }
+      ,"preferences_description": { "type": "string", "default": "Remembers choices that personalize your experience." }
+      ,"cookie_name": { "type": "string", "default": "cms_cookie_consent" }
+      ,"same_site": { "type": "string", "enum": ["Lax", "Strict", "None"], "default": "Lax" }
+      ,"secure_policy": { "type": "string", "enum": ["auto", "always", "never"], "default": "auto" }
+      ,"cookie_domain": { "type": "string", "default": "" }
+      ,"allow_close": { "type": "boolean", "default": true }
+      ,"inherit_theme": { "type": "boolean", "default": true }
+      ,"overlay_color": { "type": "string", "default": "#0f172a" }
+      ,"overlay_opacity": { "type": "number", "minimum": 0, "maximum": 90, "default": 60 }
+      ,"max_width": { "type": "number", "minimum": 280, "maximum": 1000, "default": 608 }
+      ,"content_padding": { "type": "number", "minimum": 8, "maximum": 48, "default": 20 }
+      ,"font_size": { "type": "number", "minimum": 12, "maximum": 24, "default": 16 }
+      ,"title_size": { "type": "number", "minimum": 14, "maximum": 36, "default": 19 }
+      ,"shadow_strength": { "type": "number", "minimum": 0, "maximum": 100, "default": 20 }
+      ,"button_order": { "type": "string", "enum": ["accept-first", "reject-first"], "default": "accept-first" }
+      ,"full_width_mobile": { "type": "boolean", "default": true }
+      ,"z_index": { "type": "number", "minimum": 1000, "maximum": 2147483000, "default": 2147483000 }
+      ,"custom_class": { "type": "string", "default": "" }
+      ,"unclassified_script_policy": { "type": "string", "enum": ["warn", "block"], "default": "warn" }
+      ,"revision": { "type": "number", "minimum": 0, "default": 0 }
+    }
+  },
+  "ui_config": {}
+}

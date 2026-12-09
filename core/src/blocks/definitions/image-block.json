@@ -1,0 +1,125 @@
+{
+  "id": "image-block",
+  "name": "Image Block",
+  "version": "1.0.0",
+  "capabilities": {
+    "ui": true,
+    "db": [],
+    "http": false,
+    "fs": false
+  },
+  "metadata": {
+    "description": "A block for displaying images",
+    "author": "Michał Piasecki",
+    "icon": "🖼️",
+    "ui-category": "Content"
+  },
+  "schema": {
+    "type": "object",
+    "properties": {
+      "url": {
+        "type": "string",
+        "description": "Paste an image link or choose an image from your device"
+      },
+      "alt": {
+        "type": "string",
+        "description": "Alternative text for the image"
+      },
+      "size": {
+        "type": "number",
+        "minimum": 25,
+        "maximum": 100,
+        "multipleOf": 1,
+        "default": 100,
+        "description": "Image width as a percentage of the available space"
+      },
+      "width": {
+        "type": "number",
+        "description": "Image width in pixels (optional)"
+      },
+      "height": {
+        "type": "number",
+        "description": "Image height in pixels (optional)"
+      },
+      "image_scale": { "type": "integer", "minimum": 100, "maximum": 400, "default": 100, "description": "Zoom in to crop, then drag the image in the page or adjust the visible area below." },
+      "image_focus_x": { "type": "number", "minimum": 0, "maximum": 100, "multipleOf": 0.01, "default": 50, "description": "Horizontal position of the visible image area" },
+      "image_focus_y": { "type": "number", "minimum": 0, "maximum": 100, "multipleOf": 0.01, "default": 50, "description": "Vertical position of the visible image area" },
+      "border_radius": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 64,
+        "multipleOf": 1,
+        "default": 8,
+        "description": "Image corner radius in pixels"
+      },
+      "align": {
+        "type": "string",
+        "enum": ["left", "center", "right"],
+        "default": "left",
+        "description": "Image alignment"
+      },
+      "caption": {
+        "type": "string",
+        "description": "Image caption (optional)"
+      }
+    },
+    "required": []
+  },
+  "ui_config": {
+    "order": ["url", "alt", "caption", "size", "border_radius", "align", "image_scale", "image_focus_x", "image_focus_y", "width", "height"],
+    "groups": {
+      "content": {
+        "label": "🖼️ Image",
+        "fields": ["url", "alt", "caption"]
+      },
+      "appearance": {
+        "label": "🎨 Appearance",
+        "fields": ["size", "border_radius", "align", "image_scale", "image_focus_x", "image_focus_y"]
+      },
+      "advanced": {
+        "label": "⚙️ Exact dimensions",
+        "fields": ["width", "height"]
+      }
+    },
+    "fields": {
+      "url": {
+        "label": "Image",
+        "placeholder": "Paste an image link",
+        "type": "image",
+        "help": "Paste an image link or choose an image from your device"
+      },
+      "alt": {
+        "label": "Image description",
+        "placeholder": "Describe the image for visitors who cannot see it"
+      },
+      "caption": {
+        "label": "Caption",
+        "placeholder": "Optional caption text"
+      },
+      "size": {
+        "label": "Image size",
+        "type": "range",
+        "suffix": "%"
+      },
+      "border_radius": {
+        "label": "Border radius",
+        "type": "range",
+        "suffix": " px"
+      },
+      "image_scale": { "label": "Image zoom", "type": "range", "suffix": "%" },
+      "image_focus_x": { "label": "Visible Area: Horizontal", "type": "range", "suffix": "%" },
+      "image_focus_y": { "label": "Visible Area: Vertical", "type": "range", "suffix": "%" },
+      "width": {
+        "label": "Exact width (px)"
+      },
+      "height": {
+        "label": "Exact height (px)"
+      },
+      "align": {
+        "label": "Alignment",
+        "type": "visual-select",
+        "visualType": "alignment"
+      }
+    }
+  }
+}

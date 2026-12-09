@@ -1,0 +1,48 @@
+# Tworzenie i edycja stron
+
+## Dodawaj, przenoś i usuwaj treść
+
+Wybierz **Dodaj element**, aby zobaczyć dostępne opcje:
+
+- **Treść** zawiera pojedyncze elementy, takie jak tekst, obrazy i przyciski.
+- **Układ** pomaga rozmieścić treść. Wiersz ustawia elementy obok siebie,
+  a kolumna jeden pod drugim.
+- **Sekcje** zawierają większe, gotowe części strony.
+
+Przeciągnij wybrany element na odpowiednie miejsce, a następnie zastąp
+przykładowe teksty i obrazy własnymi. Użyj **Warstw**, aby znaleźć i ułożyć
+elementy, które trudno zaznaczyć na stronie.
+
+Przed usunięciem bloku sprawdź, czy zaznaczasz właściwy element. Usunięcie całej
+sekcji może też usunąć jej zawartość. Sprawdź efekt przed zapisaniem.
+
+Aby cofnąć ostatnie zmiany układu, kliknij poza polem tekstowym i użyj
+**Ctrl+Z** (**Command+Z** na Macu). Ta historia edycji jest tymczasowa; nie
+zastępuje zapisanej kopii wcześniejszej wersji witryny.
+## Utwórz nową stronę
+
+Utworzenie strony dodaje ją pod wybranym adresem. Nie jest to prywatny szkic.
+
+1. Otwórz **Strony → Utwórz stronę**.
+2. W części **Zacznij od szablonu** wybierz gotowy projekt lub **Pusta strona**.
+3. Wpisz **Nazwę roboczą**, na przykład „O nas”. Ułatwi Ci odnalezienie strony
+   w edytorze.
+4. Wpisz **Ścieżkę (URL)**, na przykład `/o-nas`. To fragment adresu po nazwie
+   witryny: `https://example.com/o-nas`. Wybierz krótki adres zaczynający się
+   od `/`, bez spacji. `/` oznacza stronę główną; jeśli już istnieje, wybierz
+   inny adres.
+5. Wybierz **Utwórz stronę** i zastąp przykładową zawartość własną.
+6. W **Ustawieniach strony** uzupełnij w razie potrzeby **Tytuł w przeglądarce**,
+   na przykład „O nas | Dom kultury”. Ten tytuł pojawia się na karcie
+   przeglądarki; różni się od nazwy roboczej i nagłówka widocznego na stronie.
+7. Gdy treść jest gotowa, wybierz **Zapisz stronę** i sprawdź jej adres
+   w witrynie.
+
+Nowa strona nie pojawia się automatycznie w menu witryny. W razie potrzeby
+poproś administratora o dodanie linku. Zanim zmienisz adres istniejącej strony,
+sprawdź odnośniki w menu i linki udostępnione w innych miejscach.
+
+Aby usunąć całą stronę, wróć do **Stron** i użyj opcji **Usuń** przy właściwej
+pozycji. Dokładnie sprawdź nazwę. Nie ma ekranu przywracania wcześniejszych
+wersji stron; jeśli usuniesz coś przez pomyłkę, zapytaj administratora o
+możliwość odzyskania treści.

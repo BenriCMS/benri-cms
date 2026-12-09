@@ -1,0 +1,1051 @@
+{
+  "id": "hero",
+  "name": "Hero Section",
+  "version": "1.0.0",
+  "wasm": "hero.wasm",
+  "capabilities": {
+    "ui": true,
+    "db": [],
+    "http": false,
+    "fs": false,
+    "js": true
+  },
+  "metadata": {
+    "description": "A fully customizable hero section with background, overlay, CTA buttons, and theming support",
+    "author": "Michał Piasecki",
+    "icon": "🎯",
+    "ui-category": "Layout"
+  },
+  "schema": {
+    "type": "object",
+    "properties": {
+      "title": {
+        "type": "string",
+        "description": "Main headline that grabs attention",
+        "default": "Bring your next big idea to life"
+      },
+      "eyebrow": {
+        "type": "string",
+        "description": "Short intro text shown above the heading"
+      },
+      "subtitle": {
+        "type": "string",
+        "description": "Secondary text that supports the headline"
+      },
+      "description": {
+        "type": "string",
+        "description": "Longer text explaining your offer or message",
+        "default": "Create beautiful, high-performing experiences with everything you need to launch, grow, and stand out."
+      },
+      "image_enabled": {
+        "type": "boolean",
+        "default": false
+      },
+      "image_url": {
+        "type": "string",
+        "description": "Image shown as a hero content element"
+      },
+      "image_alt": {
+        "type": "string",
+        "description": "Alternative text for the image"
+      },
+      "image_scale": { "type": "integer", "minimum": 100, "maximum": 400, "default": 100, "description": "Image zoom percentage without distortion" },
+      "image_focus_x": { "type": "number", "minimum": 0, "maximum": 100, "multipleOf": 0.01, "default": 50, "description": "Horizontal position of the visible image area" },
+      "image_focus_y": { "type": "number", "minimum": 0, "maximum": 100, "multipleOf": 0.01, "default": 50, "description": "Vertical position of the visible image area" },
+      "image_size": {
+        "type": "string",
+        "enum": [
+          "sm",
+          "md",
+          "lg",
+          "xl",
+          "full"
+        ],
+        "default": "md"
+      },
+      "icon": {
+        "type": "string",
+        "description": "Icon or symbol shown as a hero content element"
+      },
+      "icon_size": {
+        "type": "string",
+        "enum": [
+          "sm",
+          "md",
+          "lg",
+          "xl",
+          "2xl"
+        ],
+        "default": "lg"
+      },
+      "icon_color": {
+        "type": "string"
+      },
+      "primary_button_text": {
+        "type": "string",
+        "description": "Text shown on the main action button",
+        "default": "Get started"
+      },
+      "primary_button_url": {
+        "type": "string",
+        "description": "Where clicking the button takes the visitor"
+      },
+      "primary_button_new_tab": { "type": "boolean", "default": false, "description": "Open the button link in a new tab" },
+      "primary_button_style": {
+        "type": "string",
+        "enum": [
+          "solid",
+          "outline",
+          "ghost"
+        ],
+        "default": "solid"
+      },
+      "primary_button_size": {
+        "type": "string",
+        "enum": [
+          "sm",
+          "md",
+          "lg",
+          "xl"
+        ],
+        "default": "md"
+      },
+      "primary_button_font_family": {
+        "type": "string",
+        "default": "inherit"
+      },
+      "primary_button_text_color": {
+        "type": "string"
+      },
+      "primary_button_background_color": { "type": "string", "default": "", "description": "Custom button background color" },
+      "primary_button_border_color": { "type": "string", "default": "", "description": "Custom button border color" },
+      "primary_button_border_width": { "type": "number", "minimum": 0, "maximum": 8, "multipleOf": 1, "default": 2, "description": "Button border thickness" },
+      "primary_button_border_radius": { "type": "string", "enum": ["default", "none", "sm", "md", "lg", "xl", "full"], "default": "default", "description": "Button corner radius" },
+      "secondary_button_text": {
+        "type": "string",
+        "description": "Text for an optional second button",
+        "default": "Watch demo"
+      },
+      "secondary_button_url": {
+        "type": "string",
+        "description": "Where the second button leads"
+      },
+      "secondary_button_new_tab": { "type": "boolean", "default": false, "description": "Open the button link in a new tab" },
+      "secondary_button_style": {
+        "type": "string",
+        "enum": [
+          "solid",
+          "outline",
+          "ghost"
+        ],
+        "default": "outline"
+      },
+      "secondary_button_size": {
+        "type": "string",
+        "enum": [
+          "sm",
+          "md",
+          "lg",
+          "xl"
+        ],
+        "default": "md"
+      },
+      "secondary_button_font_family": {
+        "type": "string",
+        "default": "inherit"
+      },
+      "secondary_button_text_color": {
+        "type": "string"
+      },
+      "secondary_button_background_color": { "type": "string", "default": "", "description": "Custom button background color" },
+      "secondary_button_border_color": { "type": "string", "default": "", "description": "Custom button border color" },
+      "secondary_button_border_width": { "type": "number", "minimum": 0, "maximum": 8, "multipleOf": 1, "default": 2, "description": "Button border thickness" },
+      "secondary_button_border_radius": { "type": "string", "enum": ["default", "none", "sm", "md", "lg", "xl", "full"], "default": "default", "description": "Button corner radius" },
+      "background_type": {
+        "type": "string",
+        "enum": [
+          "color",
+          "image",
+          "gradient"
+        ],
+        "default": "color"
+      },
+      "background_color": {
+        "type": "string"
+      },
+      "background_focus_x": { "type": "number", "minimum": 0, "maximum": 100, "multipleOf": 0.01, "description": "Horizontal position of the background image" },
+      "background_focus_y": { "type": "number", "minimum": 0, "maximum": 100, "multipleOf": 0.01, "description": "Vertical position of the background image" },
+      "background_image": {
+        "type": "string"
+      },
+      "background_gradient": {
+        "type": "string"
+      },
+      "background_position": {
+        "type": "string",
+        "enum": [
+          "center",
+          "top",
+          "bottom",
+          "left",
+          "right"
+        ],
+        "default": "center"
+      },
+      "background_size": {
+        "type": "string",
+        "enum": [
+          "cover",
+          "contain",
+          "auto"
+        ],
+        "default": "cover"
+      },
+      "overlay_enabled": {
+        "type": "boolean",
+        "default": false
+      },
+      "overlay_color": {
+        "type": "string"
+      },
+      "overlay_opacity": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "default": 0.5
+      },
+      "height": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "screen",
+          "half"
+        ],
+        "default": "auto"
+      },
+      "content_width": {
+        "type": "string",
+        "enum": [
+          "narrow",
+          "medium",
+          "wide",
+          "full"
+        ],
+        "default": "medium"
+      },
+      "content_align": {
+        "type": "string",
+        "enum": [
+          "left",
+          "center",
+          "right"
+        ],
+        "default": "center"
+      },
+      "vertical_align": {
+        "type": "string",
+        "enum": [
+          "top",
+          "center",
+          "bottom"
+        ],
+        "default": "center"
+      },
+      "padding_top": {
+        "type": "string"
+      },
+      "padding_bottom": {
+        "type": "string"
+      },
+      "padding_horizontal": {
+        "type": "string"
+      },
+      "element_order": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "default": []
+      },
+      "layout_elements": {
+        "type": "array",
+        "default": [],
+        "description": "Row, column, and separator elements in hero content",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": { "type": "string" },
+            "type": { "type": "string", "enum": ["row", "column", "separator"] },
+            "children": { "type": "array", "items": { "type": "string" }, "default": [] }
+          },
+          "required": ["id", "type"]
+        }
+      },
+      "eyebrow_size": {
+        "type": "string",
+        "enum": [
+          "sm",
+          "md",
+          "lg",
+          "xl"
+        ],
+        "default": "sm"
+      },
+      "eyebrow_font_family": {
+        "type": "string",
+        "default": "inherit"
+      },
+      "eyebrow_color": {
+        "type": "string"
+      },
+      "title_size": {
+        "type": "string",
+        "enum": [
+          "sm",
+          "md",
+          "lg",
+          "xl",
+          "2xl",
+          "3xl",
+          "4xl"
+        ],
+        "default": "xl"
+      },
+      "title_font_family": {
+        "type": "string",
+        "default": "inherit"
+      },
+      "title_color": {
+        "type": "string"
+      },
+      "subtitle_size": {
+        "type": "string",
+        "enum": [
+          "sm",
+          "md",
+          "lg",
+          "xl"
+        ],
+        "default": "lg"
+      },
+      "subtitle_font_family": {
+        "type": "string",
+        "default": "inherit"
+      },
+      "subtitle_color": {
+        "type": "string"
+      },
+      "description_size": {
+        "type": "string",
+        "enum": [
+          "sm",
+          "md",
+          "lg"
+        ],
+        "default": "md"
+      },
+      "description_font_family": {
+        "type": "string",
+        "default": "inherit"
+      },
+      "description_color": {
+        "type": "string"
+      },
+      "text_color": {
+        "type": "string"
+      },
+      "parallax": {
+        "type": "boolean",
+        "default": false
+      },
+      "animate": {
+        "type": "boolean",
+        "default": false
+      },
+      "animation_style": {
+        "type": "string",
+        "enum": ["fade-up", "fade-in", "scale", "slide-left", "slide-right"],
+        "default": "fade-up"
+      },
+      "custom_animation_css": {
+        "type": "string",
+        "default": "",
+        "description": "Advanced: custom scroll animation CSS. Use & as the Hero root selector. When set, this CSS replaces the selected animation style."
+      },
+      "decoration": {
+        "type": "string",
+        "enum": [
+          "none",
+          "dots",
+          "lines",
+          "circles",
+          "gradient-orbs"
+        ],
+        "default": "none",
+        "description": "Decorative background elements"
+      },
+      "custom_class": {
+        "type": "string"
+      },
+      "primary_button_text_decoration": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "none",
+            "underline",
+            "bold",
+            "italic"
+          ]
+        },
+        "default": [
+          "none"
+        ],
+        "description": "Primary button text decoration"
+      },
+      "secondary_button_text_decoration": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "none",
+            "underline",
+            "bold",
+            "italic"
+          ]
+        },
+        "default": [
+          "none"
+        ],
+        "description": "Secondary button text decoration"
+      },
+      "eyebrow_text_decoration": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "none",
+            "underline",
+            "bold",
+            "italic"
+          ]
+        },
+        "default": [
+          "none"
+        ],
+        "description": "Eyebrow text decoration"
+      },
+      "title_text_decoration": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "none",
+            "underline",
+            "bold",
+            "italic"
+          ]
+        },
+        "default": [
+          "none"
+        ],
+        "description": "Heading text decoration"
+      },
+      "subtitle_text_decoration": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "none",
+            "underline",
+            "bold",
+            "italic"
+          ]
+        },
+        "default": [
+          "none"
+        ],
+        "description": "Tagline text decoration"
+      },
+      "description_text_decoration": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "enum": [
+            "none",
+            "underline",
+            "bold",
+            "italic"
+          ]
+        },
+        "default": [
+          "none"
+        ],
+        "description": "Description text decoration"
+      }
+    },
+    "required": []
+  },
+  "ui_config": {
+    "order": [
+      "title",
+      "eyebrow",
+      "subtitle",
+      "description",
+      "image_enabled",
+      "image_url",
+      "image_alt",
+      "image_size",
+      "image_scale",
+      "image_focus_x",
+      "image_focus_y",
+      "icon",
+      "icon_size",
+      "icon_color",
+      "primary_button_text",
+      "primary_button_url",
+      "primary_button_new_tab",
+      "primary_button_style",
+      "primary_button_size",
+      "primary_button_font_family",
+      "primary_button_text_decoration",
+      "primary_button_text_color",
+      "primary_button_background_color",
+      "primary_button_border_color",
+      "primary_button_border_width",
+      "primary_button_border_radius",
+      "secondary_button_text",
+      "secondary_button_url",
+      "secondary_button_new_tab",
+      "secondary_button_style",
+      "secondary_button_size",
+      "secondary_button_font_family",
+      "secondary_button_text_decoration",
+      "secondary_button_text_color",
+      "secondary_button_background_color",
+      "secondary_button_border_color",
+      "secondary_button_border_width",
+      "secondary_button_border_radius",
+      "background_type",
+      "background_color",
+      "background_image",
+      "background_focus_x",
+      "background_focus_y",
+      "background_gradient",
+      "background_position",
+      "background_size",
+      "decoration",
+      "overlay_enabled",
+      "overlay_color",
+      "overlay_opacity",
+      "height",
+      "content_width",
+      "content_align",
+      "vertical_align",
+      "padding_top",
+      "padding_bottom",
+      "padding_horizontal",
+      "element_order",
+      "eyebrow_size",
+      "eyebrow_font_family",
+      "eyebrow_text_decoration",
+      "eyebrow_color",
+      "title_size",
+      "title_font_family",
+      "title_text_decoration",
+      "title_color",
+      "subtitle_size",
+      "subtitle_font_family",
+      "subtitle_text_decoration",
+      "subtitle_color",
+      "description_size",
+      "description_font_family",
+      "description_text_decoration",
+      "description_color",
+      "text_color",
+      "parallax",
+      "animate",
+      "animation_style",
+      "custom_animation_css",
+      "custom_class"
+    ],
+    "groups": {
+      "content": {
+        "label": "📝 Text Content",
+        "fields": [
+          "eyebrow",
+          "title",
+          "subtitle",
+          "description",
+          "image_url",
+          "image_alt",
+          "image_size",
+          "image_scale",
+          "image_focus_x",
+          "image_focus_y",
+          "icon",
+          "icon_size",
+          "icon_color"
+        ]
+      },
+      "primary_cta": {
+        "label": "🔵 Primary Button",
+        "fields": [
+          "primary_button_text",
+          "primary_button_url",
+          "primary_button_new_tab",
+          "primary_button_style",
+          "primary_button_size",
+          "primary_button_font_family",
+          "primary_button_text_decoration",
+          "primary_button_text_color",
+          "primary_button_background_color",
+          "primary_button_border_color",
+          "primary_button_border_width",
+          "primary_button_border_radius"
+        ]
+      },
+      "secondary_cta": {
+        "label": "⚪ Secondary Button",
+        "fields": [
+          "secondary_button_text",
+          "secondary_button_url",
+          "secondary_button_new_tab",
+          "secondary_button_style",
+          "secondary_button_size",
+          "secondary_button_font_family",
+          "secondary_button_text_decoration",
+          "secondary_button_text_color",
+          "secondary_button_background_color",
+          "secondary_button_border_color",
+          "secondary_button_border_width",
+          "secondary_button_border_radius"
+        ]
+      },
+      "background": {
+        "label": "🎨 Background",
+        "fields": [
+          "background_type",
+          "background_color",
+          "background_image",
+          "background_focus_x",
+          "background_focus_y",
+          "background_gradient",
+          "background_position",
+          "background_size"
+        ]
+      },
+      "overlay": {
+        "label": "🌓 Overlay",
+        "fields": [
+          "overlay_enabled",
+          "overlay_color",
+          "overlay_opacity"
+        ]
+      },
+      "layout": {
+        "label": "📐 Layout & Size",
+        "fields": [
+          "height",
+          "content_width",
+          "content_align",
+          "vertical_align"
+        ]
+      },
+      "spacing": {
+        "label": "📏 Spacing",
+        "fields": [
+          "padding_top",
+          "padding_bottom",
+          "padding_horizontal"
+        ]
+      },
+      "typography": {
+        "label": "✏️ Text Style",
+        "fields": [
+          "eyebrow_size",
+          "eyebrow_font_family",
+          "eyebrow_text_decoration",
+          "eyebrow_color",
+          "title_size",
+          "title_font_family",
+          "title_text_decoration",
+          "title_color",
+          "subtitle_size",
+          "subtitle_font_family",
+          "subtitle_text_decoration",
+          "subtitle_color",
+          "description_size",
+          "description_font_family",
+          "description_text_decoration",
+          "description_color",
+          "text_color"
+        ]
+      },
+      "effects": {
+        "label": "✨ Effects",
+        "fields": [
+          "decoration"
+        ]
+      },
+      "advanced": {
+        "label": "⚙️ Advanced",
+        "fields": [
+          "parallax",
+          "animate",
+          "animation_style",
+          "custom_animation_css",
+          "custom_class"
+        ]
+      }
+    },
+    "fields": {
+      "title": {
+        "label": "Heading",
+        "placeholder": "Welcome to our amazing product",
+        "type": "text"
+      },
+      "eyebrow": {
+        "label": "Eyebrow",
+        "placeholder": "New collection",
+        "type": "text"
+      },
+      "subtitle": {
+        "label": "Tagline",
+        "placeholder": "The best solution for your needs",
+        "type": "text"
+      },
+      "description": {
+        "label": "Description",
+        "placeholder": "Tell visitors what makes you special...",
+        "type": "textarea"
+      },
+      "image_enabled": {
+        "label": "Show Image",
+        "type": "switch"
+      },
+      "image_url": {
+        "label": "Image",
+        "type": "image",
+        "placeholder": "Choose an image or paste a URL"
+      },
+      "image_alt": {
+        "label": "Image Description",
+        "placeholder": "Describe the image"
+      },
+      "image_scale": { "label": "Image zoom", "type": "range", "suffix": "%" },
+      "image_focus_x": { "label": "Visible Area: Horizontal", "type": "range", "suffix": "%" },
+      "image_focus_y": { "label": "Visible Area: Vertical", "type": "range", "suffix": "%" },
+      "image_size": {
+        "label": "Image Size",
+        "type": "visual-select",
+        "visualType": "size"
+      },
+      "icon": {
+        "label": "Icon",
+        "placeholder": "★"
+      },
+      "icon_size": {
+        "label": "Icon Size",
+        "type": "visual-select",
+        "visualType": "size"
+      },
+      "icon_color": {
+        "label": "Icon Color",
+        "type": "color"
+      },
+      "primary_button_text": {
+        "label": "Button Text",
+        "placeholder": "Get Started"
+      },
+      "primary_button_url": {
+        "label": "Button Link",
+        "placeholder": "/signup"
+      },
+      "primary_button_new_tab": { "label": "Open in new tab", "type": "switch" },
+      "primary_button_style": {
+        "label": "Button Style",
+        "type": "visual-select"
+      },
+      "primary_button_size": {
+        "label": "Font Size",
+        "type": "visual-select",
+        "visualType": "size"
+      },
+      "primary_button_font_family": {
+        "label": "Font",
+        "type": "font-select"
+      },
+      "primary_button_text_color": {
+        "label": "Text Color",
+        "type": "color"
+      },
+      "primary_button_background_color": { "label": "Background Color", "type": "color" },
+      "primary_button_border_color": { "label": "Border Color", "type": "color" },
+      "primary_button_border_width": { "label": "Border Thickness", "type": "range", "suffix": "px" },
+      "primary_button_border_radius": {
+        "label": "Corner Radius", "type": "select",
+        "options": [
+          { "value": "default", "label": "Default" }, { "value": "none", "label": "None" },
+          { "value": "sm", "label": "Small" }, { "value": "md", "label": "Medium" },
+          { "value": "lg", "label": "Large" }, { "value": "xl", "label": "Extra Large" },
+          { "value": "full", "label": "Pill" }
+        ]
+      },
+      "secondary_button_text": {
+        "label": "Button Text",
+        "placeholder": "Learn More"
+      },
+      "secondary_button_url": {
+        "label": "Button Link",
+        "placeholder": "/about"
+      },
+      "secondary_button_new_tab": { "label": "Open in new tab", "type": "switch" },
+      "secondary_button_style": {
+        "label": "Button Style",
+        "type": "visual-select"
+      },
+      "secondary_button_size": {
+        "label": "Font Size",
+        "type": "visual-select",
+        "visualType": "size"
+      },
+      "secondary_button_font_family": {
+        "label": "Font",
+        "type": "font-select"
+      },
+      "secondary_button_text_color": {
+        "label": "Text Color",
+        "type": "color"
+      },
+      "secondary_button_background_color": { "label": "Background Color", "type": "color" },
+      "secondary_button_border_color": { "label": "Border Color", "type": "color" },
+      "secondary_button_border_width": { "label": "Border Thickness", "type": "range", "suffix": "px" },
+      "secondary_button_border_radius": {
+        "label": "Corner Radius", "type": "select",
+        "options": [
+          { "value": "default", "label": "Default" }, { "value": "none", "label": "None" },
+          { "value": "sm", "label": "Small" }, { "value": "md", "label": "Medium" },
+          { "value": "lg", "label": "Large" }, { "value": "xl", "label": "Extra Large" },
+          { "value": "full", "label": "Pill" }
+        ]
+      },
+      "background_type": {
+        "label": "Background Type",
+        "type": "visual-select",
+        "visualType": "background_type"
+      },
+      "background_color": {
+        "label": "Background Color",
+        "type": "color",
+        "placeholder": "#1a1a2e",
+        "showWhen": {
+          "background_type": "color"
+        }
+      },
+      "background_focus_x": { "label": "Background: Horizontal", "type": "range", "suffix": "%", "showWhen": { "background_type": "image" } },
+      "background_focus_y": { "label": "Background: Vertical", "type": "range", "suffix": "%", "showWhen": { "background_type": "image" } },
+      "background_image": {
+        "label": "Background Image",
+        "type": "image",
+        "placeholder": "Choose an image or paste a URL",
+        "showWhen": {
+          "background_type": "image"
+        }
+      },
+      "background_gradient": {
+        "label": "Gradient",
+        "type": "gradient",
+        "showWhen": {
+          "background_type": "gradient"
+        }
+      },
+      "background_position": {
+        "label": "Image Position",
+        "showWhen": {
+          "background_type": "image"
+        }
+      },
+      "background_size": {
+        "label": "Image Sizing",
+        "showWhen": {
+          "background_type": "image"
+        }
+      },
+      "overlay_enabled": {
+        "label": "Add Dark Overlay",
+        "showWhen": {
+          "background_type": "image"
+        }
+      },
+      "overlay_color": {
+        "label": "Overlay Color",
+        "type": "color",
+        "showWhen": {
+          "background_type": "image",
+          "overlay_enabled": true
+        }
+      },
+      "overlay_opacity": {
+        "label": "Overlay Darkness",
+        "type": "range",
+        "showWhen": {
+          "background_type": "image",
+          "overlay_enabled": true
+        }
+      },
+      "height": {
+        "label": "Section Height",
+        "type": "visual-select"
+      },
+      "content_width": {
+        "label": "Content Width",
+        "type": "visual-select"
+      },
+      "content_align": {
+        "label": "Text Alignment",
+        "type": "visual-select"
+      },
+      "vertical_align": {
+        "label": "Vertical Position",
+        "type": "visual-select"
+      },
+      "padding_top": {
+        "label": "Top Spacing",
+        "type": "spacing"
+      },
+      "padding_bottom": {
+        "label": "Bottom Spacing",
+        "type": "spacing"
+      },
+      "padding_horizontal": {
+        "label": "Side Spacing",
+        "type": "spacing"
+      },
+      "title_size": {
+        "label": "Font Size",
+        "type": "visual-select",
+        "visualType": "size"
+      },
+      "eyebrow_size": {
+        "label": "Font Size",
+        "type": "visual-select",
+        "visualType": "size"
+      },
+      "eyebrow_font_family": {
+        "label": "Font",
+        "type": "font-select"
+      },
+      "eyebrow_color": {
+        "label": "Text Color",
+        "type": "color"
+      },
+      "title_font_family": {
+        "label": "Font",
+        "type": "font-select"
+      },
+      "title_color": {
+        "label": "Text Color",
+        "type": "color"
+      },
+      "subtitle_size": {
+        "label": "Font Size",
+        "type": "visual-select",
+        "visualType": "size"
+      },
+      "subtitle_font_family": {
+        "label": "Font",
+        "type": "font-select"
+      },
+      "subtitle_color": {
+        "label": "Text Color",
+        "type": "color"
+      },
+      "description_size": {
+        "label": "Font Size",
+        "type": "visual-select",
+        "visualType": "size"
+      },
+      "description_font_family": {
+        "label": "Font",
+        "type": "font-select"
+      },
+      "description_color": {
+        "label": "Text Color",
+        "type": "color"
+      },
+      "text_color": {
+        "label": "Text Color",
+        "type": "color",
+        "placeholder": "#ffffff"
+      },
+      "parallax": {
+        "label": "Parallax Scrolling Effect"
+      },
+      "animate": {
+        "label": "Animate on Scroll"
+      },
+      "animation_style": {
+        "label": "Animation Style",
+        "type": "select",
+        "showWhen": { "animate": true }
+      },
+      "custom_animation_css": {
+        "label": "Custom Scroll Animation CSS",
+        "type": "textarea",
+        "rows": 8,
+        "placeholder": "& .hero__content {\n  opacity: 0;\n  transform: translateY(100px) rotate(-2deg);\n}\n&.is-scroll-visible .hero__content {\n  animation: my-hero-reveal 1.2s ease forwards;\n}\n@keyframes my-hero-reveal {\n  to { opacity: 1; transform: none; }\n}",
+        "description": "Applied after the built-in animation CSS and scoped to this Hero. Use & for this Hero root and .is-scroll-visible for the triggered state. Adding CSS here replaces the selected animation style.",
+        "showWhen": { "animate": true }
+      },
+      "decoration": {
+        "label": "Background Decoration",
+        "type": "select",
+        "options": [
+          {
+            "value": "none",
+            "label": "None"
+          },
+          {
+            "value": "dots",
+            "label": "Dot Pattern"
+          },
+          {
+            "value": "lines",
+            "label": "Line Pattern"
+          },
+          {
+            "value": "circles",
+            "label": "Circles"
+          },
+          {
+            "value": "gradient-orbs",
+            "label": "Gradient Orbs"
+          }
+        ]
+      },
+      "custom_class": {
+        "label": "Custom CSS Class",
+        "placeholder": "my-custom-hero"
+      },
+      "primary_button_text_decoration": {
+        "label": "Decoration"
+      },
+      "secondary_button_text_decoration": {
+        "label": "Decoration"
+      },
+      "eyebrow_text_decoration": {
+        "label": "Decoration"
+      },
+      "title_text_decoration": {
+        "label": "Decoration"
+      },
+      "subtitle_text_decoration": {
+        "label": "Decoration"
+      },
+      "description_text_decoration": {
+        "label": "Decoration"
+      }
+    }
+  }
+}

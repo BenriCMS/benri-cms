@@ -1,0 +1,336 @@
+{
+  "id": "video-embed",
+  "name": "Video Embed",
+  "version": "1.0.0",
+  "wasm": "video_embed.wasm",
+  "capabilities": {
+    "ui": true,
+    "db": [],
+    "http": false,
+    "fs": false,
+    "js": true
+  },
+  "metadata": {
+    "description": "Embed videos from YouTube and Vimeo with full playback control",
+    "author": "Michał Piasecki",
+    "icon": "🎥",
+    "ui-category": "Content"
+  },
+  "schema": {
+    "type": "object",
+    "properties": {
+      "url": {
+        "type": "string",
+        "description": "Video URL (YouTube, Vimeo, or Mux)"
+      },
+      "text_position": {
+        "type": "string",
+        "enum": ["above", "below", "both"],
+        "default": "above",
+        "description": "Place supporting text above, below, or on both sides of the video"
+      },
+      "text_above": {
+        "type": "string",
+        "description": "Formatted text displayed above the video"
+      },
+      "text_below": {
+        "type": "string",
+        "description": "Formatted text displayed below the video"
+      },
+      "provider": {
+        "type": "string",
+        "enum": ["auto", "youtube", "vimeo", "mux"],
+        "default": "auto",
+        "description": "Video provider (auto = detect automatically)"
+      },
+      "autoplay": {
+        "type": "boolean",
+        "default": false,
+        "description": "Automatic playback"
+      },
+      "loop": {
+        "type": "boolean",
+        "default": false,
+        "description": "Loop video"
+      },
+      "muted": {
+        "type": "boolean",
+        "default": false,
+        "description": "Mute audio"
+      },
+      "aspect_ratio": {
+        "type": "string",
+        "enum": ["16:9", "4:3", "1:1", "21:9", "9:16"],
+        "default": "16:9",
+        "description": "Video aspect ratio"
+      },
+      "poster": {
+        "type": "string",
+        "description": "Poster image URL (optional)"
+      },
+      "size": {
+        "type": "number",
+        "minimum": 25,
+        "maximum": 100,
+        "multipleOf": 1,
+        "default": 100,
+        "description": "Video width as a percentage of the available space"
+      },
+      "width": {
+        "type": "number",
+        "description": "Video width in pixels (optional)"
+      },
+      "height": {
+        "type": "number",
+        "description": "Video height in pixels (optional)"
+      },
+      "align": {
+        "type": "string",
+        "enum": ["left", "center", "right"],
+        "default": "center",
+        "description": "Video alignment"
+      },
+      "controls": {
+        "type": "boolean",
+        "default": true,
+        "description": "Show player controls"
+      },
+      "show_title": {
+        "type": "boolean",
+        "default": true,
+        "description": "Show video title (YouTube)"
+      },
+      "show_branding": {
+        "type": "boolean",
+        "default": true,
+        "description": "Show provider branding"
+      },
+      "mux_token": {
+        "type": "string",
+        "description": "Signed playback token for Mux (required for signed policy videos). Token must be generated server-side using Mux API."
+      },
+      "start_time": {
+        "type": "number",
+        "description": "Start time in seconds (optional)"
+      },
+      "end_time": {
+        "type": "number",
+        "description": "End time in seconds (optional)"
+      },
+      "max_width": {
+        "type": "string",
+        "description": "Maximum video width (CSS value like '800px' or '100%')"
+      },
+      "margin_top": {
+        "type": "string",
+        "enum": ["none", "xs", "sm", "md", "lg", "xl", "2xl", "3xl"],
+        "default": "none",
+        "description": "Top margin"
+      },
+      "margin_bottom": {
+        "type": "string",
+        "enum": ["none", "xs", "sm", "md", "lg", "xl", "2xl", "3xl"],
+        "default": "md",
+        "description": "Bottom margin"
+      },
+      "custom_class": {
+        "type": "string",
+        "description": "Additional CSS classes"
+      }
+    },
+    "required": []
+  },
+  "ui_config": {
+    "order": [
+      "url",
+      "text_position",
+      "text_above",
+      "text_below",
+      "provider",
+      "mux_token",
+      "autoplay",
+      "loop",
+      "muted",
+      "controls",
+      "aspect_ratio",
+      "poster",
+      "size",
+      "height",
+      "align",
+      "show_title",
+      "show_branding",
+      "start_time",
+      "end_time",
+      "max_width",
+      "margin_top",
+      "margin_bottom",
+      "custom_class"
+    ],
+    "groups": {
+      "content": {
+        "label": "📹 Video",
+        "fields": ["url", "provider", "mux_token"]
+      },
+      "text": {
+        "label": "📝 Text",
+        "fields": ["text_position", "text_above", "text_below"]
+      },
+      "playback": {
+        "label": "▶️ Playback",
+        "fields": [
+          "autoplay",
+          "loop",
+          "muted",
+          "controls",
+          "start_time",
+          "end_time"
+        ]
+      },
+      "appearance": {
+        "label": "🎨 Appearance",
+        "fields": [
+          "aspect_ratio",
+          "poster",
+          "size",
+          "height",
+          "align",
+          "show_title",
+          "show_branding"
+        ]
+      },
+      "layout": {
+        "label": "📐 Layout",
+        "fields": ["max_width", "margin_top", "margin_bottom"]
+      },
+      "advanced": {
+        "label": "⚙️ Advanced",
+        "fields": ["custom_class"]
+      }
+    },
+    "fields": {
+      "url": {
+        "label": "Video URL",
+        "placeholder": "https://www.youtube.com/watch?v=... or https://vimeo.com/...",
+        "type": "text",
+        "help": "Paste a link to a video from YouTube, Vimeo, or Mux (playback ID or Mux URL)"
+      },
+      "text_position": {
+        "label": "Text position",
+        "type": "select",
+        "options": [
+          { "value": "above", "label": "Above video" },
+          { "value": "below", "label": "Below video" },
+          { "value": "both", "label": "Above and below" }
+        ]
+      },
+      "text_above": {
+        "label": "Text above",
+        "type": "richtext",
+        "placeholder": "Add text above the video...",
+        "showWhen": { "text_position": ["above", "both"] }
+      },
+      "text_below": {
+        "label": "Text below",
+        "type": "richtext",
+        "placeholder": "Add text below the video...",
+        "showWhen": { "text_position": ["below", "both"] }
+      },
+      "provider": {
+        "label": "Provider",
+        "type": "select",
+        "options": [
+          { "value": "auto", "label": "Auto (detect automatically)" },
+          { "value": "youtube", "label": "YouTube" },
+          { "value": "vimeo", "label": "Vimeo" },
+          { "value": "mux", "label": "Mux" }
+        ]
+      },
+      "mux_token": {
+        "label": "Mux Signed Token",
+        "placeholder": "Enter signed playback token",
+        "type": "text",
+        "help": "Required for signed policy videos. Generate token server-side using Mux API with your private key.",
+        "showWhen": { "provider": "mux" }
+      },
+      "autoplay": {
+        "label": "Autoplay"
+      },
+      "loop": {
+        "label": "Loop"
+      },
+      "muted": {
+        "label": "Muted"
+      },
+      "controls": {
+        "label": "Show Controls"
+      },
+      "aspect_ratio": {
+        "label": "Aspect Ratio",
+        "type": "select",
+        "options": [
+          { "value": "16:9", "label": "16:9 (standard)" },
+          { "value": "4:3", "label": "4:3 (classic)" },
+          { "value": "1:1", "label": "1:1 (square)" },
+          { "value": "21:9", "label": "21:9 (wide)" },
+          { "value": "9:16", "label": "9:16 (vertical)" }
+        ]
+      },
+      "poster": {
+        "label": "Poster Image",
+        "placeholder": "https://example.com/poster.jpg",
+        "type": "text",
+        "help": "Image displayed before video playback"
+      },
+      "size": {
+        "label": "Video Size",
+        "type": "range",
+        "suffix": "%"
+      },
+      "height": {
+        "label": "Height (px)"
+      },
+      "align": {
+        "label": "Alignment",
+        "type": "visual-select",
+        "visualType": "alignment"
+      },
+      "show_title": {
+        "label": "Show Title (YouTube)"
+      },
+      "show_branding": {
+        "label": "Show Branding"
+      },
+      "start_time": {
+        "label": "Start Time (seconds)",
+        "type": "number",
+        "placeholder": "0"
+      },
+      "end_time": {
+        "label": "End Time (seconds)",
+        "type": "number",
+        "placeholder": "0"
+      },
+      "max_width": {
+        "label": "Max Width",
+        "placeholder": "100% or 800px",
+        "type": "text",
+        "help": "Maximum width of the video container"
+      },
+      "margin_top": {
+        "label": "Top Margin",
+        "type": "visual-select",
+        "visualType": "size"
+      },
+      "margin_bottom": {
+        "label": "Bottom Margin",
+        "type": "visual-select",
+        "visualType": "size"
+      },
+      "custom_class": {
+        "label": "Custom CSS Classes",
+        "placeholder": "my-video-class",
+        "type": "text"
+      }
+    }
+  }
+}

@@ -1,0 +1,338 @@
+{
+  "id": "faq",
+  "name": "FAQ / Accordion",
+  "version": "1.0.0",
+  "wasm": "faq.wasm",
+  "capabilities": {
+    "ui": true,
+    "db": [],
+    "http": false,
+    "fs": false,
+    "js": true
+  },
+  "metadata": {
+    "description": "Accessible frequently asked questions with rich-text answers",
+    "author": "Michał Piasecki",
+    "icon": "❓",
+    "ui-category": "Content"
+  },
+  "schema": {
+    "type": "object",
+    "properties": {
+      "items": {
+        "type": "array",
+        "default": [
+          {
+            "question": "What would you like visitors to know?",
+            "answer": "<p>Add a clear, helpful answer here.</p>"
+          }
+        ],
+        "description": "Questions and answers shown in the accordion",
+        "items": {
+          "type": "object",
+          "properties": {
+            "question": { "type": "string", "default": "New question" },
+            "answer": { "type": "string", "default": "<p>Add your answer here.</p>" },
+            "category": { "type": "string", "default": "" },
+            "initially_open": { "type": "boolean", "default": false }
+          },
+          "required": ["question", "answer"]
+        }
+      },
+      "section_label": { "type": "string", "default": "FAQs" },
+      "show_label": { "type": "boolean", "default": true },
+      "label_color": { "type": "string", "default": "" },
+      "label_background": { "type": "string", "default": "" },
+      "label_style": { "type": "string", "enum": ["plain", "pill"], "default": "plain" },
+      "heading": { "type": "string", "default": "Questions & Answers" },
+      "heading_color": { "type": "string", "default": "" },
+      "heading_font_size": { "type": "number", "minimum": 18, "maximum": 72, "multipleOf": 1, "default": 42 },
+      "heading_font_family": { "type": "string", "default": "inherit" },
+      "heading_line_height": { "type": "number", "minimum": 1, "maximum": 2, "multipleOf": 0.05, "default": 1.15 },
+      "heading_font_weight": { "type": "string", "enum": ["400", "500", "600", "700", "800"], "default": "700" },
+      "heading_alignment": { "type": "string", "enum": ["left", "center", "right"], "default": "left" },
+      "description": { "type": "string", "default": "" },
+      "show_description": { "type": "boolean", "default": true },
+      "description_color": { "type": "string", "default": "" },
+      "description_alignment": { "type": "string", "enum": ["left", "center", "right"], "default": "left" },
+      "categories": { "type": "array", "default": [], "items": { "type": "object", "properties": { "name": { "type": "string", "default": "Category" }, "visible": { "type": "boolean", "default": true } } } },
+      "show_categories": { "type": "boolean", "default": false },
+      "allow_multiple": { "type": "boolean", "default": false },
+      "initial_state": {
+        "type": "string",
+        "enum": ["all_closed", "first_open", "selected"],
+        "default": "all_closed"
+      },
+      "layout": { "type": "string", "enum": ["centered", "full_width", "two_column", "numbered", "link_style", "hero_grid"], "default": "full_width" },
+      "container_width": { "type": "string", "enum": ["narrow", "medium", "wide", "full"], "default": "wide" },
+      "item_background": { "type": "string", "enum": ["theme", "transparent", "white", "gray", "custom"], "default": "gray" },
+      "item_background_color": { "type": "string", "default": "" },
+      "item_border": { "type": "string", "enum": ["full", "bottom", "none"], "default": "none" },
+      "border_color": { "type": "string", "default": "" },
+      "border_radius": { "type": "number", "minimum": 0, "maximum": 32, "multipleOf": 1, "default": 12 },
+      "spacing": { "type": "number", "minimum": 0, "maximum": 48, "multipleOf": 1, "default": 16 },
+      "section_padding": { "type": "number", "minimum": 0, "maximum": 120, "multipleOf": 1, "default": 48 },
+      "item_padding": { "type": "number", "minimum": 8, "maximum": 48, "multipleOf": 1, "default": 20 },
+      "section_background_type": { "type": "string", "enum": ["transparent", "solid", "image", "gradient"], "default": "transparent" },
+      "section_background_color": { "type": "string", "default": "" },
+      "section_background_gradient": { "type": "string", "default": "" },
+      "section_background_image": { "type": "string", "default": "" },
+      "section_background_position": { "type": "string", "enum": ["top", "center", "bottom"], "default": "center" },
+      "section_background_fit": { "type": "string", "enum": ["cover", "contain"], "default": "cover" },
+      "section_background_focus_x": { "type": "number", "minimum": 0, "maximum": 100, "default": 50 },
+      "section_background_focus_y": { "type": "number", "minimum": 0, "maximum": 100, "default": 50 },
+      "shadow": { "type": "string", "enum": ["none", "subtle", "medium"], "default": "none" },
+      "icon_color": { "type": "string", "default": "" },
+      "icon_size": { "type": "number", "minimum": 12, "maximum": 36, "default": 20 },
+      "icon_stroke_width": { "type": "number", "minimum": 1, "maximum": 5, "default": 2 },
+      "icon_custom": { "type": "string", "default": "" },
+      "divider_enabled": { "type": "boolean", "default": false },
+      "divider_color": { "type": "string", "default": "" },
+      "divider_thickness": { "type": "number", "minimum": 0, "maximum": 4, "default": 1 },
+      "animation_enabled": { "type": "boolean", "default": true },
+      "animation_speed": { "type": "string", "enum": ["slow", "normal", "fast"], "default": "normal" },
+      "click_area": { "type": "string", "enum": ["row", "icon"], "default": "row" },
+      "header_image_enabled": { "type": "boolean", "default": false },
+      "header_image": { "type": "string", "default": "" },
+      "header_image_position": { "type": "string", "enum": ["top", "center", "bottom"], "default": "center" },
+      "header_image_fit": { "type": "string", "enum": ["cover", "contain"], "default": "cover" },
+      "header_focus_x": { "type": "number", "minimum": 0, "maximum": 100, "default": 50 },
+      "header_focus_y": { "type": "number", "minimum": 0, "maximum": 100, "default": 50 },
+      "header_height": { "type": "string", "enum": ["small", "medium", "large"], "default": "medium" },
+      "header_overlay_enabled": { "type": "boolean", "default": false },
+      "header_overlay_color": { "type": "string", "default": "#0f172a" },
+      "header_overlay_opacity": { "type": "number", "minimum": 0, "maximum": 90, "default": 35 },
+      "header_text_over_image": { "type": "boolean", "default": false },
+      "header_text_alignment": { "type": "string", "enum": ["left", "center", "right"], "default": "center" },
+      "header_text_color": { "type": "string", "default": "#ffffff" },
+      "icon_style": {
+        "type": "string",
+        "enum": ["chevron", "plus", "arrow", "custom", "none"],
+        "default": "plus"
+      },
+      "icon_position": {
+        "type": "string",
+        "enum": ["left", "right"],
+        "default": "right"
+      },
+      "heading_level": {
+        "type": "integer",
+        "minimum": 2,
+        "maximum": 6,
+        "default": 3
+      },
+      "question_font_size": { "type": "number", "minimum": 12, "maximum": 72, "multipleOf": 1, "default": 18 },
+      "question_font_family": { "type": "string", "default": "inherit" },
+      "question_font_weight": { "type": "string", "enum": ["400", "500", "600", "700", "800"], "default": "400" },
+      "question_line_height": { "type": "number", "minimum": 1, "maximum": 2, "multipleOf": 0.05, "default": 1.35 },
+      "question_color": { "type": "string", "default": "" },
+      "question_text_decoration": {
+        "type": "array",
+        "items": { "type": "string", "enum": ["none", "underline", "italic"] },
+        "default": ["none"]
+      },
+      "question_alignment": { "type": "string", "enum": ["left", "center", "right"], "default": "left" },
+      "answer_font_size": { "type": "number", "minimum": 10, "maximum": 48, "multipleOf": 1, "default": 16 },
+      "answer_font_family": { "type": "string", "default": "inherit" },
+      "answer_font_weight": { "type": "string", "enum": ["400", "500", "600", "700"], "default": "400" },
+      "answer_line_height": { "type": "number", "minimum": 1, "maximum": 2, "multipleOf": 0.05, "default": 1.65 },
+      "answer_color": { "type": "string", "default": "" },
+      "answer_text_decoration": {
+        "type": "array",
+        "items": { "type": "string", "enum": ["none", "underline", "italic"] },
+        "default": ["none"]
+      },
+      "answer_alignment": { "type": "string", "enum": ["left", "center", "right"], "default": "left" },
+      "gap": { "type": "number", "minimum": 0, "maximum": 32, "multipleOf": 1, "default": 8 },
+      "custom_class": { "type": "string", "default": "", "description": "Extra CSS classes on the FAQ" }
+    },
+    "required": []
+  },
+  "ui_config": {
+    "order": [
+      "question_font_size",
+      "question_font_family",
+      "question_font_weight",
+      "question_color",
+      "question_text_decoration",
+      "question_alignment",
+      "answer_font_size",
+      "answer_font_family",
+      "answer_font_weight",
+      "answer_color",
+      "answer_text_decoration",
+      "answer_alignment"
+    ],
+    "groups": {
+      "question_text": { "label": "Question text", "fields": ["question_font_size", "question_font_family", "question_font_weight", "question_color", "question_text_decoration", "question_alignment"] },
+      "answer_text": { "label": "Answer text", "fields": ["answer_font_size", "answer_font_family", "answer_font_weight", "answer_color", "answer_text_decoration", "answer_alignment"] }
+    },
+    "fields": {
+      "items": {
+        "label": "Questions and answers",
+        "type": "array",
+        "itemLabel": "Question",
+        "addLabel": "Add question",
+        "defaultItem": {
+          "question": "New question",
+          "answer": "<p>Add your answer here.</p>",
+          "category": "",
+          "initially_open": false
+        },
+        "fields": {
+          "question": { "label": "Question", "placeholder": "Enter a question" },
+          "answer": { "label": "Answer", "type": "richtext", "placeholder": "Write the answer" }
+        }
+      },
+      "initial_state": {
+        "label": "Initial state",
+        "type": "select",
+        "options": [
+          { "value": "all_closed", "label": "All closed" },
+          { "value": "first_open", "label": "First item open" },
+          { "value": "selected", "label": "Selected items open" }
+        ]
+      },
+      "icon_style": {
+        "label": "Disclosure icon",
+        "type": "visual-select",
+        "columns": 2,
+        "options": [
+          { "value": "chevron", "label": "Chevron" },
+          { "value": "plus", "label": "Plus / minus" },
+          { "value": "arrow", "label": "Arrow" },
+          { "value": "custom", "label": "Custom text icon" },
+          { "value": "none", "label": "No icon" }
+        ]
+      },
+      "icon_position": {
+        "label": "Icon position",
+        "type": "visual-select",
+        "columns": 2,
+        "options": [
+          { "value": "left", "label": "Left" },
+          { "value": "right", "label": "Right" }
+        ]
+      },
+      "heading_level": {
+        "label": "Question heading level",
+        "type": "select",
+        "options": [
+          { "value": 2, "label": "Heading 2" },
+          { "value": 3, "label": "Heading 3" },
+          { "value": 4, "label": "Heading 4" },
+          { "value": 5, "label": "Heading 5" },
+          { "value": 6, "label": "Heading 6" }
+        ]
+      },
+      "question_font_size": { "label": "Question size", "type": "range", "suffix": " px" },
+      "question_font_family": { "label": "Question font", "type": "font-select" },
+      "question_line_height": { "label": "Question line height", "type": "range", "suffix": " em" },
+      "question_font_weight": {
+        "label": "Question weight",
+        "type": "visual-select",
+        "options": [
+          { "value": "400", "label": "Regular" },
+          { "value": "500", "label": "Medium" },
+          { "value": "600", "label": "Semibold" },
+          { "value": "700", "label": "Bold" },
+          { "value": "800", "label": "Extra bold" }
+        ]
+      },
+      "question_color": { "label": "Question color", "type": "color" },
+      "question_text_decoration": { "label": "Question style" },
+      "question_alignment": {
+        "label": "Question alignment",
+        "type": "visual-select",
+        "options": [
+          { "value": "left", "label": "Left" },
+          { "value": "center", "label": "Center" },
+          { "value": "right", "label": "Right" }
+        ]
+      },
+      "header_image": { "label": "Header image", "type": "image", "placeholder": "Choose or upload a header image" },
+      "show_label": { "label": "Show eyebrow label", "type": "switch" },
+      "show_description": { "label": "Show description", "type": "switch" },
+      "show_categories": { "label": "Group items by categories", "type": "switch" },
+      "allow_multiple": { "label": "Allow multiple answers open", "type": "switch" },
+      "animation_enabled": { "label": "Animate open and close", "type": "switch" },
+      "divider_enabled": { "label": "Show divider lines", "type": "switch" },
+      "header_image_enabled": { "label": "Show header image", "type": "switch" },
+      "header_overlay_enabled": { "label": "Apply image overlay", "type": "switch" },
+      "header_text_over_image": { "label": "Place text over image", "type": "switch" },
+      "layout": { "label": "FAQ layout", "type": "visual-select" },
+      "container_width": { "label": "Container width", "type": "visual-select" },
+      "item_background": { "label": "Item background", "type": "visual-select" },
+      "item_border": { "label": "Item border", "type": "visual-select" },
+      "animation_speed": { "label": "Animation speed", "type": "select" },
+      "click_area": { "label": "Click area", "type": "select" },
+      "label_style": { "label": "Label display", "type": "select" },
+      "section_background_type": { "label": "Section background", "type": "select" },
+      "section_background_color": { "label": "Section background color", "type": "color" },
+      "section_background_gradient": { "label": "Section background gradient", "type": "gradient" },
+      "heading_color": { "label": "Heading color", "type": "color" },
+      "heading_font_size": { "label": "Heading size", "type": "range", "suffix": " px" },
+      "heading_font_weight": { "label": "Heading weight", "type": "select" },
+      "heading_font_family": { "label": "Heading font", "type": "font-select" },
+      "heading_line_height": { "label": "Heading line height", "type": "range", "suffix": " em" },
+      "heading_alignment": { "label": "Heading alignment", "type": "visual-select" },
+      "description_color": { "label": "Description color", "type": "color" },
+      "description_alignment": { "label": "Description alignment", "type": "visual-select" },
+      "label_color": { "label": "Label color", "type": "color" },
+      "label_background": { "label": "Label pill background", "type": "color" },
+      "item_background_color": { "label": "Custom item color", "type": "color" },
+      "border_color": { "label": "Border color", "type": "color" },
+      "icon_color": { "label": "Icon color", "type": "color" },
+      "icon_size": { "label": "Icon size", "type": "range", "suffix": " px" },
+      "divider_color": { "label": "Divider color", "type": "color" },
+      "divider_thickness": { "label": "Divider thickness", "type": "range", "suffix": " px" },
+      "icon_stroke_width": { "label": "Icon stroke width", "type": "range", "suffix": " px" },
+      "section_background_image": { "label": "Section background image", "type": "image" },
+      "section_background_position": { "label": "Background image position", "type": "select" },
+      "section_background_fit": { "label": "Background image fit", "type": "select" },
+      "section_background_focus_x": { "label": "Background crop horizontal", "type": "range", "suffix": "%" },
+      "section_background_focus_y": { "label": "Background crop vertical", "type": "range", "suffix": "%" },
+      "spacing": { "label": "Gap between items", "type": "range", "suffix": " px" },
+      "section_padding": { "label": "Section padding", "type": "range", "suffix": " px" },
+      "item_padding": { "label": "Inner item padding", "type": "range", "suffix": " px" },
+      "border_radius": { "label": "Corner radius", "type": "range", "suffix": " px" },
+      "shadow": { "label": "Item shadow", "type": "select" },
+      "header_image_position": { "label": "Image position", "type": "select" },
+      "header_image_fit": { "label": "Image fit", "type": "select" },
+      "header_focus_x": { "label": "Header crop horizontal", "type": "range", "suffix": "%" },
+      "header_focus_y": { "label": "Header crop vertical", "type": "range", "suffix": "%" },
+      "header_height": { "label": "Header height", "type": "select" },
+      "header_overlay_color": { "label": "Overlay color", "type": "color" },
+      "header_overlay_opacity": { "label": "Overlay opacity", "type": "range", "suffix": "%" },
+      "header_text_alignment": { "label": "Header text alignment", "type": "visual-select" },
+      "header_text_color": { "label": "Header text color", "type": "color" },
+      "answer_font_size": { "label": "Answer size", "type": "range", "suffix": " px" },
+      "answer_font_family": { "label": "Answer font", "type": "font-select" },
+      "answer_line_height": { "label": "Answer line height", "type": "range", "suffix": " em" },
+      "answer_font_weight": {
+        "label": "Answer weight",
+        "type": "visual-select",
+        "options": [
+          { "value": "400", "label": "Regular" },
+          { "value": "500", "label": "Medium" },
+          { "value": "600", "label": "Semibold" },
+          { "value": "700", "label": "Bold" }
+        ]
+      },
+      "answer_color": { "label": "Answer color", "type": "color" },
+      "answer_text_decoration": { "label": "Answer style" },
+      "answer_alignment": {
+        "label": "Answer alignment",
+        "type": "visual-select",
+        "options": [
+          { "value": "left", "label": "Left" },
+          { "value": "center", "label": "Center" },
+          { "value": "right", "label": "Right" }
+        ]
+      },
+      "gap": { "label": "Space between questions", "type": "range", "suffix": " px" },
+      "border_radius": { "label": "Corner radius", "type": "range", "suffix": " px" },
+      "custom_class": { "label": "Custom CSS class", "placeholder": "my-faq" }
+    }
+  }
+}

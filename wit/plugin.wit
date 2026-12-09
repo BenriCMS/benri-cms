@@ -1,0 +1,59 @@
+package root:component;
+
+/// Database operations interface - imported by plugins that need DB access
+interface db {
+    /// Ensure a table exists with the given schema
+    /// Schema is a JSON object with:
+    /// - name: table name
+    /// - display_name: human-readable name for Page Builder
+    /// - columns: array of column definitions
+    /// - features: optional features like "drafts", "timestamps", "slugs"
+    ///
+    /// If table doesn't exist, it will be created.
+    /// If table exists with different schema, a safe migration will be attempted.
+    /// Returns true if table was created/migrated, false if already up-to-date.
+    ensure-table: func(schema: string) -> result<bool, string>;
+    
+    /// Insert a record into a table, returns the inserted record ID
+    insert: func(table-name: string, data: string) -> result<string, string>;
+    
+    /// Find records in a table (query is JSON with where/order-by/limit/offset)
+    find: func(table-name: string, query: string) -> result<string, string>;
+    
+    /// Count records in a table (query is JSON with where clause)
+    count: func(table-name: string, query: string) -> result<u64, string>;
+    
+    /// Find a single record by ID
+    find-by-id: func(table-name: string, id: string) -> result<option<string>, string>;
+    
+    /// Update a record by ID
+    update: func(table-name: string, id: string, data: string) -> result<bool, string>;
+    
+    /// Delete a record by ID
+    delete: func(table-name: string, id: string) -> result<bool, string>;
+}
+
+/// Basic plugin world - for UI-only plugins (backward compatible, no DB access)
+world root {
+    export render: func(data: string, context: string) -> string;
+}
+
+/// Core/data plugin - has DB and lifecycle hooks (no render)
+/// Used by plugins that manage data (like blog-core)
+world core-plugin {
+    import db;
+    
+    /// Called when plugin is initialized - ensure tables exist, setup state
+    export on-init: func() -> result<_, string>;
+    
+    /// Get the list of tables this plugin owns (JSON array of table names)
+    export get-owned-tables: func() -> string;
+}
+
+/// Plugin with database access during render
+/// Used by UI plugins that need to read from database
+world db-ui-plugin {
+    import db;
+    
+    export render: func(data: string, context: string) -> string;
+}

@@ -1,0 +1,17 @@
+.website-identity-settings__fields {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.website-identity-settings__fields > [data-slot="button"] {
+  justify-self: start;
+}
+
+.website-identity-settings__notice {
+  margin-top: 1rem;
+  color: var(--text-secondary);
+}

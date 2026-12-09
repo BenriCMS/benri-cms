@@ -1,0 +1,41 @@
+{
+  "id": "raw-html",
+  "name": "Raw HTML",
+  "version": "1.0.0",
+  "capabilities": {
+    "ui": true,
+    "db": [],
+    "http": false,
+    "fs": false,
+    "js": true
+  },
+  "metadata": {
+    "description": "Insert custom raw HTML code directly into your page",
+    "author": "Michał Piasecki",
+    "icon": "⚠️",
+    "ui-category": "Other"
+  },
+  "schema": {
+    "type": "object",
+    "properties": {
+      "html": {
+        "type": "string",
+        "description": "Raw HTML code to be inserted directly into the page.",
+        "default": "<div><p>Your custom HTML here...</p></div>"
+      }
+    },
+    "required": ["html"]
+  },
+  "ui_config": {
+    "inline_editing": true,
+    "order": ["html"],
+    "fields": {
+      "html": {
+        "label": "HTML Code",
+        "type": "textarea",
+        "placeholder": "<div>Your custom HTML here...</div>",
+        "rows": 10
+      }
+    }
+  }
+}

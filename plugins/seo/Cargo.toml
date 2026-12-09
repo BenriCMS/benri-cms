@@ -1,0 +1,16 @@
+[package]
+name = "seo"
+version = "1.0.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib"]
+name = "seo"
+
+[dependencies]
+wit-bindgen-rt = { version = "0.44.0", features = ["bitflags"] }
+
+[package.metadata.component]
+package = "component:seo"
+
+[package.metadata.component.dependencies]

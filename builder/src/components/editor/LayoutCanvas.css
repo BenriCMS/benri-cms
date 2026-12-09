@@ -1,0 +1,1015 @@
+.layout-canvas {
+  min-height: 100%;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.layout-page-content {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+
+.layout-canvas--preview .layout-container,
+.layout-canvas--preview .layout-block,
+.layout-canvas--preview .layout-global-block {
+  border: none;
+  outline: none;
+  padding: 0;
+}
+
+.layout-canvas--preview .layout-container {
+  background: transparent;
+  cursor: default;
+}
+
+.layout-canvas--preview .layout-block {
+  cursor: default;
+}
+
+.layout-canvas--editing .layout-container,
+.layout-canvas--editing .layout-block,
+.layout-canvas--editing .layout-global-block {
+  border: 2px dashed #007bff;
+  padding: 0.2rem;
+  box-sizing: border-box;
+}
+
+.layout-canvas--editing .layout-block {
+  border-radius: 4px;
+}
+
+.layout-canvas--editing .layout-global-block {
+  position: relative;
+  margin: 0.25rem 0;
+}
+
+.layout-canvas-boundary-drop-zone {
+  position: relative;
+  z-index: 4;
+  height: 40px;
+  pointer-events: none;
+  box-sizing: border-box;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.layout-canvas-boundary-drop-zone--top {
+  margin-bottom: -40px;
+}
+
+.layout-canvas-boundary-drop-zone--bottom {
+  margin-top: -40px;
+}
+
+.layout-canvas-boundary-drop-zone--over {
+  pointer-events: auto;
+  background: rgba(40, 167, 69, 0.1);
+  border: 2px dashed #28a745;
+  border-radius: 4px;
+}
+
+.layout-canvas--editing .layout-container--selected,
+.layout-canvas--editing .layout-block--selected {
+  border-style: solid;
+  border-color: #007bff;
+}
+
+.layout-container {
+  position: relative;
+  min-height: 60px;
+  border: 2px dashed #ccc;
+  border-radius: 4px;
+  margin: 0.5rem 0;
+  background: #fafafa;
+  cursor: move;
+  transition: all 0.2s;
+  box-sizing: border-box;
+  /* Default width should be auto (like HTML div), not 100% */
+  /* Inline styles from containerWrapperStyle will override this */
+  /* width is set via inline styles, so we don't set it here */
+}
+
+.layout-container--root {
+  margin: 0;
+  border: none;
+  background: transparent;
+  /* Width and height are controlled by container configuration via inline styles */
+}
+
+.layout-container--hovered {
+  border-color: #007bff;
+  background: #f0f7ff;
+}
+
+.layout-container--selected {
+  border-color: #007bff;
+  border-style: solid;
+  background: #e7f3ff;
+  box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25);
+}
+
+.layout-container--drag-over {
+  border-color: #28a745;
+  border-style: solid;
+  background: #f0fff4;
+  box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.25);
+}
+
+.layout-container--dragging {
+  opacity: 0.5;
+}
+
+.layout-container-children {
+  padding: 0;
+  min-height: 40px;
+  box-sizing: border-box;
+  position: relative;
+  /* Add top margin to account for absolutely positioned header */
+  margin-top: 0;
+}
+
+@media (max-width: 600px) {
+  .layout-container--row > .layout-container-children {
+    flex-direction: column !important;
+  }
+
+  .layout-container--row
+    > .layout-container-children
+    > .layout-container-child {
+    width: 100% !important;
+    min-width: 0;
+  }
+}
+
+/* Separators keep their own full-width alignment inside Columns. */
+.layout-container--column
+  > .layout-container-children
+  > .layout-container-child--separator {
+  width: 100%;
+  align-self: stretch;
+  text-align: initial;
+}
+
+/* A separator is a narrow, full-height flex item when placed in a Row. The
+ * plugin itself is rendered in Shadow DOM, so its light-DOM wrappers must also
+ * carry the row height instead of collapsing around an intrinsically empty line. */
+.layout-container-children > .layout-container-child--row-separator {
+  position: relative;
+  align-self: stretch;
+  min-width: 2rem;
+  display: flex;
+}
+
+.layout-container-child--row-divider::after {
+  content: '';
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 2px solid currentColor;
+  pointer-events: none;
+}
+
+.layout-container-child--row-divider-thin::after {
+  border-left-width: 1px;
+}
+
+.layout-container-child--row-divider-thick::after {
+  border-left-width: 3px;
+}
+
+.layout-container-child--row-divider-extra-thick::after {
+  border-left-width: 4px;
+}
+
+.layout-container-child--row-divider-dashed::after {
+  border-left-style: dashed;
+}
+
+.layout-container-child--row-divider-dotted::after {
+  border-left-style: dotted;
+}
+
+.layout-container-child--row-divider-double::after {
+  border-left-style: double;
+  border-left-width: 4px;
+}
+
+.layout-row-divider-content {
+  position: absolute;
+  z-index: 6;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 0.5rem 0;
+  background: var(--theme-surface, #fff);
+  color: var(--theme-text-muted, #64748b);
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.layout-row-divider-content--xs {
+  font-size: 0.75rem;
+}
+
+.layout-row-divider-content--sm {
+  font-size: 0.875rem;
+}
+
+.layout-row-divider-content--md {
+  font-size: 1rem;
+}
+
+.layout-row-divider-content--lg {
+  font-size: 1.125rem;
+}
+
+.layout-row-divider-content--xl {
+  font-size: 1.25rem;
+}
+
+.layout-container-child--row-separator > .layout-block,
+.layout-container-child--row-separator .layout-block-content,
+.layout-container-child--row-separator .block-content-shadow-host {
+  width: 100%;
+  height: 100%;
+  min-height: 100%;
+  align-self: stretch;
+}
+
+.layout-container-drop-zone {
+  transition: background 0.2s;
+  z-index: 1;
+  /* Drop zones between elements need pointer events to detect drag */
+  pointer-events: auto;
+}
+
+/* Root drop zones use absolute positioning */
+.layout-container-drop-zone[id='root-drop-top'],
+.layout-container-drop-zone[id='root-drop-bottom'] {
+  position: absolute;
+  left: 0;
+  right: 0;
+  /* Root drop zones should not block clicks on elements */
+  pointer-events: none;
+}
+
+/* Enable pointer events for root drop zones when dragging over them */
+.layout-container-drop-zone[id='root-drop-top'].layout-container-drop-zone--drag-over,
+.layout-container-drop-zone[id='root-drop-bottom'].layout-container-drop-zone--drag-over {
+  pointer-events: auto;
+}
+
+/* Drop zones between elements use absolute positioning to not affect flex layout */
+.layout-container-drop-zone:not([id='root-drop-top']):not(
+    [id='root-drop-bottom']
+  ) {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 1;
+}
+
+.layout-container-drop-zone--drag-over {
+  background: rgba(40, 167, 69, 0.1);
+  border: 2px dashed #28a745;
+  border-radius: 4px;
+}
+
+.layout-container-empty {
+  padding: 2rem;
+  text-align: center;
+  color: #999;
+  font-size: 0.875rem;
+  border: 2px dashed #ddd;
+  border-radius: 4px;
+  margin: 0.5rem;
+  background: white;
+}
+
+.layout-container-empty-slot {
+  min-width: 0;
+  min-height: 88px;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.75rem;
+  border: 2px dashed #cbd5e1;
+  border-radius: 10px;
+  background: rgba(248, 250, 252, 0.8);
+  color: #64748b;
+  font-size: 0.75rem;
+  text-align: center;
+  box-sizing: border-box;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+/* Keep insertion targets compact once a Row already contains elements. */
+.layout-container--row
+  > .layout-container-children--populated
+  > .layout-container-empty-slot {
+  flex: 0 0 9rem;
+  width: 9rem;
+  min-width: 5.5rem;
+  max-width: 10rem;
+}
+
+/* Percentage-sized video content has no intrinsic width while empty. Give it
+ * a flexible row footprint so its aspect-ratio placeholder cannot collapse. */
+.layout-container--row
+  > .layout-container-children
+  > .layout-container-child--row-video-embed {
+  flex: 1 1 20rem;
+  width: 100%;
+  max-width: 100%;
+}
+
+.layout-container-empty-slot--over {
+  border-color: #2563eb;
+  background: rgba(37, 99, 235, 0.08);
+  color: #1d4ed8;
+}
+
+.layout-container-empty-slot-icon {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  background: currentColor;
+  color: white;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+/* Content Grid exposes its first row as clear, persistent drop targets. */
+.layout-block--content-grid,
+.layout-block--content-grid .layout-block-content {
+  width: 100%;
+}
+
+.layout-content-grid-canvas-wrap {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.layout-content-grid-canvas {
+  display: grid;
+  width: 100%;
+}
+
+.layout-content-grid-slot-wrap {
+  display: flex;
+  min-width: 0;
+}
+
+.layout-content-grid-slot-wrap > .layout-block,
+.layout-content-grid-slot-wrap > .layout-block > .layout-block-content,
+.layout-content-grid-slot-wrap
+  > .layout-block
+  > .layout-block-content
+  > .block-content-shadow-host {
+  height: 100%;
+  width: 100%;
+  min-height: 100%;
+}
+
+.layout-steps-slot-wrap {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.layout-steps-number {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-bottom: 1rem;
+  border-radius: 999px;
+  background: var(--steps-preview-number-bg, #2563eb);
+  color: var(--steps-preview-number-color, #fff);
+  font-family: var(--steps-preview-number-font, inherit);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 0 0 4px var(--page-background, #fff);
+}
+
+.layout-steps-canvas--number-left .layout-steps-number { align-self: flex-start; }
+.layout-steps-canvas--number-center .layout-steps-number { align-self: center; }
+.layout-steps-canvas--number-right .layout-steps-number { align-self: flex-end; }
+
+.layout-steps-canvas--connector-line .layout-steps-slot-wrap:not(:last-child)::after,
+.layout-steps-canvas--connector-arrows .layout-steps-slot-wrap:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 1.3125rem;
+  left: calc(50% + 1.375rem);
+  width: calc(100% + var(--steps-preview-gap, var(--theme-spacing-xl, 2.5rem)) - 2.75rem);
+  height: 2px;
+  background: var(--steps-preview-connector-color, #cbd5e1);
+}
+
+.layout-steps-canvas--connector-arrows .layout-steps-slot-wrap:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  z-index: 2;
+  top: 0.98rem;
+  right: calc(-1 * var(--steps-preview-gap, var(--theme-spacing-xl, 2.5rem)) + 0.12rem);
+  width: 0.6rem;
+  height: 0.6rem;
+  border-top: 2px solid var(--steps-preview-connector-color, #cbd5e1);
+  border-right: 2px solid var(--steps-preview-connector-color, #cbd5e1);
+  transform: rotate(45deg);
+}
+
+.layout-steps-canvas--cols-2 .layout-steps-slot-wrap:nth-child(2n)::after,
+.layout-steps-canvas--cols-2 .layout-steps-slot-wrap:nth-child(2n)::before,
+.layout-steps-canvas--cols-3 .layout-steps-slot-wrap:nth-child(3n)::after,
+.layout-steps-canvas--cols-3 .layout-steps-slot-wrap:nth-child(3n)::before,
+.layout-steps-canvas--cols-4 .layout-steps-slot-wrap:nth-child(4n)::after,
+.layout-steps-canvas--cols-4 .layout-steps-slot-wrap:nth-child(4n)::before {
+  display: none;
+}
+
+.layout-content-grid-empty-slot {
+  min-height: 112px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.75rem;
+  border: 2px dashed #cbd5e1;
+  border-radius: 10px;
+  background: rgba(248, 250, 252, 0.8);
+  color: #64748b;
+  font-size: 0.75rem;
+  text-align: center;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease,
+    color 0.15s ease;
+}
+
+.layout-content-grid-empty-slot--over {
+  border-color: #2563eb;
+  background: rgba(37, 99, 235, 0.08);
+  color: #1d4ed8;
+}
+
+.layout-content-grid-empty-slot-icon {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  background: currentColor;
+  color: white;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.layout-slider-canvas {
+  position: relative;
+  min-width: 0;
+  padding: 1rem;
+  overflow: hidden;
+  border: 1px solid #dbe2ea;
+  border-radius: 12px;
+  background: var(--page-background, var(--theme-background, #fff));
+}
+
+.layout-canvas--preview .layout-slider-canvas {
+  border: 0;
+  border-radius: 0;
+}
+
+.layout-slider-canvas-arrow {
+  position: absolute;
+  z-index: 4;
+  top: var(--slider-canvas-arrow-top, 50%);
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  box-sizing: border-box;
+  place-items: center;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.72);
+  color: #fff;
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition:
+    background-color 150ms ease,
+    transform 150ms ease;
+}
+
+.layout-slider-canvas-arrow .slider-arrow-icon {
+  width: var(--slider-arrow-icon-size, 24px);
+  height: var(--slider-arrow-icon-size, 24px);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--slider-arrow-thickness, 2.5px);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.layout-slider-canvas--arrow-plain .layout-slider-canvas-arrow {
+  border-color: transparent;
+  background: transparent;
+  color: var(--theme-text, currentColor);
+}
+
+.layout-slider-canvas--arrow-plain .layout-slider-canvas-arrow:not(:disabled):hover {
+  background: color-mix(in srgb, var(--theme-text, #0f172a) 10%, transparent);
+}
+
+.layout-slider-canvas-arrow:not(:disabled):hover {
+  background: rgba(15, 23, 42, 0.92);
+  transform: translateY(-50%) scale(1.06);
+}
+
+.layout-slider-canvas-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.layout-slider-canvas-arrow:focus-visible {
+  outline: 3px solid var(--theme-primary, #2563eb);
+  outline-offset: 3px;
+}
+
+.layout-slider-canvas-arrow--prev {
+  left: var(--slider-canvas-arrow-inset, 1rem);
+}
+
+.layout-slider-canvas-arrow--next {
+  right: var(--slider-canvas-arrow-inset, 1rem);
+}
+
+.layout-slider-canvas--arrows-beside {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr) 3rem;
+  align-items: center;
+  column-gap: 0.5rem;
+}
+
+.layout-slider-canvas--arrows-beside .layout-slider-canvas-track {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.layout-slider-canvas--arrows-beside .layout-slider-canvas-arrow {
+  position: relative;
+  inset: auto;
+  transform: none;
+}
+
+.layout-slider-canvas--arrows-beside .layout-slider-canvas-arrow:not(:disabled):hover {
+  transform: scale(1.06);
+}
+
+.layout-slider-canvas--arrows-beside .layout-slider-canvas-arrow--prev {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.layout-slider-canvas--arrows-beside .layout-slider-canvas-arrow--next {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.layout-slider-canvas-track {
+  display: flex;
+  gap: var(--slider-canvas-gap, 1rem);
+  overflow-x: auto;
+  padding: 1.5rem 0 0.5rem;
+  scroll-snap-type: x proximity;
+}
+
+.layout-canvas--preview .layout-slider-canvas-track {
+  padding: 0;
+  scrollbar-width: none;
+}
+
+.layout-canvas--preview .layout-slider-canvas-track::-webkit-scrollbar {
+  display: none;
+}
+
+.layout-slider-slide {
+  position: relative;
+  box-sizing: border-box;
+  flex: 0 0 var(--slider-canvas-slide-width, min(82%, 42rem));
+  width: var(--slider-canvas-slide-width, min(82%, 42rem));
+  min-width: var(--slider-canvas-slide-width, 0);
+  max-width: var(--slider-canvas-slide-width, none);
+  padding: 0.5rem;
+  border: 2px solid #94a3b8;
+  border-radius: 10px;
+  background: var(--page-background, var(--theme-background, #fff));
+  scroll-snap-align: start;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.layout-canvas--preview .layout-slider-slide {
+  padding: 0;
+  border: 0;
+  border-radius: var(--slider-slide-radius, 16px);
+  box-shadow: none;
+}
+
+.layout-canvas--preview .layout-slider-slide > .layout-block,
+.layout-canvas--preview .layout-slider-slide > .layout-container {
+  height: 100%;
+  max-height: 100%;
+}
+
+.layout-slider-slide > .layout-block,
+.layout-slider-slide > .layout-container {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: calc(100% - 0.5rem);
+  max-height: calc(100% - 0.5rem);
+}
+
+.layout-slider-slide > .layout-block {
+  overflow: visible;
+}
+
+.layout-slider-slide > .layout-block > .layout-block-content {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: var(--slider-slide-radius, 16px);
+}
+
+.layout-slider-slide > .layout-block > .layout-block-content > .block-content-shadow-host {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: var(--nested-image-radius, 0);
+}
+
+.layout-slider-slide--image > .layout-block > .layout-block-content,
+.layout-slider-slide--image > .layout-block > .layout-block-content > .block-content-shadow-host {
+  height: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  border-radius: var(--slider-slide-radius, 16px);
+}
+
+.layout-slider-slide--image > .layout-block > .layout-block-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.layout-slider-slide--image > .layout-block > .layout-block-content > .block-content-shadow-host {
+  flex: 1 1 auto;
+}
+
+.layout-slider-slide--image > .layout-block {
+  height: 100%;
+  max-height: 100%;
+}
+
+.layout-slider-slide--card > .layout-block {
+  height: 100%;
+  max-height: 100%;
+}
+
+/* Match the slide so the preview host's background cannot square off the Card. */
+.layout-slider-slide--card > .layout-block > .layout-block-content,
+.layout-slider-slide--card > .layout-block > .layout-block-content > .block-content-shadow-host {
+  border-radius: var(--slider-slide-radius, 16px);
+  overflow: hidden;
+}
+
+.layout-slider-slide:hover {
+  border-color: #3b82f6;
+}
+
+.layout-slider-reorder-slot {
+  position: relative;
+  align-self: stretch;
+  z-index: 2;
+  flex: 0 0 0;
+  width: 0;
+  min-height: 10rem;
+  margin-inline: calc(var(--slider-canvas-gap, 1rem) / -2);
+}
+
+.layout-slider-reorder-slot::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 10px;
+  border-radius: 999px;
+  background: transparent;
+  transform: translateX(-50%);
+  transition:
+    background-color 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.layout-slider-reorder-slot--over::before {
+  background: #2563eb;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.2);
+}
+
+.layout-slider-slide--just-added {
+  border-color: #16a34a;
+  box-shadow: 0 0 0 5px rgba(22, 163, 74, 0.2);
+  transform: translateY(-3px);
+}
+
+.layout-slider-slide-label {
+  position: absolute;
+  top: -1.35rem;
+  left: 0.25rem;
+  color: #334155;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.layout-slider-slide-label > span {
+  margin-left: 0.4rem;
+  color: #64748b;
+  font-weight: 500;
+  text-transform: none;
+}
+
+.layout-slider-slide--empty {
+  display: grid;
+  min-height: 10rem;
+}
+
+.layout-slider-slide--empty {
+  border-color: #60a5fa;
+  background: #eff6ff;
+  box-shadow: none;
+}
+
+.layout-slider-slide--empty .layout-content-grid-empty-slot {
+  min-height: 100%;
+}
+
+.layout-slider-canvas--seamless .layout-slider-slide:not(.layout-slider-slide--empty) {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.layout-block {
+  position: relative;
+  margin: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  cursor: move;
+  transition: all 0.2s;
+  box-sizing: border-box;
+  /* Default width should be auto (like HTML div) */
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  flex-shrink: 1;
+}
+
+.layout-block--hovered {
+  outline: 2px solid #007bff;
+  outline-offset: 0;
+}
+
+.layout-block--selected {
+  outline: 2px solid #007bff;
+  outline-offset: 0;
+  box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25);
+}
+
+.layout-block--dragging {
+  opacity: 0.5;
+}
+
+.layout-block-content {
+  padding: 0;
+}
+
+.block-content-placeholder {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  background: #f8f9fa;
+  border: 2px dashed #ddd;
+  border-radius: 4px;
+}
+
+.block-content-placeholder-label {
+  font-weight: 600;
+  color: #333;
+  font-size: 0.875rem;
+}
+
+.block-content-placeholder-data {
+  font-size: 0.75rem;
+  color: #999;
+  font-style: italic;
+}
+
+.block-content-placeholder-data.error {
+  color: #dc3545;
+}
+
+.text-block-empty-placeholder {
+  min-height: 72px;
+  display: flex;
+  align-items: center;
+  padding: 1rem;
+  color: #667085;
+  background: transparent;
+  border: 1px dashed #b8c2d1;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-style: italic;
+}
+
+.block-content-shadow-host {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.layout-canvas-drag-overlay {
+  opacity: 0.8;
+  transform: rotate(2deg);
+  /* Ogranicz rozmiar elementu w DragOverlay */
+  max-width: 300px;
+  width: auto;
+}
+
+/* Element w DragOverlay - zawsze ma stały, przewidywalny rozmiar */
+.layout-canvas-drag-overlay-item {
+  background: white;
+  border: 2px solid #007bff;
+  border-radius: 4px;
+  padding: 0.75rem 1.25rem;
+  width: auto;
+  max-width: 300px;
+  min-width: 150px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  /* Resetuj wszystkie style, które mogą powodować duże rozmiary */
+  margin: 0;
+  height: auto;
+  min-height: auto;
+  box-sizing: border-box;
+}
+
+.layout-canvas-drag-overlay-item-content {
+  font-weight: 600;
+  color: #333;
+  white-space: nowrap;
+}
+
+.layout-canvas-drag-overlay-plugin {
+  background: #007bff;
+  color: white;
+  padding: 0.75rem 1.25rem;
+  border-radius: 4px;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  /* Upewnij się, że elementy z palety też mają stały rozmiar */
+  width: auto;
+  max-width: 300px;
+  min-width: 150px;
+}
+
+.layout-canvas-drag-overlay-plugin-content {
+  white-space: nowrap;
+}
+
+/* Inline Editing Styles */
+.layout-block--inline-editing {
+  outline: 2px solid #28a745;
+  outline-offset: 0;
+  box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.25);
+  cursor: default;
+}
+
+.layout-block-inline-editor {
+  padding: 0.5rem;
+  min-width: 200px;
+}
+
+.layout-block-inline-editor .dynamic-form {
+  margin: 0;
+}
+
+.layout-block-inline-editor .form-field {
+  margin-bottom: 0;
+}
+
+.layout-block-inline-editor .form-field > label {
+  display: none;
+}
+
+.layout-block-inline-editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 0.5rem;
+}
+
+.layout-block-inline-editor-save {
+  min-width: 120px;
+}
+
+.layout-block-rich-text-editor {
+  width: 100%;
+  min-width: min(22rem, 100%);
+  box-sizing: border-box;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  cursor: default;
+}
+
+.layout-block-rich-text-editor .rich-text-editor {
+  margin: 0;
+}
+
+.faq-canvas-answer-editor__heading,
+.tabs-canvas-content-editor__heading {
+  margin-bottom: 0.6rem;
+  color: var(--text-muted, #64748b);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.layout-block-rich-text-editor .ql-toolbar {
+  position: relative;
+  z-index: 2;
+  margin-bottom: 0.5rem;
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+}
+
+.layout-block-rich-text-editor .ql-container {
+  min-height: 8rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-family: inherit;
+}
+
+.layout-block-rich-text-editor .ql-editor {
+  min-height: 8rem;
+  padding: 0;
+  color: inherit;
+}
+
+.layout-block-rich-text-editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 0.75rem;
+}
+
+.layout-block-rich-text-editor-save {
+  min-width: 120px;
+}

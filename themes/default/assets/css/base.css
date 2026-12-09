@@ -1,0 +1,459 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Source+Sans+3:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&family=JetBrains+Mono:wght@400;500&display=swap');
+
+/* Default Theme - Base Styles
+ * A modern, refined design system with thoughtful typography and elegant spacing
+ */
+
+/* ===== CSS Reset & Base ===== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  line-height: 1.6;
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: var(--theme-font-body);
+  color: var(--theme-text);
+  background-color: var(--theme-background);
+  min-height: 100vh;
+}
+
+/* ===== Typography ===== */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--theme-font-heading);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--theme-text);
+}
+
+h1 {
+  font-size: clamp(2.25rem, 5vw, 3.5rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+h2 {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 600;
+}
+
+h3 {
+  font-size: clamp(1.375rem, 3vw, 1.75rem);
+}
+
+h4 {
+  font-size: 1.25rem;
+}
+
+h5 {
+  font-size: 1.125rem;
+}
+
+h6 {
+  font-size: 1rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--theme-text-muted);
+}
+
+p {
+  margin-bottom: 1em;
+}
+
+.lead {
+  font-size: 1.25rem;
+  font-weight: 400;
+  color: var(--theme-text-muted);
+  line-height: 1.7;
+}
+
+/* ===== Links ===== */
+a {
+  color: var(--theme-primary);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+a:hover {
+  color: var(--theme-secondary);
+}
+
+a:focus-visible {
+  outline: 2px solid var(--theme-primary);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* ===== Lists ===== */
+ul,
+ol {
+  padding-left: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+li {
+  margin-bottom: 0.25rem;
+}
+
+li::marker {
+  color: var(--theme-primary);
+}
+
+/* ===== Code ===== */
+code,
+pre {
+  font-family: var(--theme-font-mono);
+  font-size: 0.9em;
+}
+
+code {
+  background: var(--theme-surface);
+  padding: 0.2em 0.4em;
+  border-radius: 4px;
+  border: 1px solid var(--theme-border);
+}
+
+pre {
+  background: #1e293b;
+  color: #e2e8f0;
+  padding: 1.25rem;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 1.5rem 0;
+}
+
+pre code {
+  background: none;
+  border: none;
+  padding: 0;
+  color: inherit;
+}
+
+/* ===== Images ===== */
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+figure {
+  margin: 1.5rem 0;
+}
+
+figcaption {
+  font-size: 0.875rem;
+  color: var(--theme-text-muted);
+  margin-top: 0.5rem;
+  text-align: center;
+}
+
+/* ===== Buttons ===== */
+button,
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-family: var(--theme-font-body);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  padding: 0.625rem 1.25rem;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: var(--theme-primary);
+  color: white;
+}
+
+.btn-primary:hover {
+  background: color-mix(in srgb, var(--theme-primary) 85%, black);
+  color: white;
+}
+
+.btn-secondary {
+  background: var(--theme-surface);
+  color: var(--theme-text);
+  border: 1px solid var(--theme-border);
+}
+
+.btn-secondary:hover {
+  background: var(--theme-border);
+  border-color: var(--theme-text-muted);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--theme-text);
+}
+
+.btn-ghost:hover {
+  background: var(--theme-surface);
+}
+
+/* ===== Forms ===== */
+input,
+textarea,
+select {
+  font-family: var(--theme-font-body);
+  font-size: 1rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--theme-border);
+  border-radius: 6px;
+  background: var(--theme-background);
+  color: var(--theme-text);
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  border-color: var(--theme-primary);
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--theme-primary) 20%, transparent);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--theme-text-muted);
+  opacity: 0.7;
+}
+
+label {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin-bottom: 0.375rem;
+  color: var(--theme-text);
+}
+
+/* ===== Tables ===== */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+}
+
+th,
+td {
+  text-align: left;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--theme-border);
+}
+
+th {
+  font-weight: 600;
+  font-size: 0.875rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--theme-text-muted);
+  background: var(--theme-surface);
+}
+
+tr:hover td {
+  background: var(--theme-surface);
+}
+
+/* ===== Blockquotes ===== */
+blockquote {
+  border-left: 4px solid var(--theme-primary);
+  padding: 1rem 1.5rem;
+  margin: 1.5rem 0;
+  background: var(--theme-surface);
+  border-radius: 0 8px 8px 0;
+  font-style: italic;
+}
+
+blockquote p:last-child {
+  margin-bottom: 0;
+}
+
+blockquote cite {
+  display: block;
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+  color: var(--theme-text-muted);
+  font-style: normal;
+}
+
+/* ===== Horizontal Rule ===== */
+hr {
+  border: none;
+  height: 1px;
+  background: var(--theme-border);
+  margin: 2rem 0;
+}
+
+/* ===== Selection ===== */
+::selection {
+  background: color-mix(in srgb, var(--theme-primary) 25%, transparent);
+  color: var(--theme-text);
+}
+
+/* ===== Focus Styles ===== */
+:focus-visible {
+  outline: 2px solid var(--theme-primary);
+  outline-offset: 2px;
+}
+
+/* ===== Layout Container ===== */
+.layout-container {
+  width: 100%;
+}
+
+/* Reorderable layout elements used inside plugin content. */
+.plugin-layout-element {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.plugin-layout-element--row,
+.plugin-layout-element--column {
+  display: flex;
+  gap: var(--theme-spacing-md, 1rem);
+  min-height: var(--theme-spacing-md, 1rem);
+}
+
+.plugin-layout-element--row {
+  flex-direction: row;
+}
+
+.plugin-layout-element--row > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.plugin-layout-element--column > * {
+  width: 100%;
+  min-width: 0;
+}
+
+.plugin-layout-element--column {
+  flex-direction: column;
+}
+
+@media (max-width: 600px) {
+  .layout-container--row,
+  .plugin-layout-element--row {
+    flex-direction: column !important;
+  }
+
+  .layout-container--row > *,
+  .plugin-layout-element--row > * {
+    width: 100% !important;
+    min-width: 0;
+  }
+}
+
+.plugin-layout-element--separator {
+  min-height: 1px;
+  border-top: 1px solid var(--theme-border, #e2e8f0);
+}
+
+/* Default max-width wrapper */
+.container {
+  width: 100%;
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+@media (min-width: 640px) {
+  .container {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .container {
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+}
+
+/* ===== Animations ===== */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.4s ease-out;
+}
+
+.animate-slide-up {
+  animation: slideUp 0.5s ease-out;
+}
+
+.animate-slide-down {
+  animation: slideDown 0.5s ease-out;
+}
+
+/* ===== Reduced Motion ===== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+}

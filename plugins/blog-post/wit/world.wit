@@ -1,0 +1,29 @@
+package root:component;
+
+/// Database operations interface - imported from host
+interface db {
+    /// Ensure a table exists with the given JSON schema
+    ensure-table: func(schema: string) -> result<bool, string>;
+    
+    /// Insert a record into a table
+    insert: func(table-name: string, data: string) -> result<string, string>;
+    
+    /// Find records in a table
+    find: func(table-name: string, query: string) -> result<string, string>;
+    
+    /// Find a single record by ID
+    find-by-id: func(table-name: string, id: string) -> result<option<string>, string>;
+    
+    /// Update a record by ID
+    update: func(table-name: string, id: string, data: string) -> result<bool, string>;
+    
+    /// Delete a record by ID
+    delete: func(table-name: string, id: string) -> result<bool, string>;
+}
+
+/// DB UI plugin world - has DB access during render
+world db-ui-plugin {
+    import db;
+    
+    export render: func(data: string, context: string) -> string;
+}

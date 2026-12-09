@@ -1,0 +1,657 @@
+{
+  "id": "feature-grid",
+  "name": "Feature Grid",
+  "version": "1.0.0",
+  "wasm": "feature_grid.wasm",
+  "capabilities": {
+    "ui": true,
+    "db": [],
+    "http": false,
+    "fs": false,
+    "js": true
+  },
+  "metadata": {
+    "description": "A versatile feature grid section to showcase product benefits, services, or key features with icons, titles, and descriptions",
+    "author": "Michał Piasecki",
+    "icon": "✨",
+    "ui-category": "Content"
+  },
+  "schema": {
+    "type": "object",
+    "properties": {
+      "section_title": {
+        "type": "string",
+        "description": "Main heading for the features section",
+        "default": "Why Choose Us"
+      },
+      "section_subtitle": {
+        "type": "string",
+        "description": "Smaller text above the title (eyebrow text)",
+        "default": "OUR FEATURES"
+      },
+      "section_description": {
+        "type": "string",
+        "description": "Optional paragraph describing the features",
+        "default": "Everything you need to succeed..."
+      },
+      "section_title_color": {
+        "type": "string",
+        "description": "Color for the section title text"
+      },
+      "section_subtitle_color": {
+        "type": "string",
+        "description": "Color for the section subtitle text"
+      },
+      "section_description_color": {
+        "type": "string",
+        "description": "Color for the section description text"
+      },
+      "features": {
+        "type": "array",
+        "description": "List of features to display",
+        "default": [
+          {
+            "icon": "✨",
+            "icon_type": "emoji",
+            "title": "Highlight Key Benefits",
+            "description": "Showcase what makes your product or service stand out with a clear title and supporting copy."
+          },
+          {
+            "icon": "🎨",
+            "icon_type": "emoji",
+            "title": "Customize Every Detail",
+            "description": "Choose icons, layouts, colors, and card styles to make each feature fit your brand."
+          },
+          {
+            "icon": "🔗",
+            "icon_type": "emoji",
+            "title": "Guide Visitors Further",
+            "description": "Add an optional link to each card so visitors can learn more about the features that matter to them."
+          }
+        ],
+        "items": {
+          "type": "object",
+          "properties": {
+            "icon": {
+              "type": "string",
+              "description": "Icon (emoji, icon class, SVG, or image URL)"
+            },
+            "icon_image_scale": { "type": "number", "default": 100, "minimum": 100, "maximum": 400 },
+            "icon_image_focus_x": { "type": "number", "default": 50, "minimum": 0, "maximum": 100 },
+            "icon_image_focus_y": { "type": "number", "default": 50, "minimum": 0, "maximum": 100 },
+            "icon_type": {
+              "type": "string",
+              "enum": ["emoji", "class", "svg", "image"],
+              "default": "emoji"
+            },
+            "image": { "type": "string", "default": "" },
+            "image_alt": { "type": "string", "default": "" },
+            "image_scale": { "type": "number", "minimum": 100, "maximum": 400, "default": 100 },
+            "image_focus_x": { "type": "number", "minimum": 0, "maximum": 100, "default": 50 },
+            "image_focus_y": { "type": "number", "minimum": 0, "maximum": 100, "default": 50 },
+            "title": {
+              "type": "string",
+              "description": "Feature title",
+              "default": "New Feature"
+            },
+            "title_color": { "type": "string", "default": "" },
+            "title_font_family": { "type": "string", "default": "inherit" },
+            "title_text_decoration": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["none", "underline", "bold", "italic"]
+              },
+              "default": ["none"]
+            },
+            "description": {
+              "type": "string",
+              "description": "Feature description",
+              "default": "Everything you need to succeed..."
+            },
+            "description_color": { "type": "string", "default": "" },
+            "description_font_family": {
+              "type": "string",
+              "default": "inherit"
+            },
+            "description_text_decoration": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["none", "underline", "bold", "italic"]
+              },
+              "default": ["none"]
+            },
+            "link_url": {
+              "type": "string",
+              "description": "Optional link URL"
+            },
+            "link_text": {
+              "type": "string",
+              "description": "Link text",
+              "default": "Learn more"
+            },
+            "link_color": { "type": "string", "default": "" },
+            "link_font_family": { "type": "string", "default": "inherit" },
+            "link_text_decoration": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": ["none", "underline", "bold", "italic"]
+              },
+              "default": ["none"]
+            },
+            "element_order": {
+              "type": "array",
+              "description": "Saved order for elements inside this feature",
+              "items": { "type": "string" },
+              "default": []
+            }
+          }
+        }
+      },
+      "element_order": {
+        "type": "array",
+        "description": "Saved order for section elements and features",
+        "items": { "type": "string" },
+        "default": []
+      },
+      "card_element_order": {
+        "type": "array",
+        "description": "Shared element order for every card in the grid",
+        "items": { "type": "string" },
+        "default": []
+      },
+      "columns": {
+        "type": "string",
+        "enum": ["2", "3", "4", "auto"],
+        "default": "3",
+        "description": "Number of columns in the grid"
+      },
+      "variant": {
+        "type": "string",
+        "enum": ["cards", "icons-large", "inline", "minimal"],
+        "default": "cards",
+        "description": "Visual style variant"
+      },
+      "alignment": {
+        "type": "string",
+        "enum": ["left", "center", "right"],
+        "default": "center",
+        "description": "Content alignment within items"
+      },
+      "incomplete_row": {
+        "type": "string",
+        "enum": ["start", "center", "end", "stretch", "space"],
+        "default": "start",
+        "description": "How to position items in an incomplete last row"
+      },
+      "gap": {
+        "type": "string",
+        "enum": ["sm", "md", "lg", "xl"],
+        "default": "md",
+        "description": "Spacing between grid items"
+      },
+      "padding_top": {
+        "type": "string",
+        "description": "Top padding (e.g. 4rem, 80px)"
+      },
+      "padding_bottom": {
+        "type": "string",
+        "description": "Bottom padding"
+      },
+      "padding_horizontal": {
+        "type": "string",
+        "description": "Horizontal padding"
+      },
+      "background_type": {
+        "type": "string",
+        "enum": ["none", "color", "gradient"],
+        "default": "none"
+      },
+      "background_color": {
+        "type": "string"
+      },
+      "background_gradient": {
+        "type": "string"
+      },
+      "card_style": {
+        "type": "string",
+        "enum": ["elevated", "bordered", "flat"],
+        "default": "elevated",
+        "description": "Card appearance style"
+      },
+      "card_hover": {
+        "type": "boolean",
+        "default": true,
+        "description": "Enable hover effects on cards"
+      },
+      "card_hover_effect": {
+        "type": "string",
+        "enum": ["none", "lift", "scale"],
+        "default": "lift"
+      },
+      "card_background_color": { "type": "string", "default": "" },
+      "card_padding": {
+        "type": "string",
+        "enum": ["none", "sm", "md", "lg", "xl"],
+        "default": "lg"
+      },
+      "card_border_color": { "type": "string", "default": "" },
+      "card_border_width": {
+        "type": "string",
+        "enum": ["none", "thin", "normal", "thick"],
+        "default": "none"
+      },
+      "card_border_radius": {
+        "type": "string",
+        "enum": ["none", "sm", "md", "lg", "xl", "2xl"],
+        "default": "lg"
+      },
+      "card_shadow_size": {
+        "type": "string",
+        "enum": ["none", "sm", "md", "lg", "xl"],
+        "default": "md"
+      },
+      "card_shadow_color": { "type": "string", "default": "" },
+      "icon_size": {
+        "type": "string",
+        "enum": ["sm", "md", "lg", "xl"],
+        "default": "md"
+      },
+      "icon_color": {
+        "type": "string",
+        "description": "Icon color override"
+      },
+      "icon_background": {
+        "type": "boolean",
+        "default": false,
+        "description": "Show background behind icons"
+      },
+      "icon_background_color": {
+        "type": "string",
+        "description": "Icon background color"
+      },
+      "title_size": {
+        "type": "string",
+        "enum": ["sm", "md", "lg"],
+        "default": "md"
+      },
+      "text_color": {
+        "type": "string"
+      },
+      "animate": {
+        "type": "boolean",
+        "default": true,
+        "description": "Enable scroll-triggered animations"
+      },
+      "stagger_delay": {
+        "type": "boolean",
+        "default": true,
+        "description": "Stagger animation timing for each item"
+      },
+      "custom_class": {
+        "type": "string"
+      }
+    },
+    "required": []
+  },
+  "ui_config": {
+    "order": [
+      "section_title",
+      "section_subtitle",
+      "section_description",
+      "section_title_color",
+      "section_subtitle_color",
+      "section_description_color",
+      "features",
+      "element_order",
+      "card_element_order",
+      "columns",
+      "variant",
+      "alignment",
+      "incomplete_row",
+      "gap",
+      "padding_top",
+      "padding_bottom",
+      "padding_horizontal",
+      "background_type",
+      "background_color",
+      "background_gradient",
+      "card_style",
+      "card_hover",
+      "card_hover_effect",
+      "card_background_color",
+      "card_padding",
+      "card_border_color",
+      "card_border_width",
+      "card_border_radius",
+      "card_shadow_size",
+      "card_shadow_color",
+      "icon_size",
+      "icon_color",
+      "icon_background",
+      "icon_background_color",
+      "title_size",
+      "text_color",
+      "animate",
+      "stagger_delay",
+      "custom_class"
+    ],
+    "groups": {
+      "header": {
+        "label": "📝 Section Header",
+        "fields": [
+          "section_title",
+          "section_subtitle",
+          "section_description",
+          "section_title_color",
+          "section_subtitle_color",
+          "section_description_color"
+        ]
+      },
+      "features": {
+        "label": "✨ Features",
+        "fields": ["features"]
+      },
+      "layout": {
+        "label": "📐 Layout",
+        "fields": ["columns", "variant", "alignment", "incomplete_row", "gap"]
+      },
+      "spacing": {
+        "label": "📏 Spacing",
+        "fields": ["padding_top", "padding_bottom", "padding_horizontal"]
+      },
+      "background": {
+        "label": "🎨 Background",
+        "fields": ["background_type", "background_color", "background_gradient"]
+      },
+      "cards": {
+        "label": "🃏 Card Style",
+        "fields": [
+          "card_style",
+          "card_hover",
+          "card_hover_effect",
+          "card_background_color",
+          "card_padding",
+          "card_border_color",
+          "card_border_width",
+          "card_border_radius",
+          "card_shadow_size",
+          "card_shadow_color"
+        ]
+      },
+      "icons": {
+        "label": "🔷 Icon Style",
+        "fields": [
+          "icon_size",
+          "icon_color",
+          "icon_background",
+          "icon_background_color"
+        ]
+      },
+      "typography": {
+        "label": "✏️ Typography",
+        "fields": ["title_size", "text_color"]
+      },
+      "effects": {
+        "label": "✨ Animation",
+        "fields": ["animate", "stagger_delay"]
+      },
+      "advanced": {
+        "label": "⚙️ Advanced",
+        "fields": ["custom_class"]
+      }
+    },
+    "fields": {
+      "section_title": {
+        "label": "Title",
+        "placeholder": "Why Choose Us",
+        "type": "text"
+      },
+      "section_subtitle": {
+        "label": "Eyebrow Text",
+        "placeholder": "OUR FEATURES",
+        "type": "text"
+      },
+      "section_description": {
+        "label": "Description",
+        "placeholder": "Everything you need to succeed...",
+        "type": "textarea"
+      },
+      "section_title_color": {
+        "label": "Title Color",
+        "type": "color",
+        "placeholder": "#1a1a2e"
+      },
+      "section_subtitle_color": {
+        "label": "Subtitle Color",
+        "type": "color",
+        "placeholder": "#6366f1"
+      },
+      "section_description_color": {
+        "label": "Description Color",
+        "type": "color",
+        "placeholder": "#6b7280"
+      },
+      "features": {
+        "label": "Features",
+        "type": "array",
+        "itemLabel": "Feature",
+        "addLabel": "Add Feature",
+        "defaultItem": {
+          "icon": "⭐",
+          "icon_type": "emoji",
+          "title": "New Feature",
+          "description": "Describe this feature..."
+        },
+        "fields": {
+          "icon": {
+            "label": "Icon",
+            "type": "icon-picker-no-upload"
+          },
+          "icon_image_scale": { "label": "Icon image zoom", "type": "range", "suffix": "%", "showWhen": { "icon_type": "image" } },
+          "icon_image_focus_x": { "label": "Icon image horizontal position", "type": "range", "suffix": "%", "showWhen": { "icon_type": "image" } },
+          "icon_image_focus_y": { "label": "Icon image vertical position", "type": "range", "suffix": "%", "showWhen": { "icon_type": "image" } },
+          "image": { "label": "Image", "type": "image" },
+          "image_scale": { "label": "Image zoom", "type": "range", "suffix": "%" },
+          "image_focus_x": { "label": "Image horizontal position", "type": "range", "suffix": "%" },
+          "image_focus_y": { "label": "Image vertical position", "type": "range", "suffix": "%" },
+          "image_alt": { "label": "Alt Text", "type": "text" },
+          "title": {
+            "label": "Title",
+            "placeholder": "Feature Title"
+          },
+          "title_color": { "label": "Text Color", "type": "color" },
+          "title_font_family": { "label": "Font", "type": "font-select" },
+          "title_text_decoration": { "label": "Text Style" },
+          "description": {
+            "label": "Description",
+            "placeholder": "Brief description...",
+            "type": "textarea"
+          },
+          "description_color": { "label": "Text Color", "type": "color" },
+          "description_font_family": { "label": "Font", "type": "font-select" },
+          "description_text_decoration": { "label": "Text Style" },
+          "link_url": {
+            "label": "Link URL",
+            "placeholder": "/features/detail"
+          },
+          "link_text": {
+            "label": "Link Text",
+            "placeholder": "Learn more"
+          },
+          "link_color": { "label": "Text Color", "type": "color" },
+          "link_font_family": { "label": "Font", "type": "font-select" },
+          "link_text_decoration": { "label": "Text Style" }
+        }
+      },
+      "columns": {
+        "label": "Columns",
+        "type": "visual-select",
+        "visualType": "columns"
+      },
+      "variant": {
+        "label": "Style Variant",
+        "type": "visual-select"
+      },
+      "alignment": {
+        "label": "Alignment",
+        "type": "visual-select"
+      },
+      "incomplete_row": {
+        "label": "Incomplete Row",
+        "type": "select",
+        "options": [
+          { "value": "start", "label": "Left aligned" },
+          { "value": "center", "label": "Centered" },
+          { "value": "end", "label": "Right aligned" },
+          { "value": "stretch", "label": "Stretch to fill" },
+          { "value": "space", "label": "Spaced evenly" }
+        ]
+      },
+      "gap": {
+        "label": "Gap Size",
+        "type": "select",
+        "options": [
+          { "value": "sm", "label": "Small" },
+          { "value": "md", "label": "Medium" },
+          { "value": "lg", "label": "Large" },
+          { "value": "xl", "label": "Extra Large" }
+        ]
+      },
+      "padding_top": {
+        "label": "Top Padding",
+        "type": "spacing"
+      },
+      "padding_bottom": {
+        "label": "Bottom Padding",
+        "type": "spacing"
+      },
+      "padding_horizontal": {
+        "label": "Horizontal Padding",
+        "type": "spacing"
+      },
+      "background_type": {
+        "label": "Background Type",
+        "type": "visual-select",
+        "visualType": "background_type"
+      },
+      "background_color": {
+        "label": "Background Color",
+        "type": "color",
+        "showWhen": { "background_type": "color" }
+      },
+      "background_gradient": {
+        "label": "Gradient",
+        "type": "gradient",
+        "showWhen": { "background_type": "gradient" }
+      },
+      "card_style": {
+        "label": "Card Style",
+        "type": "visual-select"
+      },
+      "card_hover": {
+        "label": "Enable Hover Effects",
+        "type": "switch"
+      },
+      "card_hover_effect": {
+        "label": "Hover Effect",
+        "type": "select",
+        "showWhen": { "card_hover": true },
+        "options": [
+          { "value": "none", "label": "None" },
+          { "value": "lift", "label": "Lift" },
+          { "value": "scale", "label": "Scale" }
+        ]
+      },
+      "card_background_color": {
+        "label": "Background Color",
+        "type": "color"
+      },
+      "card_padding": {
+        "label": "Padding",
+        "type": "visual-select",
+        "visualType": "size"
+      },
+      "card_border_color": { "label": "Border Color", "type": "color" },
+      "card_border_width": {
+        "label": "Border Thickness",
+        "type": "select",
+        "options": [
+          { "value": "none", "label": "None" },
+          { "value": "thin", "label": "Thin" },
+          { "value": "normal", "label": "Medium" },
+          { "value": "thick", "label": "Thick" }
+        ]
+      },
+      "card_border_radius": {
+        "label": "Corner Radius",
+        "type": "select",
+        "options": [
+          { "value": "none", "label": "None" },
+          { "value": "sm", "label": "Small" },
+          { "value": "md", "label": "Medium" },
+          { "value": "lg", "label": "Large" },
+          { "value": "xl", "label": "Extra Large" },
+          { "value": "2xl", "label": "2× Large" }
+        ]
+      },
+      "card_shadow_size": {
+        "label": "Elevation",
+        "type": "visual-select",
+        "visualType": "size"
+      },
+      "card_shadow_color": {
+        "label": "Shadow Color",
+        "type": "color",
+        "showWhen": { "card_shadow_size": ["sm", "md", "lg", "xl"] }
+      },
+      "icon_size": {
+        "label": "Icon Size",
+        "type": "select",
+        "options": [
+          { "value": "sm", "label": "Small" },
+          { "value": "md", "label": "Medium" },
+          { "value": "lg", "label": "Large" },
+          { "value": "xl", "label": "Extra Large" }
+        ]
+      },
+      "icon_color": {
+        "label": "Icon Color",
+        "type": "color"
+      },
+      "icon_background": {
+        "label": "Show Icon Background"
+      },
+      "icon_background_color": {
+        "label": "Icon Background Color",
+        "type": "color",
+        "showWhen": { "icon_background": true }
+      },
+      "title_size": {
+        "label": "Title Size",
+        "type": "select",
+        "options": [
+          { "value": "sm", "label": "Small" },
+          { "value": "md", "label": "Medium" },
+          { "value": "lg", "label": "Large" }
+        ]
+      },
+      "text_color": {
+        "label": "Text Color",
+        "type": "color"
+      },
+      "animate": {
+        "label": "Animate on Scroll"
+      },
+      "stagger_delay": {
+        "label": "Stagger Animation"
+      },
+      "custom_class": {
+        "label": "Custom CSS Class",
+        "placeholder": "my-custom-features"
+      }
+    }
+  }
+}

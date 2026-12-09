@@ -1,0 +1,181 @@
+.security-password-form {
+  max-width: 560px;
+  display: grid;
+  gap: 16px;
+}
+
+.security-password-form .user-error,
+.security-password-form .user-notice {
+  margin: 0;
+}
+
+.security-primary-action,
+.security-danger-action {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 8px;
+  background: var(--bg-secondary);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.security-primary-action {
+  justify-self: start;
+  border: 1px solid var(--accent-color);
+  color: #fff;
+  background: var(--accent-color);
+}
+
+.security-danger-action {
+  border: 1px solid #fecaca;
+  color: var(--error-text, #b91c1c);
+}
+
+.security-primary-action:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.password-strength {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.password-strength > span {
+  width: 150px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.password-strength i {
+  height: 4px;
+  border-radius: 99px;
+  background: var(--border-color);
+}
+
+.password-strength i.is-filled {
+  background: var(--accent-color);
+}
+
+.password-strength small {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.security-sessions-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.security-session-list {
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.security-session {
+  padding: 14px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.security-session:last-child {
+  border-bottom: 0;
+}
+
+.security-session-icon {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--text-secondary);
+  background: var(--bg-tertiary);
+}
+
+.security-session-icon svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+.security-session > span:nth-child(2),
+.security-session strong,
+.security-session small {
+  min-width: 0;
+  display: block;
+}
+
+.security-session strong {
+  color: var(--text-primary);
+  font-size: 0.84rem;
+}
+
+.security-session strong em {
+  margin-left: 8px;
+  padding: 2px 6px;
+  border-radius: 99px;
+  color: var(--accent-color);
+  background: var(--accent-color-alpha);
+  font-size: 0.66rem;
+  font-style: normal;
+}
+
+.security-session small {
+  margin-top: 3px;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.security-session button {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  color: var(--text-secondary);
+  background: var(--bg-secondary);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.security-session button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+@media (max-width: 620px) {
+  .security-sessions-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .security-danger-action {
+    align-self: flex-start;
+  }
+
+  .security-session {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .security-session > button {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

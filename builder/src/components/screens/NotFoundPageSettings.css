@@ -1,0 +1,85 @@
+.not-found-settings {
+  margin: 1rem 0;
+  padding: 1.5rem;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.not-found-settings__heading h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+.not-found-settings p {
+  margin: 0.75rem 0;
+  line-height: 1.55;
+}
+
+.not-found-settings__heading p,
+.not-found-settings__alternatives p,
+.not-found-settings__new-tab {
+  color: var(--text-muted);
+}
+
+.not-found-settings__current {
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: var(--bg-primary);
+}
+
+.not-found-settings__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+}
+
+.not-found-settings__test {
+  color: var(--accent-color);
+  line-height: 1.5;
+}
+
+.not-found-settings__new-tab {
+  font-size: 0.8rem;
+}
+
+.not-found-settings__alternatives {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.not-found-settings__alternatives summary {
+  cursor: pointer;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.not-found-settings__field {
+  display: grid;
+  gap: 0.5rem;
+  margin: 1rem 0;
+  max-width: 600px;
+}
+
+.not-found-settings__field select {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.not-found-settings__error {
+  color: var(--danger-color, #d14343);
+}
+
+@media (max-width: 520px) {
+  .not-found-settings {
+    padding: 1rem;
+  }
+}

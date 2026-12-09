@@ -1,0 +1,166 @@
+.media-library-screen {
+  padding: 2rem;
+  max-width: 1440px;
+  margin: 0 auto;
+}
+.media-library-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 2rem;
+  margin-bottom: 2rem;
+}
+.media-library-header h1 {
+  margin: 0.25rem 0 0.4rem;
+  font-size: 2rem;
+  color: var(--text-primary, #111827);
+}
+.media-library-header p {
+  margin: 0;
+  color: var(--text-muted, #64748b);
+}
+.media-library-eyebrow {
+  color: var(--accent-color, #2563eb);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.media-library-error {
+  margin-bottom: 1rem;
+  padding: 0.8rem 1rem;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+.media-library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 1rem;
+}
+.media-library-card {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-color, #e5e7eb);
+  border-radius: 12px;
+  background: var(--bg-primary, #fff);
+}
+.media-library-thumbnail {
+  aspect-ratio: 4 / 3;
+  background: var(--bg-tertiary, #f8fafc);
+}
+.media-library-thumbnail img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.media-library-card-body {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.8rem;
+}
+.media-library-card-body strong {
+  overflow: hidden;
+  color: var(--text-primary, #111827);
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.media-library-card-body span {
+  color: var(--text-muted, #64748b);
+  font-size: 0.75rem;
+}
+.media-library-card-body button {
+  justify-self: start;
+  border: 0;
+  padding: 0.25rem 0;
+  background: transparent;
+  color: var(--accent-color, #2563eb);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.media-library-empty {
+  display: flex;
+  min-height: 260px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 1px dashed var(--border-color, #cbd5e1);
+  border-radius: 14px;
+  color: var(--text-muted, #64748b);
+}
+.media-library-empty strong {
+  color: var(--text-primary, #111827);
+}
+@media (max-width: 640px) {
+  .media-library-screen {
+    padding: 1rem;
+  }
+  .media-library-header {
+    flex-direction: column;
+  }
+  .media-library-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Extend the details button across the tile without nesting interactive controls. */
+.media-library-card-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+.media-library-card:has(.media-library-card-open:focus-visible) {
+  outline: 2px solid var(--accent-color, #2563eb);
+  outline-offset: 3px;
+}
+.media-library-card-copy {
+  position: relative;
+  z-index: 1;
+}
+.media-library-details {
+  display: grid;
+  gap: 0.8rem;
+  color: var(--text-primary, #111827);
+}
+.media-library-details p, .media-library-details h3 { margin: 0; }
+.media-library-preview {
+  display: block;
+  width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+  background: var(--bg-tertiary, #f8fafc);
+  border-radius: 8px;
+}
+.media-library-details a { color: var(--accent-color, #2563eb); }
+.media-library-usage {
+  margin: 0;
+  padding-left: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.media-library-usage li { margin-bottom: 0.5rem; }
+.media-library-usage span { display: block; color: var(--text-muted, #64748b); }
+.media-library-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.media-library-delete-confirm {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1rem;
+  border: 1px solid #fca5a5;
+  border-radius: 8px;
+}
+.media-library-delete { color: var(--error-text, #b91c1c); }
+.media-library-delete:disabled { opacity: 0.5; cursor: not-allowed; }
+.media-library-card-body .media-library-used { color: var(--accent-color, #2563eb); }
+.ui-modal:has(.media-library-details) {
+  width: min(100%, 1080px);
+}
+.ui-modal:has(.media-library-details) .ui-dialog-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

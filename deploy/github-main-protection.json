@@ -1,0 +1,23 @@
+{
+  "required_status_checks": {
+    "strict": true,
+    "contexts": [
+      "test-and-build",
+      "local-links",
+      "postgres-contracts (15)",
+      "postgres-contracts (16)",
+      "postgres-contracts (17)",
+      "scan"
+    ]
+  },
+  "enforce_admins": true,
+  "required_pull_request_reviews": {
+    "dismiss_stale_reviews": true,
+    "require_code_owner_reviews": false,
+    "required_approving_review_count": 0
+  },
+  "restrictions": null,
+  "required_conversation_resolution": true,
+  "allow_force_pushes": false,
+  "allow_deletions": false
+}

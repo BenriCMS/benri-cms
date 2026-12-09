@@ -1,0 +1,199 @@
+/* Default Theme - Video Embed Plugin Styles */
+
+/* ===== Base Video Embed ===== */
+.video-embed {
+  position: relative;
+  display: block;
+  width: min(var(--video-size, var(--video-width, 100%)), 100%);
+  min-width: 0;
+  max-width: min(var(--video-max-width, 100%), 100%);
+  box-sizing: border-box;
+  margin-top: var(--video-mt, 0);
+  margin-bottom: var(--video-mb, var(--theme-spacing-md, 1.5rem));
+}
+
+/* ===== Supporting Text ===== */
+.video-embed__text {
+  color: var(--theme-text, #333);
+  line-height: 1.65;
+}
+
+.video-embed__text--above {
+  margin-bottom: var(--theme-spacing-md, 1.5rem);
+}
+
+.video-embed__text--below {
+  margin-top: var(--theme-spacing-md, 1.5rem);
+}
+
+.video-embed__text > :first-child {
+  margin-top: 0;
+}
+
+.video-embed__text > :last-child {
+  margin-bottom: 0;
+}
+
+/* ===== Alignment ===== */
+.video-embed--left {
+  margin-right: auto;
+  margin-left: 0;
+}
+
+.video-embed--center {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.video-embed--right {
+  margin-left: auto;
+  margin-right: 0;
+}
+
+/* ===== Wrapper for aspect ratio ===== */
+.video-embed__wrapper {
+  position: relative;
+  width: 100%;
+  max-width: 100%;
+  padding-bottom: var(--video-aspect-padding, 56.25%); /* 16:9 default */
+  height: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #000;
+}
+
+/* Custom width/height override aspect ratio */
+.video-embed[style*='--video-height'] .video-embed__wrapper {
+  padding-bottom: 0;
+  height: var(--video-height);
+}
+
+/* ===== Iframe ===== */
+.video-embed__iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  border: none;
+}
+
+/* Explicit height fills the fixed-height wrapper */
+.video-embed[style*='--video-height'] .video-embed__iframe {
+  width: 100%;
+  height: 100%;
+}
+
+/* ===== Poster Image ===== */
+.video-embed--has-poster .video-embed__wrapper {
+  background-image: var(--video-poster);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.video-embed--has-poster .video-embed__iframe {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.video-embed--has-poster .video-embed__iframe:hover,
+.video-embed--has-poster .video-embed__iframe:focus {
+  opacity: 1;
+}
+
+/* ===== Empty Placeholder ===== */
+.video-embed--placeholder .video-embed__wrapper {
+  background: #000;
+}
+
+.video-embed__placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.video-embed__placeholder-play {
+  display: grid;
+  width: clamp(3rem, 9vw, 4.5rem);
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.video-embed__placeholder-play span {
+  width: 0;
+  height: 0;
+  margin-left: 0.25rem;
+  border-top: 0.55rem solid transparent;
+  border-bottom: 0.55rem solid transparent;
+  border-left: 0.85rem solid #000;
+}
+
+/* ===== Error State ===== */
+.video-embed--error {
+  padding: var(--theme-spacing-lg);
+  background: var(--theme-surface, #f5f5f5);
+  border: 1px solid var(--theme-border, #e0e0e0);
+  border-radius: 8px;
+  color: var(--theme-text, #333);
+}
+
+.video-embed--error p {
+  margin: 0;
+  color: var(--theme-error, #d32f2f);
+}
+
+/* ===== Provider Specific ===== */
+.video-embed--youtube .video-embed__wrapper {
+  /* YouTube specific styles if needed */
+}
+
+.video-embed--vimeo .video-embed__wrapper {
+  /* Vimeo specific styles if needed */
+}
+
+.video-embed--mux .video-embed__wrapper {
+  /* Mux Player web component */
+  padding-bottom: 0;
+  height: auto;
+}
+
+.video-embed--mux mux-player {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.video-embed--mux .video-embed__wrapper {
+  position: relative;
+  padding-bottom: var(--video-aspect-padding, 56.25%);
+  height: 0;
+}
+
+.video-embed--mux .video-embed__wrapper mux-player {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 768px) {
+  .video-embed {
+    max-width: 100%;
+  }
+
+  .video-embed--left,
+  .video-embed--right {
+    margin-left: auto;
+    margin-right: auto;
+  }
+}

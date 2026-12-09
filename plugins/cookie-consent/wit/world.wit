@@ -1,0 +1,5 @@
+package component:cookie-consent;
+
+world plugin {
+    export render: func(data: string, context: string) -> string;
+}

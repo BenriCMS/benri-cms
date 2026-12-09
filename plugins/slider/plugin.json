@@ -1,0 +1,103 @@
+{
+  "id": "slider",
+  "name": "Slider",
+  "version": "1.0.0",
+  "wasm": "slider.wasm",
+  "capabilities": {
+    "ui": true,
+    "db": [],
+    "http": false,
+    "fs": false,
+    "js": true
+  },
+  "metadata": {
+    "description": "A responsive, accessible slider for nested page elements",
+    "author": "Michał Piasecki",
+    "icon": "▰",
+    "ui-category": "Layout"
+  },
+  "schema": {
+    "type": "object",
+    "properties": {
+      "_slider_data_version": { "type": "number", "default": 1 },
+      "preset": {
+        "type": "string",
+        "enum": ["classic", "cards", "filmstrip", "custom"],
+        "default": "classic",
+        "description": "Overall slider presentation"
+      },
+      "height": { "type": "number", "minimum": 160, "maximum": 800, "multipleOf": 1, "default": 450, "description": "Slide height in pixels" },
+      "slides_visible": { "type": "number", "minimum": 1, "maximum": 6, "multipleOf": 1, "default": 1, "description": "Number of slides visible at once" },
+      "padding_horizontal": { "type": "string", "default": "sm", "description": "Spacing on the left and right of the slider" },
+      "padding_top": { "type": "string", "default": "sm", "description": "Spacing above the slider content" },
+      "padding_bottom": { "type": "string", "default": "sm", "description": "Spacing below the slider content" },
+      "show_arrows": { "type": "boolean", "default": true },
+      "arrow_style": { "type": "string", "enum": ["bordered", "plain"], "default": "bordered", "description": "Arrow button appearance" },
+      "arrow_icon": { "type": "string", "enum": ["arrow", "chevron"], "default": "arrow", "description": "Arrow icon shape" },
+      "arrow_icon_size": { "type": "number", "minimum": 12, "maximum": 36, "multipleOf": 1, "default": 24, "description": "Arrow icon size in pixels" },
+      "arrow_thickness": { "type": "number", "minimum": 1, "maximum": 4, "multipleOf": 0.1, "default": 2.5, "description": "Arrow icon line thickness" },
+      "arrow_position": { "type": "string", "enum": ["over", "beside"], "default": "over", "description": "Position arrows over or beside the slides" },
+      "show_dots": { "type": "boolean", "default": true },
+      "autoplay": { "type": "boolean", "default": false },
+      "autoplay_interval": { "type": "number", "minimum": 2, "maximum": 15, "multipleOf": 1, "default": 5, "description": "Seconds between slides" },
+      "loop": { "type": "boolean", "default": true },
+      "pause_on_hover": { "type": "boolean", "default": true },
+      "gap": { "type": "string", "default": "md" },
+      "border_radius": { "type": "number", "minimum": 0, "maximum": 64, "multipleOf": 1, "default": 16, "description": "Slide corner radius in pixels" },
+      "seamless": { "type": "boolean", "default": false, "description": "Remove the slide card surface so content blends into the page" },
+      "custom_class": { "type": "string", "default": "", "description": "Extra CSS classes on the slider" },
+      "animation_css": { "type": "string", "default": "", "description": "Advanced: CSS declarations are applied to every slide. Supported properties include animation, transition, transform, opacity, filter, and will-change. Unsafe or unrelated declarations are removed." },
+      "animate": { "type": "boolean", "default": false, "description": "Enable scroll-triggered animation" },
+      "animation_style": { "type": "string", "enum": ["fade-up", "fade-in", "scale", "slide-left", "slide-right"], "default": "fade-up" },
+      "custom_animation_css": { "type": "string", "default": "", "description": "Advanced: custom scroll animation CSS. Use & as the Slider root selector. When set, this CSS replaces the selected scroll animation style." }
+    },
+    "required": []
+  },
+  "ui_config": {
+    "order": ["preset", "height", "slides_visible", "padding_horizontal", "padding_top", "padding_bottom", "show_arrows", "arrow_style", "arrow_icon", "arrow_icon_size", "arrow_thickness", "arrow_position", "show_dots", "autoplay", "autoplay_interval", "loop", "pause_on_hover", "gap", "border_radius", "seamless", "animate", "animation_style", "custom_animation_css", "animation_css"],
+    "groups": {
+      "content": { "label": "Slides", "fields": ["preset"] },
+      "appearance": { "label": "Appearance", "fields": ["height", "slides_visible", "padding_horizontal", "padding_top", "padding_bottom", "gap", "border_radius", "seamless"] },
+      "controls": { "label": "Controls & playback", "fields": ["show_arrows", "arrow_style", "arrow_icon", "arrow_icon_size", "arrow_thickness", "arrow_position", "show_dots", "autoplay", "autoplay_interval", "loop", "pause_on_hover"] },
+      "animation": { "label": "Animation", "fields": ["animate", "animation_style", "custom_animation_css"] },
+      "advanced": { "label": "Advanced", "fields": ["animation_css"] }
+    },
+    "fields": {
+      "preset": {
+        "label": "Style preset",
+        "type": "visual-select",
+        "visualType": "slider-preset",
+        "columns": 2,
+        "options": [
+          { "value": "classic", "label": "Classic" },
+          { "value": "cards", "label": "Cards" },
+          { "value": "filmstrip", "label": "Filmstrip" },
+          { "value": "custom", "label": "Custom" }
+        ]
+      },
+      "height": { "label": "Slide height", "type": "range", "suffix": " px" },
+      "slides_visible": { "label": "Visible slides", "type": "range" },
+      "padding_horizontal": { "label": "Side spacing", "type": "spacing" },
+      "padding_top": { "label": "Top spacing", "type": "spacing" },
+      "padding_bottom": { "label": "Bottom spacing", "type": "spacing" },
+      "show_arrows": { "label": "Show arrows", "type": "switch" },
+      "arrow_style": { "label": "Arrow button", "type": "select", "options": [{ "value": "bordered", "label": "Bordered icon" }, { "value": "plain", "label": "No border" }], "showWhen": { "show_arrows": true } },
+      "arrow_icon": { "label": "Arrow shape", "type": "select", "options": [{ "value": "arrow", "label": "Arrow" }, { "value": "chevron", "label": "Chevron" }], "showWhen": { "show_arrows": true } },
+      "arrow_icon_size": { "label": "Icon size", "type": "range", "suffix": " px", "showWhen": { "show_arrows": true } },
+      "arrow_thickness": { "label": "Icon thickness", "type": "range", "suffix": " px", "showWhen": { "show_arrows": true } },
+      "arrow_position": { "label": "Arrow position", "type": "select", "options": [{ "value": "over", "label": "Over slides" }, { "value": "beside", "label": "Beside slides" }], "showWhen": { "show_arrows": true } },
+      "show_dots": { "label": "Show navigation dots", "type": "switch" },
+      "autoplay": { "label": "Play automatically", "type": "switch" },
+      "autoplay_interval": { "label": "Autoplay interval", "type": "range", "suffix": " sec" },
+      "loop": { "label": "Loop at the ends", "type": "switch" },
+      "pause_on_hover": { "label": "Pause on hover or focus", "type": "switch" },
+      "gap": { "label": "Space between slides", "type": "spacing" },
+      "border_radius": { "label": "Corner radius", "type": "range", "suffix": " px" },
+      "seamless": { "label": "Seamless slides", "type": "switch", "help": "Remove slide backgrounds, borders, and shadows" },
+      "animate": { "label": "Animate on Scroll", "type": "switch" },
+      "animation_style": { "label": "Animation Style", "type": "select", "showWhen": { "animate": true } },
+      "custom_animation_css": { "label": "Custom Scroll Animation CSS", "type": "textarea", "rows": 8, "placeholder": "& .slider__viewport {\n  opacity: 0;\n  transform: translateY(100px) rotate(-2deg);\n}\n&.is-scroll-visible .slider__viewport {\n  animation: my-slider-reveal 1.2s ease forwards;\n}\n@keyframes my-slider-reveal {\n  to { opacity: 1; transform: none; }\n}", "description": "Applied after the built-in scroll animation CSS and scoped to this slider. Use & for this slider root and .is-scroll-visible for the triggered state. Adding CSS here replaces the selected scroll animation style.", "showWhen": { "animate": true } },
+      "animation_css": { "label": "Custom Slide Animation CSS", "type": "textarea", "rows": 5, "placeholder": "transition: transform 300ms ease;\nanimation: my-slide 500ms ease;" }
+    }
+  }
+}
