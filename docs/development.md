@@ -111,34 +111,112 @@ With no separately exported `CARGO_TARGET_DIR`, this produces
 `core/target/release/benri-core`. `cargo build --manifest-path core/Cargo.toml`
 produces the debug binary under `core/target/debug/`.
 
+## Prepare the development database
+
+**PostgreSQL is required to run Core.** PostgreSQL 15, 16, and 17 are supported;
+there is no embedded database fallback. Core needs an existing database and a
+login role with permission to create and update its schema. Core connects,
+applies pending migrations, and checks database health before opening its HTTP
+listener. A build alone does not require a running database.
+
+Choose the local Docker shortcut or an existing PostgreSQL server below. Use a
+dedicated development database with generated content. The destructive database
+checks in [testing](TESTING.md) require a separate disposable test database.
+
+### Use the local Docker database
+
+Start Docker Engine and make sure `docker compose version` works. In the
+terminal where you will run Core, leave `DATABASE_URL` unset so the helper can
+configure the database:
+
+```bash
+unset DATABASE_URL
+```
+
+`npm run core` resolves `docker-compose.local.yml` plus
+`docker-compose.dev.yml`, starts only PostgreSQL, waits for its healthcheck, and
+derives the host connection URL. You do not need to start the containerized CMS
+alongside the Cargo process.
+
+| Local setting | Default |
+| --- | --- |
+| PostgreSQL image | `postgres:17-alpine` |
+| Database / login role | `cms` / `cms` |
+| Host and port | `127.0.0.1:5432` |
+| Password | `cms-local-password`, overridden by `POSTGRES_PASSWORD` through Compose interpolation |
+| Persistent storage | Named volume `cms-local-postgres-data`, scoped to the Compose project |
+
+These credentials are for trusted local development. If port 5432 is occupied,
+export `CMS_POSTGRES_PORT=5433` in the Core terminal before starting it; the
+helper derives the matching URL. `POSTGRES_PASSWORD` may also come from the
+checkout's `.env`, which Compose reads for interpolation.
+
+To start or inspect just the database explicitly, run from the repository root
+with the same environment overrides:
+
+```bash
+docker compose -f docker-compose.local.yml -f docker-compose.dev.yml up -d --wait postgres
+docker compose -f docker-compose.local.yml -f docker-compose.dev.yml ps postgres
+```
+
+Stopping Core with Ctrl+C leaves PostgreSQL running. To stop the database while
+retaining its volume and data:
+
+```bash
+docker compose -f docker-compose.local.yml -f docker-compose.dev.yml stop postgres
+```
+
+Existing database volumes retain the password used when initialized. Changing
+`POSTGRES_PASSWORD` does not reset that password. Restore the matching secret
+or change credentials deliberately through PostgreSQL; do not delete the volume
+to troubleshoot authentication when it contains content you need.
+
+### Use an existing PostgreSQL server
+
+With a running PostgreSQL 15, 16, or 17 server, create a dedicated database and
+login role. For a native Debian/Ubuntu installation with the usual `postgres`
+administrator account, these commands prompt for a new role password and make
+that role the database owner:
+
+```bash
+sudo -u postgres createuser --pwprompt cms
+sudo -u postgres createdb --owner=cms cms
+```
+
+For other installations, use the equivalent database-administrator tools.
+If the role/database already exist, reuse their credentials rather than
+recreating them. Core should connect as this dedicated role, not the database
+administrator.
+
+In the Core terminal, replace the password placeholder with your password,
+percent-encoding reserved characters in the URL, and adjust the host/port if
+needed:
+
+```bash
+export DATABASE_URL='postgres://cms:YOUR_URL_ENCODED_PASSWORD@127.0.0.1:5432/cms'
+psql "$DATABASE_URL" -c 'SELECT current_database(), current_user;'
+```
+
+The connection check should report database `cms` and user `cms`. It requires
+the PostgreSQL client tools. Keep this URL out of shared terminal captures and
+committed files. With `DATABASE_URL` exported, `npm run core` skips Docker
+entirely, so it is your responsibility to start the server and create the
+database. Core applies its migrations when you start it; no schema import is
+needed. See [PostgreSQL](postgresql.md) for pool settings and the optional
+standalone migration command.
+
 ## Run source development
 
 Use two terminals. Run Core as your normal user. The shortcut may request sudo
 only for starting Docker when the Docker socket is otherwise unavailable.
 
-In terminal 1:
+After [preparing the database](#prepare-the-development-database), in terminal 1:
 
 ```bash
 CMS_ENV=development \
 CMS_PUBLIC_URL=http://localhost:3000 \
 CMS_ALLOWED_ORIGINS=http://localhost:3000,http://127.0.0.1:3000 \
 CMS_SETUP_TOKEN=local-development-setup-token-change-me \
-npm run core
-```
-
-When `DATABASE_URL` is unset, `scripts/run-core.sh` resolves
-`docker-compose.local.yml` plus `docker-compose.dev.yml`, starts only PostgreSQL,
-and derives its host connection URL. The override publishes PostgreSQL on
-`127.0.0.1:5432`; set `CMS_POSTGRES_PORT` if that port is occupied. `POSTGRES_PASSWORD`
-may come from Compose's `.env` interpolation. Existing database volumes retain
-the password used when initialized; changing an environment value does not
-reset their credentials.
-
-With an existing database, export `DATABASE_URL` before the command instead.
-The helper then skips Docker entirely. Use a URL with encoded credentials:
-
-```bash
-export DATABASE_URL='postgres://cms:your-url-encoded-password@127.0.0.1:5432/cms'
 npm run core
 ```
 
@@ -157,6 +235,16 @@ Open `http://localhost:3000/admin/`. Core's public site is
 `http://localhost:8080/`; `/api/health/ready` should return HTTP 200 before testing
 editing. Vite proxies `/api`, `/uploads`, `/themes`, and preview-frame page
 requests to Core. Normal public-page navigation redirects to port 8080.
+
+From another terminal, confirm Core can query PostgreSQL:
+
+```bash
+curl --fail http://localhost:8080/api/health/ready
+```
+
+Expect HTTP 200. If Core exits before listening, check the database connection
+and migration errors in its terminal. If the running server loses database
+access, readiness returns HTTP 503. See [troubleshooting](#checks-and-troubleshooting).
 
 The Vite proxy target is hardcoded in `builder/vite.config.ts`. Changing only
 `CMS_PORT` does not update it. Keep ports 8080/3000 for the standard workflow,

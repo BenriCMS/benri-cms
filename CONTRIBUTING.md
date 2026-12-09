@@ -107,7 +107,33 @@ script can also update generated artifacts or lockfiles; inspect those changes
 before committing. Docker uses pnpm 10.33.2 and a frozen Builder lockfile. If a
 Builder dependency changes, keep its npm and pnpm lockfiles aligned.
 
-Start Core in terminal 1:
+### Prepare PostgreSQL
+
+**PostgreSQL is required to run Core.** It is the only supported database
+backend; there is no embedded database fallback. Use PostgreSQL 15, 16, or 17.
+The role and database must exist before Core starts; Core applies its schema
+migrations automatically. Choose one of these paths:
+
+- **Local Docker database (recommended):** start Docker Engine with Compose
+  available and leave `DATABASE_URL` unset in the Core terminal. `npm run core`
+  starts PostgreSQL 17, waits for its healthcheck, and sets the connection URL.
+  The local database and role are both `cms`; the database port is
+  `127.0.0.1:5432`. If that port is occupied, export `CMS_POSTGRES_PORT=5433`
+  before starting Core. Data persists in a named Docker volume between runs.
+- **An existing PostgreSQL server:** create a dedicated development database
+  and a login role that owns it, then export `DATABASE_URL` in the Core
+  terminal. The helper skips Docker when this variable is set. Follow the
+  [existing-server setup](docs/development.md#use-an-existing-postgresql-server)
+  for role/database creation and a connection check.
+
+See [database setup and lifecycle](docs/development.md#prepare-the-development-database)
+for the local password defaults, explicit Compose commands, stopping the
+database, and troubleshooting retained credentials. Use development content;
+database acceptance tests require a separate disposable test database.
+
+### Start Core and Builder
+
+Start Core in terminal 1, using the database choice above:
 
 ```bash
 CMS_ENV=development \
@@ -117,10 +143,16 @@ CMS_SETUP_TOKEN=local-development-setup-token-change-me \
 npm run core
 ```
 
-With `DATABASE_URL` unset, this starts the local Compose PostgreSQL service.
-Export your own PostgreSQL URL first to use an existing database instead. Core
-reads exported environment variables; copying `.env` does not configure a Cargo
-process. Run Core as your normal user.
+Core reads exported environment variables; copying `.env` does not configure a
+Cargo process. Run Core as your normal user. Once Core is listening, check its
+database-backed readiness from another terminal:
+
+```bash
+curl --fail http://localhost:8080/api/health/ready
+```
+
+Expect HTTP 200 before testing the editor. A running Builder alone does not
+confirm that Core or PostgreSQL is ready.
 
 Start Builder in terminal 2:
 
