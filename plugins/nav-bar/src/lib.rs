@@ -3,7 +3,7 @@ mod bindings;
 
 use bindings::Guest;
 use cms_plugin_utils::{
-    ClassBuilder, StyleBuilder, escape_attr, escape_html, heading_size_to_css, size_to_css,
+    adaptive_background, adaptive_surface_text, ClassBuilder, StyleBuilder, escape_attr, escape_html, heading_size_to_css, size_to_css,
     spacing_to_css, weight_to_css,
 };
 use serde::{Deserialize, Deserializer};
@@ -2638,11 +2638,11 @@ fn build_cta_button(
     };
 
     if is_custom_color(bg_color, bg_defaults) {
-        button_style = button_style.var("--navbar-cta-bg", bg_color);
+        button_style = button_style.var("--navbar-cta-bg", &adaptive_background(bg_color));
     }
 
-    if is_custom_color(text_color, text_defaults) {
-        button_style = button_style.var("--navbar-cta-color", text_color);
+    if is_custom_color(text_color, text_defaults) || (is_custom_color(bg_color, bg_defaults) && !text_color.is_empty()) {
+        button_style = button_style.var("--navbar-cta-color", &if adaptive_background(bg_color) != bg_color { adaptive_surface_text(text_color) } else { text_color.to_string() });
     }
 
     if is_custom_color(border_color, border_defaults) {

@@ -3,6 +3,9 @@
 /// Provides escape functions, value mappings, and a style builder
 /// so that plugins don't duplicate boilerplate and produce consistent output.
 
+mod appearance;
+pub use appearance::{adaptive_background, adaptive_surface_text};
+
 // ─── HTML / Attribute escaping ───────────────────────────────────────────────
 
 /// Escape HTML special characters. Returns the original string unchanged when

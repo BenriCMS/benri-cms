@@ -308,3 +308,9 @@ changes and cross-tab events). The opt-in homepage render test above exercises
 all controls with the real WASM components. Final acceptance still needs a live
 Builder save/reopen and published EN/PL pages at desktop/mobile widths, including
 keyboard navigation, scroll offsets and both color modes.
+
+`npm --prefix builder run test:appearance-e2e` builds real CTA Section, Feature
+Grid and navigation render fixtures and checks their computed backgrounds and
+button text through light → dark → light, including neutral gradient stops and
+preserved brand colors. It requires headless Chrome with working browser sockets.
+This fixture is separate from live Builder and saved-page acceptance.

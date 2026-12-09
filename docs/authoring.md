@@ -156,6 +156,10 @@ or dark choice.
 This is independent of Builder's own appearance preference. The renderer sets
 `data-cms-appearance="light|dark"` on `html` and supplies dark theme tokens.
 Benri's product theme also adapts its starter's authored colors. Other themes or
-custom component colors may need CSS using this attribute. Old page-level
+custom component colors may need CSS using this attribute. CTA Section, Feature
+Grid and navigation CTA buttons adapt saved pale neutral backgrounds to dark
+surfaces, including neutral gradient stops, while retaining the exact original
+light colors. Saturated brand colors, dark backgrounds, images, transparent
+colors and existing CSS variables remain authored values. Old page-level
 `appearance` settings remain a fallback until navigation defines its own setting.
 Existing sites add the element explicitly; the Benri starter includes it by default.

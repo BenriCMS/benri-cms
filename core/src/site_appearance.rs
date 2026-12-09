@@ -68,7 +68,7 @@ pub(crate) fn render_head(layout: &Value) -> String {
 const APPEARANCE_SCRIPT: &str = include_str!("site_appearance.js");
 
 const APPEARANCE_CSS: &str = r#"
-html[data-cms-appearance="dark"]{--theme-background:#101a17;--theme-surface:#18251f;--theme-surface-elevated:#1f3028;--theme-text:#eef5ef;--theme-text-muted:#b1c2b6;--theme-border:#3b4e41;--theme-primary:#a6d6ad;--theme-secondary:#d6f279}
+html[data-cms-appearance="dark"]{--theme-background:#101a17;--theme-surface:#18251f;--theme-surface-elevated:#1f3028;--theme-text:#eef5ef;--theme-text-muted:#b1c2b6;--theme-border:#3b4e41;--theme-primary:#a6d6ad;--theme-secondary:#d6f279;--cms-dark-surface:var(--theme-surface);--cms-dark-surface-elevated:var(--theme-surface-elevated);--cms-dark-text:var(--theme-text);--cms-dark-border:var(--theme-border);--cms-primary-foreground:#101a17}
 
 "#;
 

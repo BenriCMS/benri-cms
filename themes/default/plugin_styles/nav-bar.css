@@ -739,7 +739,7 @@
 /* Primary CTA */
 .navbar__cta--primary {
   background: var(--navbar-cta-bg, var(--navbar-primary));
-  color: var(--navbar-cta-color, white);
+  color: var(--navbar-cta-color, var(--cms-primary-foreground, white));
   border: var(--navbar-cta-border-width, 2px) solid
     var(--navbar-cta-border-color, transparent);
   box-shadow: 0 var(--navbar-cta-elevation, 1px) var(--navbar-cta-shadow, 2px)
@@ -752,7 +752,7 @@
     var(--navbar-cta-bg, var(--navbar-primary)) 90%,
     black
   );
-  color: var(--navbar-cta-color, white);
+  color: var(--navbar-cta-color, var(--cms-primary-foreground, white));
   transform: translateY(-2px);
   box-shadow: 0 calc(var(--navbar-cta-elevation, 1px) + 4px)
     calc(var(--navbar-cta-shadow, 2px) + 10px) rgba(15, 23, 42, 0.22);
@@ -802,7 +802,7 @@
 }
 .navbar__cta--style-outline.navbar__cta--primary:hover {
   background: var(--navbar-cta-bg, var(--theme-primary));
-  color: var(--navbar-cta-color, white);
+  color: var(--navbar-cta-color, var(--cms-primary-foreground, white));
 }
 
 .navbar__cta--style-ghost {

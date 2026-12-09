@@ -562,7 +562,7 @@
 }
 
 .feature-grid--bg-color {
-  background-color: var(--theme-surface-elevated, #f8f9fa);
+  background-color: var(--fg-bg-color, var(--theme-surface-elevated, #f8f9fa));
 }
 
 .feature-grid--bg-gradient {
@@ -705,26 +705,10 @@
   }
 }
 
-/* ===== Dark Mode ===== */
-@media (prefers-color-scheme: dark) {
-  .feature-grid {
-    --fg-card-bg: var(--theme-surface, #1e1e2e);
-    --fg-card-border: var(--theme-border, rgba(255, 255, 255, 0.1));
-    --fg-card-shadow: 0 4px 24px -8px rgba(0, 0, 0, 0.3);
-    --fg-card-shadow-hover: 0 12px 40px -12px rgba(0, 0, 0, 0.5);
-  }
-
-  .feature-grid--bg-color {
-    background-color: var(--theme-surface-elevated, #262636);
-  }
-
-  .feature-grid--cards-flat .feature-grid__item {
-    background: var(--theme-surface-elevated, #262636);
-  }
-
-  .feature-grid--cards-flat.feature-grid--hover .feature-grid__item:hover {
-    background: var(--theme-surface, #1e1e2e);
-  }
+/* The website preference, including a manual toggle, owns dark presentation. */
+html[data-cms-appearance="dark"] .feature-grid {
+  --fg-card-shadow: 0 4px 24px -8px rgba(0, 0, 0, 0.3);
+  --fg-card-shadow-hover: 0 12px 40px -12px rgba(0, 0, 0, 0.5);
 }
 
 /* ===== Responsive ===== */

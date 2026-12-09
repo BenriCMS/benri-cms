@@ -2,7 +2,7 @@
 mod bindings;
 
 use bindings::Guest;
-use cms_plugin_utils::{escape_attr, escape_html, size_to_css, spacing_to_css, ClassBuilder, StyleBuilder};
+use cms_plugin_utils::{adaptive_background,escape_attr, escape_html, size_to_css, spacing_to_css, ClassBuilder, StyleBuilder};
 use serde::Deserialize;
 
 struct Component;
@@ -185,10 +185,10 @@ impl Guest for Component {
         // Background
         match grid.background_type.as_str() {
             "color" if !grid.background_color.is_empty() => {
-                style = style.var("--fg-bg-color", &grid.background_color);
+                style = style.var("--fg-bg-color", &adaptive_background(&grid.background_color));
             }
             "gradient" if !grid.background_gradient.is_empty() => {
-                style = style.raw(&format!("background: {}", escape_attr(&grid.background_gradient)));
+                style = style.raw(&format!("background: {}", escape_attr(&adaptive_background(&grid.background_gradient))));
             }
             _ => {}
         }
@@ -217,7 +217,7 @@ impl Guest for Component {
 
         // Icon background color
         if grid.icon_background && !grid.icon_background_color.is_empty() {
-            style = style.var("--fg-icon-bg-color", &grid.icon_background_color);
+            style = style.var("--fg-icon-bg-color", &adaptive_background(&grid.icon_background_color));
         }
 
         // Title size
@@ -507,7 +507,7 @@ fn render_feature_item(feature: &FeatureItem, index: usize, grid: &FeatureGridDa
         item_style = item_style.var("--stagger-delay", &index.to_string());
     }
     if !grid.card_background_color.is_empty() {
-        item_style = item_style.prop("background", &grid.card_background_color);
+        item_style = item_style.prop("background", &adaptive_background(&grid.card_background_color));
     }
     if !grid.card_padding.is_empty() {
         item_style = item_style.prop("padding", &spacing_to_css(&grid.card_padding));
@@ -723,5 +723,19 @@ mod icon_image_position_tests {
         assert!(html.contains("--feature-icon-image-position-x: 0%"));
         assert!(html.contains("--feature-icon-image-position-y: 75.25%"));
         assert!(html.contains("src=\"/icon.svg\""));
+    }
+}
+
+#[cfg(test)]
+mod appearance_surface_tests {
+    use super::*;
+    #[test]
+    fn neutral_gradients_and_cards_adapt_while_custom_colors_remain() {
+        let html = Component::render(serde_json::json!({"background_type":"gradient","background_gradient":"linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%)","card_background_color":"#ffffff","features":[{"title":"A feature"}]}).to_string(), "{}".into());
+        assert!(html.contains("var(--cms-dark-surface-elevated, #ffffff)"));
+        assert!(html.contains("var(--cms-dark-surface, #f1f5f9)"));
+        assert!(html.contains("background: var(--cms-dark-surface-elevated, #ffffff)"));
+        let branded = Component::render(serde_json::json!({"background_type":"color","background_color":"#146c4c","features":[]}).to_string(), "{}".into());
+        assert!(branded.contains("--fg-bg-color: #146c4c"));
     }
 }
