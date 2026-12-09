@@ -117,7 +117,10 @@ capabilities/dependencies. For component and data-model changes, use the
 
 ## Section navigation, translations and visitor appearance
 
-In a navigation menu item's settings, choose **Link to a section on this page**.
+In a navigation menu item's settings, choose **Scroll to section**, then select
+the section. Alternatively, choose **Open URL** to enter a path or website
+address and choose whether it opens in the same or a new tab. Only the fields
+for the selected action are shown. Changing the action clears the old destination.
 The picker lists saved block/container IDs and stores the page path with the
 fragment, so a shared menu also works from another page. Container settings show
 its **Section link** for use in buttons. Keep node IDs stable when editing JSON.

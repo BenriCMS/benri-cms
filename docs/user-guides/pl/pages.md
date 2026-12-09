@@ -49,8 +49,10 @@ możliwość odzyskania treści.
 
 ## Połącz sekcje i wersje językowe
 
-Wybierz pozycję menu nawigacji i użyj opcji **Odnośnik do sekcji na tej stronie**, aby
-wskazać miejsce przewijania. Zapisz stronę i sprawdź odnośnik w podglądzie.
+Wybierz pozycję menu nawigacji, zaznacz **Przewiń do sekcji** i wskaż sekcję.
+Aby otworzyć inną stronę lub witrynę, wybierz **Otwórz adres URL** i podaj jej
+adres. Zmiana działania usuwa poprzedni adres docelowy. Zapisz stronę i sprawdź
+odnośnik w podglądzie.
 
 W sekcji **Strona → Języki strony** podaj język treści (`pl`, `en` itd.). Dla
 każdego tłumaczenia utwórz i zapisz osobną stronę z własnym adresem i językiem.

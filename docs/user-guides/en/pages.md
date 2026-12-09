@@ -49,8 +49,10 @@ website administrator about recovery if you remove something by mistake.
 
 ## Link sections and language versions
 
-Select a navigation menu item and use **Link to a section on this page** to
-choose where visitors should scroll. Save the page and test the link in Preview.
+Select a navigation menu item and choose **Scroll to section**, then pick the
+section. To open another page or website, choose **Open URL** and enter its
+address instead. Switching between these actions clears the old destination.
+Save the page and test the link in Preview.
 
 In **Page → Page languages**, enter the content language (`en`, `pl`, and so on).
 Create and save a separate page for each translation, with its own URL and

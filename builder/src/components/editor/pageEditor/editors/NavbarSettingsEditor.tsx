@@ -2,7 +2,7 @@ import { translateSampleText } from '../../../../utils/sampleContent';
 import { useI18n } from "../../../../i18n";
 import { useState } from 'react';
 import type { LayoutNode, Plugin } from '../../../../api/client';
-import { NativeSelect } from '../../../ui/primitives';
+import NavbarMenuItemEditor from '../NavbarMenuItemEditor';
 import { collectSectionTargets } from '../sectionNavigation';
 import type { NavbarEditorTarget } from '../../LayoutCanvas';
 import DynamicForm from '../../../form/DynamicForm';
@@ -867,42 +867,15 @@ export default function NavbarSettingsEditor({
     editorTitle = menuItems[itemIndex]?.label || text('Menu item {number}', { number: itemIndex + 1 });
     editorContent =
       menuItems.length > 0 ? (
-        <>
-          <div className="form-field">
-            <label className="form-label" htmlFor="navbar-section-target">
-              {text('Link to a section on this page')}
-            </label>
-            <NativeSelect
-              id="navbar-section-target"
-              value={sectionTargets.some((section) => section.url === menuItems[itemIndex]?.url)
-                ? menuItems[itemIndex].url : ''}
-              onChange={(event) => {
-                if (!event.target.value) return;
-                updateMenuItem(itemIndex, {
-                  ...menuItems[itemIndex], url: event.target.value, target: '_self',
-                });
-              }}
-              aria-describedby="navbar-section-target-hint"
-            >
-              <option value="">{text('Choose a page section…')}</option>
-              {sectionTargets.map((section) => (
-                <option key={section.id} value={section.url}>
-                  {section.label === section.id ? section.label : `${section.label} (${section.id})`}
-                </option>
-              ))}
-            </NativeSelect>
-            <p id="navbar-section-target-hint" className="form-help">
-              {text('Visitors scroll to this section. The link also works from other pages.')}
-            </p>
-          </div>
-          <DynamicForm
-            key={`navbar-menu-item-${itemIndex}`}
-            schema={getMenuItemSchema(plugin)}
-            uiConfig={getMenuItemUiConfig(plugin)}
-            data={menuItems[itemIndex] || {}}
-            onChange={(nextItem) => updateMenuItem(itemIndex, nextItem)}
-          />
-        </>
+        <NavbarMenuItemEditor
+          key={`navbar-menu-item-${itemIndex}`}
+          item={menuItems[itemIndex] || {}}
+          schema={getMenuItemSchema(plugin)}
+          uiConfig={getMenuItemUiConfig(plugin)}
+          sectionTargets={sectionTargets}
+          pagePath={pagePath}
+          onChange={(nextItem) => updateMenuItem(itemIndex, nextItem)}
+        />
       ) : (
         renderElementsMenu()
       );

@@ -95,6 +95,11 @@
             "label": {
               "type": "string"
             },
+            "link_type": {
+              "type": "string",
+              "enum": ["url", "section"],
+              "description": "Whether this menu item opens a URL or scrolls to a page section"
+            },
             "url": {
               "type": "string"
             },
