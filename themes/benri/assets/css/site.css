@@ -50,16 +50,17 @@ button, input, select, textarea { font: inherit; }
 .benri-workflow .feature-grid__item { border: 0; padding: 1.5rem; background: transparent !important; }
 .benri-workflow .feature-grid__item-description { color: #57695f; }
 .benri-workflow .feature-grid__icon-wrapper { width: 2.6rem; height: 2.6rem; background: #dee9ce; border-radius: 50%; display: grid; place-items: center; }
-.benri-developers { display: grid; grid-template-columns: 1.15fr 1fr; gap: 5rem; align-items: center; width: min(1120px, calc(100% - 48px)); margin: 0 auto; padding-block: 6rem; }
-.benri-developers h2 { font-size: clamp(2rem, 3.8vw, 3rem); }
-.benri-developers p { color: #57695f; max-width: 550px; }
+.benri-developers { display: grid; grid-template-columns: 1.15fr 1fr; gap: 5rem; align-items: center; width: min(1120px, calc(100% - 48px)); margin: 0 auto; padding-block: 6rem; line-height: 1.6; text-align: left; }
+.benri-developers h2 { font-size: clamp(2rem, 3.8vw, 3rem); margin-bottom: var(--theme-spacing-md); }
+.benri-developers p { color: #57695f; max-width: 550px; line-height: inherit; margin-bottom: var(--theme-spacing-md); }
+.benri-developers p:last-child { margin-bottom: 0; }
 .benri-developers .benri-eyebrow { color: #146c4c; }
 .benri-developer-links { display: flex; flex-wrap: wrap; gap: 1rem 2rem; font-size: .9375rem; font-weight: 600; }
 .benri-stack { border: 1px solid #dce4d8; background: #fff; border-radius: 18px; padding: .75rem 1.75rem; }
 .benri-stack p { display: grid; grid-template-columns: 2.5rem 1fr; align-items: center; padding: 1.5rem 0; margin: 0; border-bottom: 1px solid #e6ebe2; gap: .1rem .75rem; }
 .benri-stack p:last-child { border-bottom: 0; }
 .benri-stack span { grid-row: span 2; color: #799267; font: .8125rem var(--theme-font-mono); }
-.text-block .benri-stack strong { color: #172b24; font-size: 1.0625rem; font-weight: 650; }
+.benri-stack strong { color: #172b24; font-size: 1.0625rem; font-weight: 650; }
 .benri-stack small { font-size: .875rem; }
 .benri-hosting { padding-block: 3rem 5rem; }
 .benri-plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
@@ -75,7 +76,7 @@ button, input, select, textarea { font: inherit; }
 .benri-plan-cloud { background: #f0f4e9; }
 .benri-link-button { display: inline-flex; align-items: center; justify-content: center; gap: 16px; border-radius: 100px; padding: 13px 22px; text-decoration: none; background: var(--theme-primary); color: #fff; font-weight: 600; font-size: .9375rem; }
 .text-block a.benri-link-button { color: #fff; text-decoration: none; }
-.text-block .benri-developer-links a { color: var(--theme-primary); }
+.benri-developer-links a { color: var(--theme-primary); }
 .benri-link-button:hover { background: var(--theme-secondary); color: #fff; }
 .benri-plan .benri-plan-note { font-size: .8125rem; margin: 18px 0 0; }
 .benri-cloud-notice { padding-top: 16px; border-top: 1px solid #d3ddc8; font-size: .875rem; }
@@ -145,7 +146,7 @@ html[data-cms-appearance="dark"] .benri-features .feature-grid__item,
 html[data-cms-appearance="dark"] .benri-workflow .feature-grid__item { background-color: var(--theme-surface-elevated); border-color: var(--theme-border); }
 html[data-cms-appearance="dark"] .benri-features .feature-grid__item-title,
 html[data-cms-appearance="dark"] .benri-workflow .feature-grid__item-title,
-html[data-cms-appearance="dark"] .text-block .benri-stack strong { color: var(--theme-text); }
+html[data-cms-appearance="dark"] .benri-stack strong { color: var(--theme-text); }
 html[data-cms-appearance="dark"] .benri-proof-strip,
 html[data-cms-appearance="dark"] .benri-features .feature-grid__item-description,
 html[data-cms-appearance="dark"] .benri-workflow .feature-grid__item-description,

@@ -2,6 +2,7 @@ import { ActionButton, Input, Textarea, NativeSelect } from '../ui/primitives';
 import { getPluginLabel, useI18n } from '../../i18n';
 import { useAuth } from '../../contexts/AuthContext';
 import { renderDemoPreview } from './pageEditor/demoPreview';
+import { migrateBenriDeveloperSection } from './pageEditor/benriStarterMigration';
 import { useState, useEffect, useRef } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import {
@@ -455,7 +456,7 @@ export default function PageEditor() {
         setLayout({
           ...pageLayout,
           root: pageLayout.root
-            ? migrateSliderNodes(removeSiteElementBlocks(pageLayout.root))
+            ? migrateBenriDeveloperSection(migrateSliderNodes(removeSiteElementBlocks(pageLayout.root)))
             : createDefaultRoot(),
         });
       } else {
