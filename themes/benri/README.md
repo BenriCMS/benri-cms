@@ -93,6 +93,11 @@ has its own list; the shared Comparison details rows can be empty. Reorder list,
 button and note elements to choose their position. Lists and notes also render
 in table headings if you switch to a table layout.
 
+Cards in the same row stretch to equal heights. If an option has a visible
+badge, options without one reserve matching space at that position, keeping
+the following content aligned. This invisible spacer is excluded from assistive
+technology and editing, and is removed when cards stack on mobile.
+
 The English and Polish starters preserve the free self-hosting and Cloud status
 copy. Existing saved pages are preserved when starters are updated; convert an
 existing Raw HTML section explicitly in Builder after rebuilding the component.

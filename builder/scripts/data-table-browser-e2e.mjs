@@ -140,6 +140,18 @@ const harness = String.raw`
     const cards = [...list.children];
     return getComputedStyle(section.querySelector('.plan-comparison__table-wrap')).display === 'none' && getComputedStyle(list).display === 'grid' && (innerWidth > 640 ? Math.abs(cards[0].getBoundingClientRect().top - cards[1].getBoundingClientRect().top) < 2 : cards[1].getBoundingClientRect().top > cards[0].getBoundingClientRect().bottom);
   });
+  results.hostingBadgeSpace = hostingSections.every(section => {
+    const cards = [...section.querySelectorAll('.plan-comparison__card')];
+    const spacer = cards[0].querySelector('.plan-comparison__badge--spacer');
+    const badge = cards[1].querySelector('.plan-comparison__badge');
+    if (!spacer || !badge || spacer.getAttribute('aria-hidden') !== 'true' || spacer.querySelector('[data-comparison-edit]')) return false;
+    if (innerWidth <= 640) return getComputedStyle(spacer).display === 'none';
+    const valueTop = card => card.querySelector('[data-comparison-edit="option_value"]').getBoundingClientRect().top;
+    return getComputedStyle(spacer).visibility === 'hidden' &&
+      Math.abs(spacer.getBoundingClientRect().height - badge.getBoundingClientRect().height) < 1 &&
+      Math.abs(valueTop(cards[0]) - valueTop(cards[1])) < 2 &&
+      Math.abs(cards[0].getBoundingClientRect().height - cards[1].getBoundingClientRect().height) < 1;
+  });
   results.noPageOverflow = document.documentElement.scrollWidth <= innerWidth;
   const contrast = (foreground, background) => {
     const channel = (value) => { value /= 255; return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4; };
