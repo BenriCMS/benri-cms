@@ -24,10 +24,16 @@ macro_rules! unused_methods {
 }
 
 #[derive(Default)]
-struct Settings(RwLock<HashMap<String, String>>);
+struct Settings(
+    RwLock<HashMap<String, String>>,
+    std::sync::atomic::AtomicBool,
+);
 
 impl SettingsRepository for Settings {
     fn get_setting(&self, key: &str) -> Result<Option<String>> {
+        if key == "site_navigation" && self.1.load(std::sync::atomic::Ordering::Relaxed) {
+            anyhow::bail!("Navigation settings unavailable");
+        }
         Ok(self.0.read().unwrap().get(key).cloned())
     }
     fn set_setting(&self, key: &str, value: &str) -> Result<()> {
@@ -598,4 +604,31 @@ async fn saved_pages_preserve_anchors_and_appearance_without_language_switchers(
         assert!(html.contains("id=\"section-features\""), "{html}");
         assert!(html.contains("cmsAppearanceDefault='system'"));
     }
+}
+
+#[tokio::test]
+async fn supplied_navigation_skips_unavailable_global_navigation_setting() {
+    let layout = json!({"root": {"type": "container", "children": []}});
+    let fixture = Fixture::new(layout.clone()).await;
+    fixture
+        .settings
+        .1
+        .store(true, std::sync::atomic::Ordering::Relaxed);
+    let site_elements =
+        json!({"navigation": {"appearance": {"enabled": true, "default_mode": "dark"}}});
+    let html = fixture
+        .renderer
+        .render_unsaved_preview("fixture", "/builtin-fixture", &layout, Some(&site_elements))
+        .await
+        .unwrap();
+    assert!(html.contains("cmsAppearanceDefault"));
+    assert!(html.contains("dark"));
+    // The global setting remains the source of truth when no override exists.
+    assert!(
+        fixture
+            .renderer
+            .render_unsaved_preview("fixture", "/builtin-fixture", &layout, None)
+            .await
+            .is_err()
+    );
 }

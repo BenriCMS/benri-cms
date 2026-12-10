@@ -62,7 +62,7 @@ export default function FeatureGridSettingsEditor({
       schema={pickSchemaFields(plugin.schema, fields)}
       uiConfig={pickUiFields(plugin.ui_config, fields)}
       data={mergedData}
-      onChange={updateData}
+      onChange={(_nextData, changes) => updateData(changes)}
     />
   );
   const updateFeature = (index: number, feature: Record<string, any>) => {
@@ -363,8 +363,8 @@ export default function FeatureGridSettingsEditor({
           ),
         }}
         data={feature}
-        onChange={(nextFeature) =>
-          updateFeature(featureIndex, { ...feature, ...nextFeature })
+        onChange={(_nextFeature, changes) =>
+          updateFeature(featureIndex, { ...feature, ...changes })
         }
       />
     );

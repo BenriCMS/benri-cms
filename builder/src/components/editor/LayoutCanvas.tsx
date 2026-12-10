@@ -1,3 +1,4 @@
+import { captureFeatureGridEditingSession } from './pageEditor/featureGridEditingSession';
 import { getDefaultsFromSchema } from './pageEditor/schemaUtils';
 import { translateSampleText } from '../../utils/sampleContent';
 import { getPluginLabel, useI18n } from '../../i18n';
@@ -2460,6 +2461,7 @@ function BlockContentRenderer({
   const shadowHostRef = useRef<HTMLDivElement>(null);
   const shadowRootRef = useRef<ShadowRoot | null>(null);
   const [pagePluginCss, setPagePluginCss] = useState<string>('');
+  const featureGridSessionRef = useRef<{ html: string; blockId: string; resume: (container: HTMLElement) => void } | null>(null);
 
   useLayoutEffect(() => {
     const host = shadowHostRef.current;
@@ -6620,8 +6622,18 @@ function BlockContentRenderer({
     container.addEventListener('click', preventNavigation, true);
     container.addEventListener('submit', preventSubmit, true);
 
+    const session = featureGridSessionRef.current;
+    featureGridSessionRef.current = null;
+    if (block.plugin === 'feature-grid' && isEditingEnabled && session?.html === html && session.blockId === block.id) {
+      session.resume(container);
+    }
+
     // Cleanup function to remove listeners
     return () => {
+      const resume = block.plugin === 'feature-grid'
+        ? captureFeatureGridEditingSession(container)
+        : null;
+      featureGridSessionRef.current = resume ? { html, blockId: block.id, resume } : null;
       container.removeEventListener('click', preventNavigation, true);
       container.removeEventListener('submit', preventSubmit, true);
       navbarDragCleanup.forEach((cleanup) => cleanup());

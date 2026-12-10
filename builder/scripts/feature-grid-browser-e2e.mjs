@@ -28,6 +28,10 @@ const source = readFileSync(join(root, 'builder/src/components/editor/pageEditor
 const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
 }).outputText.replace(/^export /gm, '');
+const sessionSource = readFileSync(join(root, 'builder/src/components/editor/pageEditor/featureGridEditingSession.ts'), 'utf8');
+const sessionCompiled = ts.transpileModule(sessionSource, {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
+}).outputText.replace(/^export /gm, '');
 const harness = `
   let data = ${JSON.stringify(data)};
   let saves = 0;
@@ -67,13 +71,35 @@ const harness = `
   key(title, 'Enter');
   results.canClearText = data.features[1].title === '';
   results.selectsCorrectCard = select.some(t => t.type === 'feature' && t.index === 1 && t.element === 'title');
+  // Mirror the real shadow-root replacement caused by selecting an unselected grid.
+  const host = document.createElement('div');
+  document.body.appendChild(host);
+  const shadow = host.attachShadow({ mode: 'open' });
+  const originalMarkup = container.outerHTML;
+  shadow.innerHTML = originalMarkup;
+  let shadowContainer = shadow.querySelector('section');
+  let cleanSession = FeatureGridEditing.installFeatureGridInlineEditing(shadowContainer, () => data, next => { data = next; }, () => {}, 'Edit');
+  let shadowTitle = shadowContainer.querySelector('.feature-grid__item-title');
+  key(shadowTitle, 'F2');
+  shadowTitle.textContent = 'Keyboard draft';
+  const resume = captureFeatureGridEditingSession(shadowContainer);
+  cleanSession();
+  shadow.innerHTML = originalMarkup;
+  shadowContainer = shadow.querySelector('section');
+  cleanSession = FeatureGridEditing.installFeatureGridInlineEditing(shadowContainer, () => data, next => { data = next; }, () => {}, 'Edit');
+  resume?.(shadowContainer);
+  shadowTitle = shadowContainer.querySelector('.feature-grid__item-title');
+  results.selectionRebuildRestoresDraftAndFocus = !!resume && shadowTitle.contentEditable === 'true' && shadowTitle.textContent === 'Keyboard draft' && shadow.activeElement === shadowTitle;
+  key(shadowTitle, 'Enter');
+  results.selectionRebuildCanCommit = data.features[1].title === 'Keyboard draft';
+  cleanSession();
   cleanup(); begin(title);
   results.cleanupRemovesEditing = title.contentEditable === 'false';
   document.body.dataset.featureGridResults = JSON.stringify(results);
 `;
 const css = readFileSync(join(root, 'themes/default/plugin_styles/feature-grid.css'), 'utf8');
 const fixture = join(temporary, 'fixture.html');
-writeFileSync(fixture, `<!doctype html><meta charset="utf-8"><style>${css}</style><body>${html}<script>${compiled}\nconst FeatureGridEditing = { installFeatureGridInlineEditing };\n${harness}</script></body>`);
+writeFileSync(fixture, `<!doctype html><meta charset="utf-8"><style>${css}</style><body>${html}<script>${compiled}\n${sessionCompiled}\nconst FeatureGridEditing = { installFeatureGridInlineEditing };\n${harness}</script></body>`);
 const output = run('/usr/bin/google-chrome', [
   '--headless=new', '--no-sandbox', '--disable-gpu',
   `--user-data-dir=${join(temporary, 'chrome')}`, '--virtual-time-budget=1000', '--dump-dom', `file://${fixture}`,

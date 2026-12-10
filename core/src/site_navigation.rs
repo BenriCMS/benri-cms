@@ -8,6 +8,13 @@ pub(crate) fn add_block_anchor(fragment: &str, id: &str) -> String {
     let mut offset = 0;
     while let Some(relative) = fragment[offset..].find('<') {
         let start = offset + relative;
+        if fragment[start..].starts_with("<!--") {
+            let Some(end) = fragment[start + 4..].find("-->") else {
+                break;
+            };
+            offset = start + 4 + end + 3;
+            continue;
+        }
         let tail = &fragment[start + 1..];
         let name_end = tail
             .find(|c: char| !c.is_ascii_alphanumeric() && c != '-')
@@ -109,6 +116,10 @@ mod tests {
                 "saved"
             )
             .contains("</style><section id=\"saved\">")
+        );
+        assert_eq!(
+            add_block_anchor("<!--<i><b>--><section>T</section>", "saved"),
+            "<!--<i><b>--><section id=\"saved\">T</section>"
         );
         assert!(add_block_anchor("<div>Text</div>", "a\"b").contains("id=\"a&quot;b\""));
     }

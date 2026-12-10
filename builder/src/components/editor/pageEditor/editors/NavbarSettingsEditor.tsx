@@ -1,10 +1,11 @@
 import { translateSampleText } from '../../../../utils/sampleContent';
 import { useI18n } from "../../../../i18n";
 import { useState } from 'react';
-import type { LayoutNode, Plugin } from '../../../../api/client';
+import type { LayoutNode, Plugin, PageLayout } from '../../../../api/client';
 import NavbarMenuItemEditor from '../NavbarMenuItemEditor';
 import NavigationAppearanceSettings from '../NavigationAppearanceSettings';
 import { collectSectionTargets } from '../sectionNavigation';
+import { navigationWithAppearanceFallback } from '../siteElementEditing';
 import type { NavbarEditorTarget } from '../../LayoutCanvas';
 import DynamicForm from '../../../form/DynamicForm';
 import AdvancedToggle from '../AdvancedToggle';
@@ -40,6 +41,7 @@ interface NavbarSettingsEditorProps {
   pageRoot?: LayoutNode;
   pagePath?: string;
   data: Record<string, any>;
+  appearanceFallback?: PageLayout['appearance'];
   target: NavbarEditorTarget;
   onTargetChange: (target: NavbarEditorTarget) => void;
   onChange: (data: Record<string, any>) => void;
@@ -84,6 +86,7 @@ export default function NavbarSettingsEditor({
   pageRoot,
   pagePath = '',
   data,
+  appearanceFallback,
   target,
   onTargetChange,
   onChange,
@@ -109,13 +112,14 @@ export default function NavbarSettingsEditor({
     ...getDefaultsFromSchema(plugin.schema, language),
     ...data,
   };
-  const mergedData: Record<string, any> = {
+  const writableData: Record<string, any> = {
     ...mergedDataWithDefaults,
     logo_type: getEffectiveLogoType(mergedDataWithDefaults),
     item_placement: normalizeNavbarMenuPlacement(
       mergedDataWithDefaults.item_placement
     ),
   };
+  const mergedData = navigationWithAppearanceFallback(writableData, appearanceFallback);
   const sectionTargets = collectSectionTargets(pageRoot, pagePath);
   const menuItems = Array.isArray(mergedData.menu_items)
     ? mergedData.menu_items
@@ -132,7 +136,7 @@ export default function NavbarSettingsEditor({
   const hasSecondaryCta = Boolean(mergedData.secondary_cta_enabled);
 
   const updateData = (nextPartial: Record<string, any>) => {
-    onChange({ ...mergedData, ...nextPartial });
+    onChange({ ...writableData, ...nextPartial });
   };
 
   const getDefaultElementOrder = (
@@ -534,8 +538,11 @@ export default function NavbarSettingsEditor({
       key={key}
       schema={pickSchemaFields(plugin.schema, fields)}
       uiConfig={pickUiFields(plugin.ui_config, fields)}
-      data={formData}
-      onChange={onFormChange}
+      data={Object.fromEntries(fields.filter(field => field in formData).map(field => [field, formData[field]]))}
+      onChange={(_next, changes) => {
+        const current = { ...formData, ...changes };
+        onFormChange(Object.fromEntries(fields.filter(field => field in current).map(field => [field, current[field]])));
+      }}
     />
   );
 

@@ -8,9 +8,33 @@ vi.mock('../../../i18n', () => ({ useI18n: () => ({ language: 'en', text: (messa
 vi.mock('../../../contexts/ThemeContext', () => ({ useTheme: () => ({ themeColors: {} }) }));
 vi.mock('../../form/RichTextEditor', () => ({ default: () => null }));
 
+const form = vi.hoisted(() => ({ props: null as any, capture: false }));
+vi.mock('../../form/DynamicForm', async (importOriginal) => {
+  const original = await importOriginal<any>();
+  return { default: (props: any) => {
+    form.props = props;
+    return form.capture ? null : <original.default {...props} />;
+  } };
+});
+
 const plugin = pluginDefinition as unknown as Plugin;
 
 describe('Feature Grid card content controls', () => {
+  it('keeps canvas text when a mounted sidebar emits stale text alongside a color edit', () => {
+    form.capture = true;
+    try {
+      let data = { features: [{ title: 'First', title_color: '#111111', description: 'Description' }] };
+      const renderCurrent = () => renderToStaticMarkup(<FeatureGridSettingsEditor
+        plugin={plugin} data={data} target={{ type: 'feature', index: 0, element: 'title' }}
+        onTargetChange={() => {}} onDelete={() => {}} onChange={(next) => { data = next as typeof data; }} />);
+      renderCurrent();
+      const staleFormData = form.props.data;
+      data = { features: [{ ...data.features[0], title: 'Second' }] };
+      renderCurrent();
+      form.props.onChange({ ...staleFormData, title_color: '#123456' }, { title_color: '#123456' });
+      expect(data.features[0]).toMatchObject({ title: 'Second', title_color: '#123456', description: 'Description' });
+    } finally { form.capture = false; }
+  });
   for (const [element, value] of [
     ['title', 'Editable card heading'],
     ['description', 'Editable card description'],

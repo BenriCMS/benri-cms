@@ -76,6 +76,8 @@ import {
 } from './pageEditor/dataTableUtils';
 import { applyGridCardTemplate } from './pageEditor/cardUtils';
 import { syncNavigationToFooter } from './pageEditor/siteElementSync';
+import { createPageLoadScope } from './pageEditor/pageLoadScope';
+import { navigationWithAppearanceFallback, navigationFromCanvas, updateLegacySiteElements } from './pageEditor/siteElementEditing';
 import {
   CARD_GENERAL_FIELDS,
   CARD_ICON_STYLE_FIELDS,
@@ -318,7 +320,8 @@ export default function PageEditor() {
   const siteFooterEditedRef = useRef(false);
   const siteElementsLoadRef = useRef<Promise<SiteElements | null> | null>(null);
   const legacySiteElementsRef = useRef<SiteElements | undefined>();
-  const legacyAppearanceRef = useRef<PageLayout['appearance']>();
+  const pageLoadScopeRef = useRef(createPageLoadScope());
+  const loadedPageIdRef = useRef<string | undefined>();
   const [siteElementsLoaded, setSiteElementsLoaded] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [demoPreviewHtml, setDemoPreviewHtml] = useState<string>();
@@ -374,6 +377,7 @@ export default function PageEditor() {
 
   useEffect(() => {
     loadData();
+    return () => { pageLoadScopeRef.current.begin(); };
   }, [id]);
 
   useEffect(() => {
@@ -410,10 +414,12 @@ export default function PageEditor() {
   }, [sidebarOpen]);
 
   const loadData = async () => {
+    const load = pageLoadScopeRef.current.begin();
+    loadedPageIdRef.current = undefined;
+    setSaving(false);
     try {
       setLoading(true);
       legacySiteElementsRef.current = undefined;
-      legacyAppearanceRef.current = undefined;
       siteElementsLoadRef.current = null;
       setSiteElementsLoaded(false);
       siteNavigationEditedRef.current = false;
@@ -421,6 +427,7 @@ export default function PageEditor() {
 
       // Load plugins (only those with UI capability)
       const pluginsData = await pluginsApi.list();
+      if (!load.isCurrent()) return;
       const enabledSeoPlugin =
         pluginsData.find(
           (plugin) =>
@@ -433,6 +440,7 @@ export default function PageEditor() {
         enabledSeoPlugin ? seoApi.getSettings().catch(() => null) : null,
         siteIdentityApi.get().catch(() => null),
       ]);
+      if (!load.isCurrent()) return;
       setSeoSiteSettings(loadedSeoSettings);
       setSiteIdentity(loadedIdentity);
       const uiPlugins = pluginsData.filter(
@@ -447,12 +455,12 @@ export default function PageEditor() {
       layoutHistoryRef.current = { past: [], current: null, future: [] };
       if (id && id !== 'new') {
         const pageData = await pagesApi.get(id);
+        if (!load.isCurrent()) return;
         setPage(pageData);
         setPagePath(pageData.path || '');
         setPageTitle(pageData.layout?.title || '');
         const pageLayout = pageData.layout || { root: createDefaultRoot() };
         legacySiteElementsRef.current = pageLayout.localization?.site_elements;
-        legacyAppearanceRef.current = pageLayout.appearance;
         setLayout({
           ...pageLayout,
           root: pageLayout.root
@@ -466,23 +474,26 @@ export default function PageEditor() {
         setPageTitle('');
         setLayout({ root: createDefaultRoot() });
       }
+      loadedPageIdRef.current = id;
     } catch (error) {
+      if (!load.isCurrent()) return;
       console.error('Failed to load data:', error);
       alert(text("Failed to load page data"));
     } finally {
-      setLoading(false);
+      if (load.isCurrent()) setLoading(false);
     }
   };
 
   const loadSiteElements = (): Promise<SiteElements | null> => {
+    if (loadedPageIdRef.current !== id) return Promise.resolve(null);
     if (siteElementsLoadRef.current) return siteElementsLoadRef.current;
+    const load = pageLoadScopeRef.current.capture();
+    const legacy = legacySiteElementsRef.current;
     const request = (async () => {
       try {
         const defaults = await siteElementsApi.get();
-        const data = { ...defaults, ...legacySiteElementsRef.current };
-        if (!data.navigation.appearance && legacyAppearanceRef.current) {
-          data.navigation = { ...data.navigation, appearance: legacyAppearanceRef.current };
-        }
+        if (!load.isCurrent()) return null;
+        const data = { ...defaults, ...legacy };
         savedSiteNavigationRef.current = data.navigation || {};
         savedSiteFooterRef.current = data.footer || {};
         if (!siteNavigationEditedRef.current) setSiteNavigationData(data.navigation || {});
@@ -490,10 +501,11 @@ export default function PageEditor() {
         setSiteElementsLoaded(true);
         return data;
       } catch (error) {
+        if (!load.isCurrent()) return null;
         console.error('Failed to load site elements:', error);
         return null;
       } finally {
-        siteElementsLoadRef.current = null;
+        if (load.isCurrent()) siteElementsLoadRef.current = null;
       }
     })();
     siteElementsLoadRef.current = request;
@@ -1490,7 +1502,8 @@ export default function PageEditor() {
   };
 
   const handleSave = async (): Promise<boolean> => {
-    if (isDemo || !layout || saving) return false;
+    if (isDemo || !layout || saving || loading || loadedPageIdRef.current !== id) return false;
+    const load = pageLoadScopeRef.current.capture();
 
     const comparisonErrors = collectComparisonErrors(layout.root || {
       type: 'container',
@@ -1516,6 +1529,7 @@ export default function PageEditor() {
       const navigationEditedAtSave = siteNavigationEditedRef.current;
       const footerEditedAtSave = siteFooterEditedRef.current;
       const loadedSiteElements = siteElementsLoaded ? null : await loadSiteElements();
+      if (!load.isCurrent()) return false;
       if (!siteElementsLoaded && !loadedSiteElements) {
         alert(text("Could not load navigation and footer settings. Please try saving again."));
         return false;
@@ -1536,6 +1550,7 @@ export default function PageEditor() {
       }
       if (Object.keys(siteElementChanges).length > 0 && !layout.localization?.site_elements) {
         await siteElementsApi.update(siteElementChanges);
+        if (!load.isCurrent()) return false;
         if (siteElementChanges.navigation) savedSiteNavigationRef.current = navigationData;
         if (siteElementChanges.footer) savedSiteFooterRef.current = footerData;
         siteElementsSaved = true;
@@ -1547,7 +1562,7 @@ export default function PageEditor() {
         ...layout,
         title: pageTitle || undefined,
         ...(layout.localization?.site_elements ? {
-          localization: { ...layout.localization, site_elements: { navigation: navigationData, footer: footerData } },
+          localization: { ...layout.localization, site_elements: updateLegacySiteElements(layout.localization.site_elements, navigationData, footerData, navigationEditedAtSave, footerEditedAtSave) },
         } : {}),
       };
 
@@ -1559,14 +1574,17 @@ export default function PageEditor() {
           path: pagePath,
           layout: layoutWithTitle,
         });
+        if (!load.isCurrent()) return false;
         navigate(`/pages/${pageId}`);
       } else {
         // Update existing page
         await pagesApi.update(id, layoutWithTitle, pagePath);
+        if (!load.isCurrent()) return false;
         setPage((prev) => (prev ? { ...prev, path: pagePath } : null));
       }
       return true;
     } catch (error) {
+      if (!load.isCurrent()) return false;
       console.error('Failed to save page:', error);
       alert(saveStage === 'site'
         ? text("Failed to save navigation or footer settings. The page was not saved.")
@@ -1575,7 +1593,7 @@ export default function PageEditor() {
           : text("Failed to save page. Please try again."));
       return false;
     } finally {
-      setSaving(false);
+      if (load.isCurrent()) setSaving(false);
     }
   };
 
@@ -1591,7 +1609,7 @@ export default function PageEditor() {
         const html = await renderDemoPreview({
           page_id: id, path: pagePath,
           layout: { ...layout, title: pageTitle || undefined },
-          site_elements: elements,
+          site_elements: { ...elements, navigation: navigationWithAppearanceFallback(elements.navigation, layout.appearance) },
         });
         setDemoPreviewHtml(html);
         setPreviewOpen(true);
@@ -2186,6 +2204,7 @@ export default function PageEditor() {
                       pagePath={pagePath}
                       plugin={navigationPlugin}
                       data={siteNavigationData}
+                      appearanceFallback={layout?.appearance}
                       target={navbarEditorTarget}
                       onTargetChange={setNavbarEditorTarget}
                       onChange={updateSiteNavigationData}
@@ -3151,7 +3170,7 @@ export default function PageEditor() {
                   selectedSitePart={sidebarOpen ? selectedPagePart : null}
                   hoveredNodeId={sidebarOpen ? hoveredNodeId : null}
                   dragOverContainerId={sidebarOpen ? dragOverContainerId : null}
-                  siteNavigationData={siteNavigationData}
+                  siteNavigationData={navigationWithAppearanceFallback(siteNavigationData, layout.appearance)}
                   siteFooterData={siteFooterData}
                   hideNavigation={layout.hideNavigation}
                   hideFooter={layout.hideFooter}
@@ -3179,7 +3198,7 @@ export default function PageEditor() {
                     }
                     updateNode(nodeId, { data });
                   }}
-                  onNavbarDataChange={updateSiteNavigationData}
+                  onNavbarDataChange={(data) => updateSiteNavigationData(navigationFromCanvas(data, siteNavigationData))}
                   onFooterDataChange={updateSiteFooterData}
                   onNavbarElementSelect={handleNavbarElementSelect}
                   onFooterElementSelect={handleFooterElementSelect}

@@ -122,7 +122,10 @@ cargo test --manifest-path core/Cargo.toml published_navigation_applies_defaults
 
 These tests use real external components and the shared Renderer with fixture
 repositories, covering template navigation/footer defaults, unsaved navigation
-and deliberately empty saved menus. They do not prove an authenticated Builder
+and deliberately empty saved menus. The opt-in
+`benri_homepage_starters_render_with_real_components` test also checks previously
+saved page-local navigation/footer metadata; run it with the `--ignored` command
+above. They do not prove an authenticated Builder
 create/save/reload flow or browser
 layout. Set `CMS_WEBSITE_FIXTURE_DIR` to a temporary directory to retain rendered
 HTML for inspection. See [documentation sites](documentation-sites.md) and
@@ -308,8 +311,10 @@ fixture, then checks same-page links, submenu links and Escape in headless Chrom
 It requires `/usr/bin/google-chrome` and permission to launch its browser sockets.
 This fixture does not establish Builder save/reopen acceptance.
 
-Core's default tests cover section anchors, appearance, and compatibility with
-previously saved page-local navigation/footer metadata. Starter initialization
+Core's default tests cover section anchors and appearance. Compatibility with
+previously saved page-local navigation/footer metadata is covered by the opt-in
+`benri_homepage_starters_render_with_real_components` test; use the `--ignored`
+command in the website integration instructions above. Starter initialization
 creates one selected homepage. Builder tests execute
 the actual appearance runtime with browser API doubles (storage errors, OS
 changes and cross-tab events). The opt-in homepage render test above exercises

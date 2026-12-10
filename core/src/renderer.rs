@@ -265,9 +265,14 @@ impl Renderer {
             preview_mode
         );
 
+        // A render started before a theme reload may finish afterwards. Keep its
+        // result in the old revision so it cannot repopulate the current cache.
+        let cache_id = format!("{}:{page_id}", self.theme_registry.revision());
+
         // Try cache first (only for non-preview requests)
         if !preview_mode {
-            if let Some(cached_html) = self.page_cache.get(page_id, &route_params, &query_params) {
+            if let Some(cached_html) = self.page_cache.get(&cache_id, &route_params, &query_params)
+            {
                 tracing::debug!("render_page: cache hit for page_id={}", page_id);
                 return Ok(cached_html);
             }
@@ -301,7 +306,7 @@ impl Renderer {
         // Cache the result (only for non-preview requests)
         if !preview_mode {
             self.page_cache
-                .set(page_id, &route_params, &query_params, html.clone());
+                .set(&cache_id, &route_params, &query_params, html.clone());
         }
 
         Ok(html)
@@ -343,11 +348,20 @@ impl Renderer {
         // Compatibility with page-local navigation/footer saved during the earlier preview.
         let localized_elements = layout.get("localization").and_then(|value| value.get("site_elements"));
         let site_elements = site_elements.or(localized_elements);
-        let mut navigation_data = site_elements.and_then(|elements| elements.get("navigation")).cloned()
-            .or(self.settings_db.get_setting(SITE_NAVIGATION_SETTING)?.and_then(|raw| serde_json::from_str::<Value>(&raw).ok()))
-            .unwrap_or_else(|| serde_json::json!({}));
-        if !navigation_data.is_object() { navigation_data = serde_json::json!({}); }
-        navigation_data["appearance_language"] = Value::String(crate::site_identity::page_language(layout).to_string());
+        let mut navigation_data =
+            match site_elements.and_then(|elements| elements.get("navigation")) {
+                Some(navigation) => navigation.clone(),
+                None => self
+                    .settings_db
+                    .get_setting(SITE_NAVIGATION_SETTING)?
+                    .and_then(|raw| serde_json::from_str::<Value>(&raw).ok())
+                    .unwrap_or_else(|| serde_json::json!({})),
+            };
+        if !navigation_data.is_object() {
+            navigation_data = serde_json::json!({});
+        }
+        navigation_data["appearance_language"] =
+            Value::String(crate::site_identity::page_language(layout).to_string());
         let appearance = crate::site_appearance::resolve_navigation(&navigation_data, layout);
         if let Some(settings) = appearance.get("appearance") {
             navigation_data["appearance"] = settings.clone();
