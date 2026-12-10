@@ -7,6 +7,9 @@ See also [development setup](development.md), [feature development](feature-deve
 [testing](TESTING.md), [the documentation index](README.md), and
 [contributing](../CONTRIBUTING.md).
 
+The [plugin UI guidelines](plugin-ui-guidelines.md) also apply to built-in
+components: the renderer backend does not change the expected editing workflow.
+
 ## Existing blocks and source map
 
 Raw HTML (`raw-html`), Button (`button`), Text Block (`text-block`), Separator

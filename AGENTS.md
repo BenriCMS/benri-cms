@@ -101,6 +101,9 @@ setup, environment handling, artifact paths, and operating-system requirements.
   shared changes. Review the combined result, not just individual reports.
 - Prefer existing abstractions and shared UI controls. Keep English/Polish text
   paired and preserve authored content. Check repository-local UI conventions.
+- For visual component/editor changes, follow [plugin UI guidelines](docs/plugin-ui-guidelines.md):
+  General/Elements navigation, shared element rows, persisted reordering and the
+  UI review checklist. These apply to built-in and WASM components alike.
 - Add meaningful regression coverage and run affected checks. Complete the
   required workflow after the final behavioral edit. Do not add ceremonial
   tests for prose or repeat passed checks without a reason.

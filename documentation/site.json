@@ -107,6 +107,11 @@
           "source": "plugins/README.md"
         },
         {
+          "title": "Plugin UI guidelines",
+          "slug": "plugin-ui-guidelines",
+          "source": "docs/plugin-ui-guidelines.md"
+        },
+        {
           "title": "WIT contract",
           "slug": "wit",
           "source": "wit/README.md"

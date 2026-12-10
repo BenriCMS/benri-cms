@@ -36,6 +36,7 @@ implementation guide for the feature's actual boundary.
 | [Feature development](feature-development.md) | End-to-end changes across HTTP, storage, permissions, editor, CSS, localization and caches |
 | [Built-in blocks](builtin-blocks.md) | Add/modify a basic component compiled into Core and its embedded definition |
 | [WASM plugin development](../plugins/README.md) | Complete UI example, manifest/schema/UI fields, DB components, packaging, discovery and optional state |
+| [Plugin UI guidelines](plugin-ui-guidelines.md) | General/Elements navigation, element reordering, shared controls, responsive layout and UI review checklist for native and WASM components |
 | [WIT contract](../wit/README.md) | Implemented guest worlds, render context, DB imports and lifecycle limits |
 | [API reference](API.md) | Session/CSRF usage, endpoint groups, request/response/layout contracts and error behavior |
 | [Testing](TESTING.md) | Unit, DB, HTTP, isolated browser and live acceptance checks; exact CI scope |

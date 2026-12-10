@@ -1,5 +1,10 @@
 # Builder UI
 
+For component editing workflows, follow the
+[plugin UI guidelines](../../../../docs/plugin-ui-guidelines.md).
+That guide defines tabs, element lists, ordering and review expectations; this
+file covers the shared controls and styling used to implement them.
+
 The Builder uses a manually integrated shadcn/ui foundation (Tailwind, CVA and
 `cn`) with the existing palette. `shadcn.css` maps semantic tokens to `ui.css`
 colors, including the existing dark theme and destructive foreground.
