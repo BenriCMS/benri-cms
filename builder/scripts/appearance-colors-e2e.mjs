@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -42,7 +42,7 @@ addEventListener('DOMContentLoaded', () => {
   results.lightCard = style('.feature-grid__item').backgroundColor === 'rgb(255, 255, 255)';
   results.lightNavyGridUsesThemeSurface = style('#navy .feature-grid').backgroundColor === color('--theme-surface-elevated');
   results.lightPinkGridUsesThemeSurface = style('#pink .feature-grid').backgroundColor === color('--theme-surface-elevated');
-  document.querySelector('[data-cms-appearance]').click();
+  document.querySelector('button[data-cms-appearance]').click();
   results.darkSection = style('.cta-section').backgroundColor === color('--theme-surface');
   results.darkCard = style('.feature-grid__item').backgroundColor === color('--theme-surface-elevated');
   results.darkGradient = !style('#neutral .feature-grid').backgroundImage.includes('rgb(255, 255, 255)');
@@ -53,13 +53,15 @@ addEventListener('DOMContentLoaded', () => {
   results.brandButtonPreserved = style(button(2)).backgroundColor === 'rgb(20, 108, 76)' && style(button(2)).color === 'rgb(255, 255, 255)';
   results.darkNavyGridUsesThemeSurface = style('#navy .feature-grid').backgroundColor === color('--theme-surface-elevated');
   results.darkPinkGridUsesThemeSurface = style('#pink .feature-grid').backgroundColor === color('--theme-surface-elevated');
-  document.querySelector('[data-cms-appearance]').click();
+  document.querySelector('button[data-cms-appearance]').click();
   results.lightRestored = style('.cta-section').backgroundColor === 'rgb(248, 250, 252)' && style('.feature-grid__item').backgroundColor === 'rgb(255, 255, 255)';
   results.lightNavyGridRestored = style('#navy .feature-grid').backgroundColor === color('--theme-surface-elevated');
   results.lightPinkGridRestored = style('#pink .feature-grid').backgroundColor === color('--theme-surface-elevated');
   document.querySelector('#results').textContent = JSON.stringify(results);
 });`;
-const directory = mkdtempSync(join(root, '.local/verification/appearance-colors-'));
+const verificationDirectory = join(root, '.local/verification');
+mkdirSync(verificationDirectory, { recursive: true });
+const directory = mkdtempSync(join(verificationDirectory, 'appearance-colors-'));
 const fixture = join(directory, 'index.html');
 writeFileSync(fixture, `<!doctype html><html><head><meta charset="utf-8"><style>:root{--theme-background:#fafbf7;--theme-surface:#f0f3eb;--theme-surface-elevated:#ffffff;--theme-text:#172b24;--theme-primary:#146c4c;--theme-border:#dce4d8}${css}${appearance}*,*::before,*::after{transition:none!important;animation:none!important}</style></head><body>${navigation}${cta}<div id="neutral">${grid}</div><div id="navy">${legacyNavyGrid}</div><div id="pink">${legacyPinkGrid}</div><pre id="results"></pre><script>var cmsAppearanceDefault='light';${runtime}\n${harness}</script></body></html>`);
 const output = run('/usr/bin/google-chrome', ['--headless=new', '--no-sandbox', '--disable-gpu', `--user-data-dir=${join(directory, 'profile')}`, '--virtual-time-budget=1000', '--dump-dom', `file://${fixture}`]);

@@ -2641,8 +2641,16 @@ fn build_cta_button(
         button_style = button_style.var("--navbar-cta-bg", &adaptive_background(bg_color));
     }
 
-    if is_custom_color(text_color, text_defaults) || (is_custom_color(bg_color, bg_defaults) && !text_color.is_empty()) {
-        button_style = button_style.var("--navbar-cta-color", &if adaptive_background(bg_color) != bg_color { adaptive_surface_text(text_color) } else { text_color.to_string() });
+    let background_adapts = adaptive_background(bg_color) != bg_color;
+    if is_custom_color(text_color, text_defaults)
+        || (background_adapts && !text_color.is_empty())
+    {
+        let color = if background_adapts {
+            adaptive_surface_text(text_color)
+        } else {
+            text_color.to_string()
+        };
+        button_style = button_style.var("--navbar-cta-color", &color);
     }
 
     if is_custom_color(border_color, border_defaults) {
@@ -3178,6 +3186,32 @@ mod tests {
         assert!(!html.contains("navbar__cta-label"));
         assert!(!html.contains("Hidden legacy text"));
         assert_eq!(html.matches(r#"<span class="navbar__cta-icon"#).count(), 1);
+    }
+
+    #[test]
+    fn transparent_cta_preserves_theme_text_fallback() {
+        for style in ["outline", "ghost"] {
+            let mut nav: NavBarData = serde_json::from_value(serde_json::json!({
+                "cta_enabled": true,
+                "cta_text": "Try",
+                "cta_style": style,
+                "cta_color": "transparent",
+                "cta_text_color": "#ffffff"
+            })).unwrap();
+            assert!(!build_primary_cta(&nav).contains("--navbar-cta-color:"));
+            nav.cta_text_color = "#123456".to_string();
+            assert!(build_primary_cta(&nav).contains("--navbar-cta-color: #123456"));
+        }
+    }
+
+    #[test]
+    fn adaptive_cta_background_keeps_readable_default_text() {
+        let nav: NavBarData = serde_json::from_value(serde_json::json!({
+            "cta_enabled": true, "cta_text": "Try", "cta_color": "#ffffff",
+            "cta_text_color": "#172b24"
+        })).unwrap();
+        let html = build_primary_cta(&nav);
+        assert!(html.contains("--navbar-cta-color: var(--cms-dark-text, #172b24)"));
     }
 
     #[test]
