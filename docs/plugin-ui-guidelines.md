@@ -95,6 +95,33 @@ keys, such as Comparison Table's `value` and `cta`.
 
 ## General and element controls
 
+### Use the shared shadcn components
+
+Shadcn is the sidebar's component foundation. Use the components in
+`builder/src/components/ui` rather than reproducing their appearance in plugin
+CSS. Shared tokens and a `components.json` configuration alone do not complete
+a component's migration; its actual controls must use the shared implementation.
+
+| Sidebar control | Shared implementation |
+| --- | --- |
+| Ordinary action button | `ActionButton` from `ui/primitives` (or the existing React Aria `Button` adapter) |
+| Text/number input, textarea, native select | `Input`, `Textarea`, `NativeSelect` from `ui/primitives` |
+| General / Elements tabs | `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent` from [ui/tabs.tsx](../builder/src/components/ui/tabs.tsx) |
+| Schema-driven controls | `DynamicForm`, which composes the shared controls |
+| Specialized color, icon, media and spacing interactions | Existing shared pickers and `SliderControl` |
+
+When a needed component is missing, add a reusable component under `ui/` using
+the appropriate shadcn implementation and existing accessibility dependencies.
+Adapt it to the current Tailwind version and palette; retain upstream notices.
+Do not introduce a plugin-local replacement. Keep specialized drag interactions
+and native file/checkbox/color/range behavior where needed, while ordinary
+actions and fields use the components above.
+
+Plugin CSS owns layout and component-specific structure. Control borders,
+backgrounds, typography, focus and disabled states belong to the shared UI
+components. Review contributions for both component usage and competing CSS
+overrides, including in light and dark themes.
+
 Use [DynamicForm](../builder/src/components/form/DynamicForm.tsx) with the owning
 schema and `ui_config` where it expresses the interaction. Use
 [schemaUtils.ts](../builder/src/components/editor/pageEditor/schemaUtils.ts) to

@@ -104,6 +104,9 @@ setup, environment handling, artifact paths, and operating-system requirements.
 - For visual component/editor changes, follow [plugin UI guidelines](docs/plugin-ui-guidelines.md):
   General/Elements navigation, shared element rows, persisted reordering and the
   UI review checklist. These apply to built-in and WASM components alike.
+- Use shared shadcn components for sidebar controls, including `ui/tabs.tsx` for
+  tabs and `ui/primitives.tsx` for ordinary fields/actions. Add missing shared
+  components under `ui/`; do not recreate their appearance in plugin-local CSS.
 - Add meaningful regression coverage and run affected checks. Complete the
   required workflow after the final behavioral edit. Do not add ceremonial
   tests for prose or repeat passed checks without a reason.

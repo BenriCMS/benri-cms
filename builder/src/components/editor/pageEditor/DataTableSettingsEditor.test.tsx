@@ -25,14 +25,23 @@ const render = (index: number | null, field: ComparisonOptionTextField | null = 
     onOptionSelect={() => {}} onChange={() => {}} onDelete={() => {}} />
 );
 
+const tab = (html: string, label: string) => {
+  const match = html.match(new RegExp(`<[^>]+data-slot="tabs-trigger"[^>]*>${label}<`));
+  expect(match).not.toBeNull();
+  return match![0];
+};
+
 beforeEach(() => { forms.props = []; });
 describe('comparison sidebar navigation', () => {
   it('starts on General with shared tabs and section/layout settings, without the old menu', () => {
     const html = render(null);
     expect(html.match(/role="tablist"/g)).toHaveLength(1);
-    expect(html).toContain('aria-selected="true" class="editor-tab editor-tab--active">General');
-    expect(html).toContain('>Elements</button>');
+    expect(tab(html, 'General')).toContain('aria-selected="true"');
+    expect(tab(html, 'Elements')).toContain('role="tab"');
     expect(html).toContain('Build with us');
+    expect(html).toContain('data-slot="input"');
+    expect(html).toContain('data-slot="textarea"');
+    expect(html).toContain('data-slot="tabs-content"');
     expect(html).not.toContain('data-table-settings-editor__sections');
     expect(forms.props.some(form => form.schema.properties.desktop_layout)).toBe(true);
   });
@@ -41,7 +50,7 @@ describe('comparison sidebar navigation', () => {
     const html = render(0);
     expect(html).toContain('Self-hosted');
     expect(html).toContain('Highlight this option');
-    expect(html).toContain('>Elements</button>');
+    expect(tab(html, 'Elements')).toContain('role="tab"');
     expect(forms.props.some(form => form.schema.properties.highlight_variant)).toBe(false);
   });
 
@@ -49,9 +58,11 @@ describe('comparison sidebar navigation', () => {
     it(`keeps General and Elements accessible when editing ${field}`, () => {
       const html = render(0, field);
       expect(html.match(/role="tablist"/g)).toHaveLength(1);
-      expect(html).toContain('>General</button>');
-      expect(html).toContain('aria-selected="true" class="editor-tab editor-tab--active">Elements');
+      expect(tab(html, 'General')).toContain('role="tab"');
+      expect(tab(html, 'Elements')).toContain('aria-selected="true"');
       expect(html).toContain('Move earlier');
+      expect(html).toContain('data-slot="native-select"');
+      expect(html).toContain('data-slot="button"');
       expect(html).toContain('Move later');
       expect(html).toContain('>Self-hosted</button>');
       if (field === 'option_badge') expect(forms.props.some(form => form.schema.properties.highlight_variant)).toBe(true);

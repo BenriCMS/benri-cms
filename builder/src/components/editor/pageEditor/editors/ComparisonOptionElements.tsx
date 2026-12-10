@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useI18n } from '../../../../i18n';
 import { translateSampleText } from '../../../../utils/sampleContent';
 import PluginElementTree from '../PluginElementTree';
+import { ActionButton } from '../../../ui/primitives';
 import { moveComparisonHeadingElement, type ComparisonPlan, type ComparisonOptionTextField } from '../dataTableUtils';
 
 export const COMPARISON_HEADING_ELEMENTS: Array<[string, string]> = [
@@ -57,8 +58,8 @@ export default function ComparisonOptionElements({ plan, onChange, onEdit }: Com
 
   return <div className="editor-elements">
     <div className="editor-elements__header"><span /><div className="editor-elements__add-wrap">
-      <button type="button" className="editor-elements__add" aria-label={text('Add heading element to {value0}', { value0: plan.name })} aria-expanded={adding} onClick={() => setAdding(!adding)}>+</button>
-      {adding && <div className="editor-elements__add-menu">{COMPARISON_HEADING_ELEMENTS.filter(([key]) => !order.includes(key)).map(([key, label]) => <button type="button" key={key} onClick={() => addElement(key)}>{text(label)}</button>)}</div>}
+      <ActionButton type="button" variant="ghost" size="icon" aria-label={text('Add heading element to {value0}', { value0: plan.name })} aria-expanded={adding} onClick={() => setAdding(!adding)}>+</ActionButton>
+      {adding && <div className="editor-elements__add-menu">{COMPARISON_HEADING_ELEMENTS.filter(([key]) => !order.includes(key)).map(([key, label]) => <ActionButton variant="ghost" size="sm" className="w-full !justify-start" type="button" key={key} onClick={() => addElement(key)}>{text(label)}</ActionButton>)}</div>}
     </div></div>
     <p className="data-table-settings-editor__hint">{text('Drag elements to reorder them. Keyboard users can open an element and use Move earlier or Move later.')}</p>
     <div className="editor-elements__list"><PluginElementTree data={{}} order={order} items={items}
