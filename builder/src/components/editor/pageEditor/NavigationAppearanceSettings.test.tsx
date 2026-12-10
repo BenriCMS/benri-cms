@@ -10,7 +10,11 @@ function visitor({ stored, dark = false, blockedStorage = false, defaultMode = '
   stored?: string; dark?: boolean; blockedStorage?: boolean; defaultMode?: string; legacySelect?: boolean;
 } = {}) {
   const events: Record<string, (event?: any) => void> = {};
-  const root = { dataset: {} as Record<string, string>, style: {} as Record<string, string> };
+  const root = {
+    dataset: {} as Record<string, string>, style: {} as Record<string, string>,
+    tagName: 'HTML', value: '',
+    addEventListener: (name: string, handler: () => void) => { events[`root:${name}`] = handler; },
+  };
   const attributes: Record<string, string> = {};
   const control = {
     value: '',
@@ -25,7 +29,15 @@ function visitor({ stored, dark = false, blockedStorage = false, defaultMode = '
     document: {
       documentElement: root,
       readyState: 'loading',
-      querySelectorAll: () => [control],
+      querySelectorAll: (selector: string) => {
+        // Match the root after apply() sets data-cms-appearance, just as the DOM
+        // does. Broad selectors must expose accidental root event binding.
+        if (selector === '[data-cms-appearance]') {
+          return root.dataset.cmsAppearance ? [root, control] : [control];
+        }
+        if (selector === 'button[data-cms-appearance],select[data-cms-appearance]') return [control];
+        return [];
+      },
       addEventListener: (name: string, handler: () => void) => { events[name] = handler; },
     },
     window: {
@@ -42,6 +54,19 @@ function visitor({ stored, dark = false, blockedStorage = false, defaultMode = '
 }
 
 describe('public visitor appearance', () => {
+  it('does not save a preference when an unrelated input change bubbles to html', () => {
+    const page = visitor({ defaultMode: 'dark', legacySelect: true });
+    page.events.DOMContentLoaded();
+    // A normal input change bubbles through html, where a broad selector used
+    // to register a change listener and persist the page default.
+    page.events['root:change']?.({ target: { value: 'unrelated' } });
+    expect(page.writes).toEqual([]);
+    expect(page.events['root:change']).toBeUndefined();
+    page.control.value = 'light';
+    page.events['control:change']();
+    expect(page.writes).toEqual([['cms.appearance', 'light']]);
+  });
+
   it('applies the system preference before DOMContentLoaded and follows subsequent OS changes', () => {
     const page = visitor({ dark: true });
     expect(page.root.dataset.cmsAppearance).toBe('dark');

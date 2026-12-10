@@ -154,10 +154,11 @@ pub fn start_hot_reload_handler(
             if let Err(e) = reload_theme(&registry, &change.theme_id).await {
                 tracing::error!("Failed to reload theme '{}': {}", change.theme_id, e);
             } else {
-                crate::api::invalidate_theme_css_cache();
-                renderer.invalidate_cache();
                 tracing::info!("✓ Theme '{}' reloaded successfully", change.theme_id);
             }
+            // A partial scan may still publish other valid themes.
+            crate::api::invalidate_theme_css_cache();
+            renderer.invalidate_cache();
         }
 
         tracing::warn!("Theme hot-reload handler stopped");
@@ -174,15 +175,25 @@ async fn reload_theme(registry: &ThemeRegistry, theme_id: &str) -> Result<()> {
         .unwrap_or_else(|_| theme_dir.clone());
 
     if !canonical_dir.exists() {
-        tracing::warn!("Theme directory no longer exists: {:?}", canonical_dir);
-        return Ok(());
+        anyhow::bail!("Theme directory no longer exists: {:?}", canonical_dir);
     }
 
     // Use the startup loader so extending themes retain inherited component
     // styles and templates. Reload the set together: a base-theme edit must
     // also rebuild its children, not just replace the base's cached styles.
-    registry.load_themes().await?;
-
+    let report = registry.load_themes().await?;
+    if report.failed.iter().any(|id| id == theme_id)
+        || !report.loaded.iter().any(|id| id == theme_id)
+    {
+        anyhow::bail!(
+            "Theme '{}' failed to reload; retained last good snapshot (failed themes: {:?})",
+            theme_id,
+            report.failed
+        );
+    }
+    if !report.failed.is_empty() {
+        tracing::warn!(failed = ?report.failed, "Theme reload partially applied");
+    }
     Ok(())
 }
 
@@ -288,5 +299,175 @@ mod tests {
         );
         assert!(!css.contains("gap:24px"));
         assert!(css.contains(".brand"), "Child overrides were lost");
+    }
+    #[tokio::test]
+    async fn local_discovered_styles_override_base_but_not_explicit_local_styles() {
+        let fixture = Themes::new();
+        fs::create_dir_all(fixture.0.join("benri/plugin_styles")).unwrap();
+        fs::write(
+            fixture.0.join("benri/plugin_styles/feature-grid.css"),
+            ".grid { gap: 41px; }",
+        )
+        .unwrap();
+        let registry = ThemeRegistry::new(&fixture.0).unwrap();
+        registry.load_themes().await.unwrap();
+        let css = registry
+            .get_theme("benri")
+            .await
+            .unwrap()
+            .get_full_css(&["feature-grid"]);
+        assert!(
+            css.contains("gap:41px"),
+            "Child auto-discovered styles lost: {css}"
+        );
+        assert!(!css.contains("gap:24px"));
+
+        fs::write(fixture.0.join("benri/explicit.css"), ".grid { gap: 53px; }").unwrap();
+        fs::write(
+            fixture.0.join("benri/theme.json"),
+            json!({
+                "name": "Benri", "version": "1.0.0", "extends": "default",
+                "plugin_styles": {"feature-grid": "explicit.css"}
+            })
+            .to_string(),
+        )
+        .unwrap();
+        reload_theme(&registry, "benri").await.unwrap();
+        let css = registry
+            .get_theme("benri")
+            .await
+            .unwrap()
+            .get_full_css(&["feature-grid"]);
+        assert!(css.contains("gap:53px"), "Explicit local style lost: {css}");
+        assert!(!css.contains("gap:41px"));
+    }
+
+    #[tokio::test]
+    async fn child_files_at_inherited_paths_still_override_base_styles() {
+        let fixture = Themes::new();
+        for theme in ["default", "benri"] {
+            fs::create_dir_all(fixture.0.join(theme).join("component-styles")).unwrap();
+        }
+        fs::write(
+            fixture.0.join("default/theme.json"),
+            json!({
+                "name": "Base", "version": "1.0.0",
+                "plugin_styles": {"feature-grid": "component-styles/grid.css"}
+            })
+            .to_string(),
+        )
+        .unwrap();
+        fs::write(
+            fixture.0.join("default/component-styles/grid.css"),
+            ".grid { gap: 17px; }",
+        )
+        .unwrap();
+        fs::write(
+            fixture.0.join("benri/component-styles/grid.css"),
+            ".grid { gap: 29px; }",
+        )
+        .unwrap();
+        let registry = ThemeRegistry::new(&fixture.0).unwrap();
+        registry.load_themes().await.unwrap();
+        let css = registry
+            .get_theme("benri")
+            .await
+            .unwrap()
+            .get_full_css(&["feature-grid"]);
+        assert!(
+            css.contains("gap:29px"),
+            "Child override at inherited mapping path lost: {css}"
+        );
+        assert!(!css.contains("gap:17px"));
+
+        fs::create_dir_all(fixture.0.join("benri/plugin_styles")).unwrap();
+        fs::write(
+            fixture.0.join("benri/plugin_styles/feature-grid.css"),
+            ".grid { gap: 41px; }",
+        )
+        .unwrap();
+        reload_theme(&registry, "benri").await.unwrap();
+        let css = registry
+            .get_theme("benri")
+            .await
+            .unwrap()
+            .get_full_css(&["feature-grid"]);
+        assert!(
+            css.contains("gap:41px"),
+            "Discovered child style must override inherited mapping: {css}"
+        );
+        assert!(!css.contains("gap:29px"));
+    }
+
+    #[tokio::test]
+    async fn malformed_theme_reports_failure_and_retains_last_good_snapshot() {
+        let fixture = Themes::new();
+        let registry = ThemeRegistry::new(&fixture.0).unwrap();
+        registry.load_themes().await.unwrap();
+        let revision = registry.revision();
+        fs::write(fixture.0.join("benri/theme.json"), "{broken").unwrap();
+        fs::write(
+            fixture.0.join("default/plugin_styles/feature-grid.css"),
+            ".grid { gap: 61px; }",
+        )
+        .unwrap();
+        assert!(reload_theme(&registry, "benri").await.is_err());
+        assert!(
+            registry.revision() > revision,
+            "Partial publication must get a fresh cache revision"
+        );
+        let css = registry
+            .get_theme("benri")
+            .await
+            .unwrap()
+            .get_full_css(&["feature-grid"]);
+        assert!(
+            css.contains("gap:24px"),
+            "Failed child must retain last good snapshot: {css}"
+        );
+        let css = registry
+            .get_theme("default")
+            .await
+            .unwrap()
+            .get_full_css(&["feature-grid"]);
+        assert!(
+            css.contains("gap:61px"),
+            "Valid sibling update must still publish: {css}"
+        );
+    }
+
+    #[tokio::test]
+    async fn failed_base_retains_children_and_recovers_on_next_reload() {
+        let fixture = Themes::new();
+        let registry = ThemeRegistry::new(&fixture.0).unwrap();
+        registry.load_themes().await.unwrap();
+        fs::write(fixture.0.join("default/theme.json"), "{broken").unwrap();
+        fs::write(
+            fixture.0.join("benri/site.css"),
+            ".brand { padding: 73px; }",
+        )
+        .unwrap();
+        assert!(reload_theme(&registry, "default").await.is_err());
+        let css = registry
+            .get_theme("benri")
+            .await
+            .unwrap()
+            .get_full_css(&["feature-grid"]);
+        assert!(
+            !css.contains("padding:73px"),
+            "Dependent theme must not advance using stale base"
+        );
+        fs::write(
+            fixture.0.join("default/theme.json"),
+            json!({"name":"Base", "version":"1.0.0"}).to_string(),
+        )
+        .unwrap();
+        reload_theme(&registry, "default").await.unwrap();
+        let css = registry
+            .get_theme("benri")
+            .await
+            .unwrap()
+            .get_full_css(&["feature-grid"]);
+        assert!(css.contains("padding:73px"));
     }
 }

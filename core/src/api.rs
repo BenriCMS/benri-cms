@@ -530,9 +530,11 @@ pub async fn get_theme_css(
     use axum::http::header;
     use axum::response::IntoResponse;
 
+    let cache_key = format!("{}|{id}", state.theme_registry.revision());
+
     // Try cache first
     if let Ok(cache) = THEME_CSS_CACHE.read() {
-        if let Some(cached_css) = cache.get(&id) {
+        if let Some(cached_css) = cache.get(&cache_key) {
             return Ok((
                 [
                     (header::CONTENT_TYPE, "text/css"),
@@ -563,7 +565,7 @@ pub async fn get_theme_css(
                 if cache.len() >= MAX_CSS_CACHE_ENTRIES {
                     cache.clear(); // Simple eviction
                 }
-                cache.insert(id, css.clone());
+                cache.insert(cache_key, css.clone());
             }
 
             Ok((
@@ -586,6 +588,7 @@ pub async fn get_active_theme_css(
     use axum::response::IntoResponse;
 
     let active_id = state.theme_registry.get_active_theme_id().await;
+    let theme_revision = state.theme_registry.revision();
     let colors_raw = state
         .settings_db
         .get_setting(THEME_COLOR_OVERRIDES_SETTING)
@@ -599,7 +602,7 @@ pub async fn get_active_theme_css(
         .get_setting(THEME_CUSTOM_FONT_SETTING)
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let cache_key = format!(
-        "{}|{}|{}|{}",
+        "{theme_revision}|{}|{}|{}|{}",
         active_id.clone().unwrap_or_else(|| "_none_".to_string()),
         colors_raw.as_deref().unwrap_or(""),
         font_raw.as_deref().unwrap_or(""),
@@ -682,6 +685,7 @@ pub async fn get_page_plugin_css(
     use axum::http::header;
     use axum::response::IntoResponse;
 
+    let theme_revision = state.theme_registry.revision();
     let colors_raw = state
         .settings_db
         .get_setting(THEME_COLOR_OVERRIDES_SETTING)
@@ -700,7 +704,7 @@ pub async fn get_page_plugin_css(
         .await
         .unwrap_or_else(|| "_none_".to_string());
     let cache_key = format!(
-        "_page_plugin_css_{}|{}|{}|{}",
+        "_page_plugin_css_{theme_revision}|{}|{}|{}|{}",
         active_theme_id,
         colors_raw.as_deref().unwrap_or(""),
         font_raw.as_deref().unwrap_or(""),
@@ -2657,8 +2661,22 @@ pub async fn get_page(
     }
 }
 
+// Editors may preserve legacy page-local shared elements while editing content,
+// but creating, replacing or removing them requires the same administrator role
+// as writing the global site elements.
+fn can_write_page_site_elements(role: &str, layout: &Value, saved: Option<&Value>) -> bool {
+    let elements = |layout: &Value| {
+        layout
+            .get("localization")
+            .and_then(|value| value.get("site_elements"))
+            .cloned()
+    };
+    role == "admin" || elements(layout) == saved.and_then(elements)
+}
+
 pub async fn create_page(
     State(state): State<AppState>,
+    axum::extract::Extension(user): axum::extract::Extension<crate::auth::AuthUser>,
     Json(payload): Json<Value>,
 ) -> Result<Json<Value>, StatusCode> {
     let id = payload
@@ -2676,6 +2694,10 @@ pub async fn create_page(
     if !valid_page_seo(layout) || !crate::site_identity::valid_browser_title(layout)
         || !crate::site_appearance::valid_appearance(layout) {
         return Err(StatusCode::BAD_REQUEST);
+    }
+
+    if !can_write_page_site_elements(&user.role, layout, None) {
+        return Err(StatusCode::FORBIDDEN);
     }
 
     match state.content_db.create_page(id, path, layout) {
@@ -2697,6 +2719,7 @@ pub async fn create_page(
 
 pub async fn update_page(
     State(state): State<AppState>,
+    axum::extract::Extension(user): axum::extract::Extension<crate::auth::AuthUser>,
     Path(id): Path<String>,
     Json(payload): Json<Value>,
 ) -> Result<Json<Value>, StatusCode> {
@@ -2709,6 +2732,15 @@ pub async fn update_page(
     let path = payload.get("path").and_then(|v| v.as_str());
     if path.is_some_and(|path| state.global_extensions.claims_public_path(path)) {
         return Err(StatusCode::CONFLICT);
+    }
+
+    let saved = state
+        .content_db
+        .get_page(&id)
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
+        .ok_or(StatusCode::NOT_FOUND)?;
+    if !can_write_page_site_elements(&user.role, layout, Some(&saved.1)) {
+        return Err(StatusCode::FORBIDDEN);
     }
 
     match state.content_db.update_page_full(&id, path, layout) {
@@ -3470,5 +3502,39 @@ mod cookie_consent_tests {
         assert!(!valid_page_seo(&json!({
             "seo": { "sitemap_priority": 2.0 }
         })));
+    }
+}
+
+#[cfg(test)]
+mod page_site_elements_tests {
+    use super::*;
+
+    #[test]
+    fn editors_can_preserve_but_not_substitute_page_site_elements() {
+        let plain = json!({"root": {}});
+        let original = json!({"root": {}, "localization": {"site_elements": {"navigation": {"logo_text": "Legacy"}}}});
+        let changed = json!({"root": {}, "localization": {"site_elements": {"navigation": {"logo_text": "Replacement"}}}});
+        assert!(can_write_page_site_elements("editor", &plain, None));
+        assert!(!can_write_page_site_elements("editor", &original, None));
+        assert!(can_write_page_site_elements(
+            "editor",
+            &original,
+            Some(&original)
+        ));
+        assert!(!can_write_page_site_elements(
+            "editor",
+            &changed,
+            Some(&original)
+        ));
+        assert!(!can_write_page_site_elements(
+            "editor",
+            &plain,
+            Some(&original)
+        ));
+        assert!(can_write_page_site_elements(
+            "admin",
+            &changed,
+            Some(&original)
+        ));
     }
 }
