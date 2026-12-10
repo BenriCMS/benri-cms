@@ -22,7 +22,7 @@ stock photos or third-party artwork are required.
    changing shared settings.
 5. Edit the hero, feature grid and FAQ with their existing controls. Navigation
    and footer use the shared site-element controls. The editor screenshot and
-   hosting comparison and developer section are Raw HTML blocks; edit their
+   developer section are Raw HTML blocks; edit their
    markup through the Raw HTML controls. Workflow uses Feature Grid and Text
    Block controls.
 6. Open the saved public page at desktop and mobile widths; check keyboard
@@ -44,8 +44,8 @@ The shared navigation/footer apply to every page in the installation. Choosing
 the Polish starter after the English one preserves the existing shared settings;
 translate them explicitly if changing the whole site's language.
 
-The `hero`, `nav-bar`, `feature-grid`, `faq` and `footer` WASM components must be
-built and deployed as documented in [development](../../docs/development.md).
+The `hero`, `nav-bar`, `feature-grid`, `data-table`, `faq` and `footer` WASM
+components must be built and deployed as documented in [development](../../docs/development.md).
 `raw-html` is compiled into Core and needs no WASM package.
 
 ## Product screenshot
@@ -83,3 +83,25 @@ The layout JSON, referenced files and component schema enum values can be
 checked without running the site. Real acceptance also requires Core with the
 built components, a saved page and a browser. These checks do not prove that the
 public domain, billing, demo isolation or hosting provisioning works.
+
+## Hosting cards
+
+The hosting section uses **Comparison Table** (`data-table`) with Desktop,
+Tablet and Mobile set to cards. Its sidebar uses **General** for section content,
+responsive layout and design, and **Elements** for options and comparison details.
+Select an option, then use its **Elements** tab to drag the badge, headings,
+button, list and note into the desired order. Open an element to edit its content
+and style, or use **Move earlier** / **Move later** for keyboard reordering.
+Use the **+** menu to add **Bullet list** or **Option note**. Write one bullet per line. Each option
+has its own list; the shared Comparison details rows can be empty. Reorder list,
+button and note elements to choose their position. Lists and notes also render
+in table headings if you switch to a table layout.
+
+Cards in the same row stretch to equal heights. If an option has a visible
+badge, options without one reserve matching space at that position, keeping
+the following content aligned. This invisible spacer is excluded from assistive
+technology and editing, and is removed when cards stack on mobile.
+
+The English and Polish starters preserve the free self-hosting and Cloud status
+copy. Existing saved pages are preserved when starters are updated; convert an
+existing Raw HTML section explicitly in Builder after rebuilding the component.

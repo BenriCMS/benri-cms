@@ -11,7 +11,7 @@ components are not included in the source checkout.
 | Component | Origin and license | Preserved notice |
 | --- | --- | --- |
 | Phosphor icons, selected through `react-icons/pi` | [Phosphor Icons](https://github.com/phosphor-icons/core), MIT; copyright 2023 Phosphor Icons | [Full MIT notice](licenses/upstream/phosphor-icons-MIT.txt) |
-| Manually integrated shadcn/ui foundation in Builder | [shadcn/ui](https://github.com/shadcn-ui/ui), MIT; copyright 2023 shadcn | [Full MIT notice](licenses/upstream/shadcn-ui-MIT.txt) |
+| Manually integrated shadcn/ui foundation and adapted React Aria Tabs in Builder | [shadcn/ui](https://github.com/shadcn-ui/ui), including the [Tabs registry source](https://ui.shadcn.com/r/styles/aria-vega/tabs.json), MIT; copyright 2023 shadcn | [Full MIT notice](licenses/upstream/shadcn-ui-MIT.txt) |
 | React Icons wrapper | [react-icons](https://github.com/react-icons/react-icons), MIT; copyright 2018 kamijin_fanta | Exact installed-version notice and its icon-set references appear in the [dependency inventory](licenses/dependencies.json). Only the Phosphor icon set is imported by application code. |
 
 Keep these notices when copying the relevant code or distributing generated

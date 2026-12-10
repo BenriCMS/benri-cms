@@ -203,3 +203,16 @@ html[data-cms-appearance="dark"] .benri-features .feature-grid__item-title,
 html[data-cms-appearance="dark"] .benri-workflow .feature-grid__item-title { color: var(--theme-text) !important; }
 html[data-cms-appearance="dark"] .benri-features .feature-grid__item-description,
 html[data-cms-appearance="dark"] .benri-workflow .feature-grid__item-description { color: var(--theme-text-muted) !important; }
+
+/* Hosting is authored with Comparison Table option elements. */
+.benri-hosting .plan-comparison__intro { max-width: 720px; margin-bottom: 36px; }
+.benri-hosting .plan-comparison__cards { gap: 24px; align-items: stretch; }
+.benri-hosting .plan-comparison__card { padding: 36px; border-radius: 22px; box-shadow: none; }
+.benri-hosting .plan-comparison__card--highlighted { background: var(--theme-surface); border: 1px solid var(--theme-border); }
+.benri-hosting .plan-comparison__description { font-size: 1rem; line-height: 1.6; }
+.benri-hosting .plan-comparison__list { list-style: none; padding: 12px 0 20px; margin: 0; font-size: 1rem; }
+.benri-hosting .plan-comparison__list li { padding: 8px 0 8px 28px; position: relative; margin: 0; }
+.benri-hosting .plan-comparison__list li::before { content: '✓'; position: absolute; left: 0; color: var(--theme-primary); font-weight: 700; }
+.benri-hosting .plan-comparison__cta { border-radius: 100px; padding: 13px 22px; font-size: .9375rem; }
+.benri-hosting .plan-comparison__badge { margin-top: .5rem; }
+@media (max-width: 640px) { .benri-hosting .plan-comparison__card { padding: 28px; } }

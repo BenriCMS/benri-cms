@@ -123,6 +123,9 @@ not gain public-route hooks just because a manifest names them.
 
 ## Builder editing and localization
 
+Follow the [plugin UI guidelines](plugin-ui-guidelines.md) for component tabs,
+element navigation, reordering, shared controls and UI acceptance evidence.
+
 Follow the existing frontend paths:
 
 - `App.tsx`, `components/layout/AdminSidebar.tsx`: routes, navigation and role guards.

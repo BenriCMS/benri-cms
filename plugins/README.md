@@ -4,6 +4,7 @@ The project is **BenriCMS**; the product name shown to users is **BenriCMS**.
 Run the commands below from the repository root unless a step says otherwise.
 Start with [development setup](../docs/development.md),
 [feature development](../docs/feature-development.md),
+[plugin UI guidelines](../docs/plugin-ui-guidelines.md),
 [testing](../docs/TESTING.md), and [contributing](../CONTRIBUTING.md).
 The [documentation index](../docs/README.md) links the operational guides.
 
@@ -244,7 +245,10 @@ The manifest has four different responsibilities:
 A basic schema-driven block needs no custom React editor. Rich controls,
 structured element trees, specialized selection, and direct canvas editing
 require explicit Builder integration. Follow
-[feature development](../docs/feature-development.md), including EN/PL strings.
+[feature development](../docs/feature-development.md), including EN/PL strings,
+and the [plugin UI contract](../docs/plugin-ui-guidelines.md) for tabs, element
+lists, shared controls and saved ordering. Manifest groups alone do not provide
+that workflow.
 Preserve CSS classes and inline-editing attributes when changing an existing
 renderer; these are consumed by the canvas and custom themes.
 

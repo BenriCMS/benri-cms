@@ -210,10 +210,72 @@
         },
         {
           "type": "block",
-          "id": "benri-pricing",
-          "plugin": "raw-html",
+          "id": "hosting",
+          "plugin": "data-table",
           "data": {
-            "html": "<section id=\"hosting\" class=\"benri-hosting\" aria-labelledby=\"benri-hosting-title\"><div class=\"benri-section-heading\"><p class=\"benri-eyebrow\">HOST YOUR WAY</p><h2 id=\"benri-hosting-title\">Free software. A choice of hosting.</h2><p>Every CMS feature belongs in the free self-hosted product. BenriCMS Cloud will charge for hosting and the work of running it for you.</p></div><div class=\"benri-plans\"><article class=\"benri-plan\"><p class=\"benri-plan-name\">Self-hosted</p><h3>Free forever</h3><p>The complete CMS, on infrastructure you choose.</p><ul><li>All CMS features</li><li>Visual editing and reusable starters</li><li>Your own database and uploads</li><li>No software subscription</li></ul><a class=\"benri-link-button\" href=\"https://docs.benri.com/self-hosting/\">Self-host for free ↗</a><p class=\"benri-plan-note\">No software fees. Your own server and domain costs still apply.</p></article><article class=\"benri-plan benri-plan-cloud\"><div class=\"benri-plan-title\"><p class=\"benri-plan-name\">BenriCMS Cloud</p><span class=\"benri-status\">In development</span></div><h3>Managed hosting</h3><p>The same BenriCMS, with hosting taken care of.</p><ul><li>Hosting plans based on resources</li><li>Managed updates and backups</li><li>Website and custom-domain setup</li><li>Build in a demo before choosing hosting</li></ul><p class=\"benri-cloud-notice\">Managed hosting, checkout and hosted publishing are not available yet. Plans and prices will be announced before launch.</p></article></div></section>"
+            "title": "Free software. A choice of hosting.",
+            "subtitle": "Every CMS feature belongs in the free self-hosted product. BenriCMS Cloud will charge for hosting and the work of running it for you.",
+            "plans": [
+              {
+                "name": "Self-hosted",
+                "primary_value": "Free forever",
+                "description": "The complete CMS, on infrastructure you choose.",
+                "bullet_list": "All CMS features\nVisual editing and reusable starters\nYour own database and uploads\nNo software subscription",
+                "note": "No software fees. Your own server and domain costs still apply.",
+                "highlighted": false,
+                "highlight_label": "",
+                "highlight_variant": "outline",
+                "cta_label": "Self-host for free ↗",
+                "cta_url": "https://docs.benri.com/self-hosting/",
+                "heading_elements": [
+                  "name",
+                  "value",
+                  "description",
+                  "list",
+                  "cta",
+                  "note"
+                ]
+              },
+              {
+                "name": "BenriCMS Cloud",
+                "primary_value": "Managed hosting",
+                "description": "The same BenriCMS, with hosting taken care of.",
+                "bullet_list": "Hosting plans based on resources\nManaged updates and backups\nWebsite and custom-domain setup\nBuild in a demo before choosing hosting",
+                "note": "Managed hosting, checkout and hosted publishing are not available yet. Plans and prices will be announced before launch.",
+                "highlighted": true,
+                "highlight_label": "In development",
+                "highlight_variant": "outline",
+                "cta_label": "",
+                "cta_url": "",
+                "heading_elements": [
+                  "name",
+                  "badge",
+                  "value",
+                  "description",
+                  "list",
+                  "note"
+                ]
+              }
+            ],
+            "features": [],
+            "desktop_layout": "cards",
+            "tablet_layout": "cards",
+            "mobile_layout": "cards",
+            "sticky_header": false,
+            "bordered": false,
+            "border_radius": 22,
+            "custom_class": "benri-hosting",
+            "heading_styles": {
+              "option_name": {
+                "font_size": 15,
+                "font_weight": "700"
+              },
+              "option_value": {
+                "font_size": 36,
+                "font_weight": "700"
+              }
+            },
+            "eyebrow": "HOST YOUR WAY"
           }
         },
         {

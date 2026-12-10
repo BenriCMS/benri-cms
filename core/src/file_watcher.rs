@@ -154,6 +154,8 @@ pub fn start_hot_reload_handler(
             if let Err(e) = reload_theme(&registry, &change.theme_id).await {
                 tracing::error!("Failed to reload theme '{}': {}", change.theme_id, e);
             } else {
+                crate::api::invalidate_theme_css_cache();
+                renderer.invalidate_cache();
                 tracing::info!("✓ Theme '{}' reloaded successfully", change.theme_id);
             }
             // A partial scan may still publish other valid themes.

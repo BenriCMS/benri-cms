@@ -60,6 +60,16 @@ const styled = render({ title: 'Styled comparison', row_heading: 'Specifications
   table_value: { font_family: 'body' },
 }, features: [{ label: 'Weight', group: 'Build', values: [{ type: 'text', value: 'Light' }] }] });
 
+const hosting = ['en', 'pl'].map(language => {
+  const template = JSON.parse(readFileSync(join(rootDir, 'themes', 'benri', 'templates', `home-${language}.json`), 'utf8'));
+  const block = template.layout.root.children.find(block => block.id === 'hosting');
+  assert.equal(block.plugin, 'data-table');
+  assert.equal(block.data.plans.length, 2);
+  assert.deepEqual(block.data.features, []);
+  return render(block.data);
+});
+const hostingCss = readFileSync(join(rootDir, 'themes', 'benri', 'assets', 'css', 'site.css'), 'utf8');
+
 const harness = String.raw`
   const results = {};
   const sections = [...document.querySelectorAll('.plan-comparison')];
@@ -68,7 +78,7 @@ const harness = String.raw`
   const headers = [...table.querySelectorAll('thead th[scope="col"]')];
   const featureRows = [...table.querySelectorAll('tbody tr.plan-comparison__feature-row')];
   const cardList = primary.querySelector('.plan-comparison__cards');
-  results.rendersAllScenarios = sections.length === 5;
+  results.rendersAllScenarios = sections.length === 7;
   results.semanticHeaders = headers.length === 4 && headers[0].textContent.includes('Features') && featureRows.every(row => row.querySelector('th[scope="row"]'));
   results.captionAndHeading = Boolean(table.querySelector('caption')?.textContent.includes('Compare plans') && primary.getAttribute('aria-labelledby') === primary.querySelector('h2')?.id);
   results.instanceIdsAreUnique = new Set([...document.querySelectorAll('.plan-comparison h2[id]')].map(element => element.id)).size === sections.length;
@@ -120,6 +130,28 @@ const harness = String.raw`
     results.mobileScrollSelected = getComputedStyle(scroll.querySelector('.plan-comparison__table-wrap')).display !== 'none' && scroll.scrollWidth >= scroll.clientWidth;
     results.mobileCardsStack = getComputedStyle(cardList).gridTemplateColumns.split(' ').length === 1;
   }
+  const hostingSections = sections.slice(5);
+  results.hostingIndependentLists = hostingSections.every(section => {
+    const cards = [...section.querySelectorAll('.plan-comparison__card')];
+    return cards.length === 2 && cards.every(card => card.querySelectorAll('.plan-comparison__list li').length === 4 && card.querySelector('[data-comparison-edit="option_note"]')) && cards[0].querySelector('a[href="https://docs.benri.com/self-hosting/"]') && !cards[1].querySelector('a');
+  });
+  results.hostingLayout = hostingSections.every(section => {
+    const list = section.querySelector('.plan-comparison__cards');
+    const cards = [...list.children];
+    return getComputedStyle(section.querySelector('.plan-comparison__table-wrap')).display === 'none' && getComputedStyle(list).display === 'grid' && (innerWidth > 640 ? Math.abs(cards[0].getBoundingClientRect().top - cards[1].getBoundingClientRect().top) < 2 : cards[1].getBoundingClientRect().top > cards[0].getBoundingClientRect().bottom);
+  });
+  results.hostingBadgeSpace = hostingSections.every(section => {
+    const cards = [...section.querySelectorAll('.plan-comparison__card')];
+    const spacer = cards[0].querySelector('.plan-comparison__badge--spacer');
+    const badge = cards[1].querySelector('.plan-comparison__badge');
+    if (!spacer || !badge || spacer.getAttribute('aria-hidden') !== 'true' || spacer.querySelector('[data-comparison-edit]')) return false;
+    if (innerWidth <= 640) return getComputedStyle(spacer).display === 'none';
+    const valueTop = card => card.querySelector('[data-comparison-edit="option_value"]').getBoundingClientRect().top;
+    return getComputedStyle(spacer).visibility === 'hidden' &&
+      Math.abs(spacer.getBoundingClientRect().height - badge.getBoundingClientRect().height) < 1 &&
+      Math.abs(valueTop(cards[0]) - valueTop(cards[1])) < 2 &&
+      Math.abs(cards[0].getBoundingClientRect().height - cards[1].getBoundingClientRect().height) < 1;
+  });
   results.noPageOverflow = document.documentElement.scrollWidth <= innerWidth;
   const contrast = (foreground, background) => {
     const channel = (value) => { value /= 255; return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4; };
@@ -140,8 +172,9 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><style>
   html,body { margin:0; max-width:100%; overflow-x:clip; }
   body { padding:24px; box-sizing:border-box; }
   body > section { margin-bottom:40px; }
+  ${hostingCss}
   ${css}
-</style></head><body>${primary}${scroll}${differences}${generic}${styled}<script>${harness}</script></body></html>`;
+</style></head><body>${primary}${scroll}${differences}${generic}${styled}${hosting.join('')}<script>${harness}</script></body></html>`;
 const temporaryDir = mkdtempSync(join(tmpdir(), 'cms-plan-comparison-e2e-'));
 const fixture = join(temporaryDir, 'comparison.html');
 writeFileSync(fixture, html);

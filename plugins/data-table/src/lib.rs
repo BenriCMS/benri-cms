@@ -18,6 +18,7 @@ struct RenderContext {
 #[derive(Deserialize)]
 #[serde(default)]
 struct ComparisonData {
+    eyebrow: String,
     title: String,
     subtitle: String,
     row_heading: String,
@@ -42,6 +43,7 @@ struct ComparisonData {
 impl Default for ComparisonData {
     fn default() -> Self {
         Self {
+            eyebrow: String::new(),
             title: "Compare your options".into(),
             subtitle: "Choose the details that matter to your visitors.".into(),
             row_heading: "Details".into(),
@@ -124,6 +126,8 @@ struct Plan {
     #[serde(rename = "primary_value_note", alias = "price_condition")]
     price_condition: String,
     description: String,
+    bullet_list: String,
+    note: String,
     highlighted: bool,
     highlight_label: String,
     highlight_variant: String,
@@ -150,6 +154,8 @@ impl Plan {
             price: String::new(),
             price_condition: String::new(),
             description: String::new(),
+            bullet_list: String::new(),
+            note: String::new(),
             highlighted: false,
             highlight_label: "Highlighted".into(),
             highlight_variant: "default".into(),
@@ -367,6 +373,9 @@ pub fn render_comparison_with_context(data: &str, context: &str) -> String {
             escape_html(comparison.title.trim())
         )
     };
+    let eyebrow = if comparison.eyebrow.trim().is_empty() { String::new() } else {
+        format!("<p class=\"plan-comparison__eyebrow\" data-comparison-edit=\"eyebrow\">{}</p>", escape_html(comparison.eyebrow.trim()))
+    };
     let subtitle = if comparison.subtitle.trim().is_empty() {
         String::new()
     } else {
@@ -410,7 +419,7 @@ pub fn render_comparison_with_context(data: &str, context: &str) -> String {
         escape_attr(&classes),
         style,
         escape_attr(&title_id),
-        format!("{}{}", title_markup, subtitle),
+        format!("{}{}{}", eyebrow, title_markup, subtitle),
         escape_attr(heading),
         tabindex,
         table,
@@ -467,7 +476,7 @@ fn render_plan_header(plan: &Plan, index: usize, styles: &HashMap<String, Headin
     } else {
         ""
     };
-    format!("<th scope=\"col\" class=\"plan-comparison__plan{}\" data-plan-column=\"{}\"{}>{}</th>", class, index, option_style_attr(plan, false), render_plan_heading_content(plan, index, styles, false))
+    format!("<th scope=\"col\" class=\"plan-comparison__plan{}\" data-plan-column=\"{}\"{}>{}</th>", class, index, option_style_attr(plan, false), render_plan_heading_content(plan, index, styles, false, None))
 }
 
 fn plan_heading_elements(plan: &Plan) -> Vec<String> {
@@ -477,13 +486,30 @@ fn plan_heading_elements(plan: &Plan) -> Vec<String> {
     if !plan.price.trim().is_empty() { defaults.push("value"); }
     if !plan.price_condition.trim().is_empty() { defaults.push("value_note"); }
     if !plan.description.trim().is_empty() { defaults.push("description"); }
+    if !plan.bullet_list.trim().is_empty() { defaults.push("list"); }
+    if !plan.note.trim().is_empty() { defaults.push("note"); }
     if plan.highlighted { defaults.push("badge"); }
     if !plan.cta_label.trim().is_empty() { defaults.push("cta"); }
     defaults.into_iter().map(str::to_string).collect()
 }
 
-fn render_plan_heading_content(plan: &Plan, index: usize, styles: &HashMap<String, HeadingStyle>, card_layout: bool) -> String {
-    plan_heading_elements(plan).iter().map(|key| match key.as_str() {
+fn render_plan_heading_content(plan: &Plan, index: usize, styles: &HashMap<String, HeadingStyle>, card_layout: bool, badge_reference: Option<&Plan>) -> String {
+    let mut elements = plan_heading_elements(plan);
+    let has_badge = plan.highlighted && elements.iter().any(|key| key == "badge");
+    if !elements.iter().any(|key| key == "badge") {
+        if let Some(reference) = badge_reference {
+            let reference_elements = plan_heading_elements(reference);
+            let badge_position = reference_elements.iter().position(|key| key == "badge").unwrap();
+            // Locate the slot relative to shared elements, preserving authored
+            // ordering even when the other card omits optional heading fields.
+            let next = reference_elements[badge_position + 1..].iter()
+                .find_map(|key| elements.iter().position(|element| element == key));
+            let previous = reference_elements[..badge_position].iter().rev()
+                .find_map(|key| elements.iter().position(|element| element == key).map(|position| position + 1));
+            elements.insert(next.or(previous).unwrap_or(0), "badge".into());
+        }
+    }
+    elements.iter().map(|key| match key.as_str() {
         "name" => {
             let tag = if card_layout { "h3" } else { "span" };
             format!("<{tag} class=\"plan-comparison__plan-name\"{}{}>{}</{tag}>", edit_marker("option_name", None, Some(index)), heading_style_attr(styles, "option_name"), escape_html(if plan.name.trim().is_empty() { "Option" } else { plan.name.trim() }))
@@ -492,7 +518,15 @@ fn render_plan_heading_content(plan: &Plan, index: usize, styles: &HashMap<Strin
         "value" => render_primary_value(plan, index, styles),
         "value_note" if !plan.price_condition.trim().is_empty() => format!("<span class=\"plan-comparison__condition\"{}{}>{}</span>", edit_marker("option_value_note", None, Some(index)), heading_style_attr(styles, "option_value_note"), escape_html(plan.price_condition.trim())),
         "description" if !plan.description.trim().is_empty() => format!("<span class=\"plan-comparison__description\"{}{}>{}</span>", edit_marker("option_description", None, Some(index)), heading_style_attr(styles, "option_description"), escape_html(plan.description.trim())),
-        "badge" => render_badge(plan, index, styles),
+        "list" => {
+            let items = plan.bullet_list.lines().enumerate().filter(|(_, line)| !line.trim().is_empty()).map(|(line_index, line)| {
+                format!("<li><span{}>{}</span></li>", edit_marker("option_list", Some(line_index), Some(index)), escape_html(line.trim()))
+            }).collect::<String>();
+            if items.is_empty() { String::new() } else { format!("<ul class=\"plan-comparison__list\"{}>{}</ul>", heading_style_attr(styles, "option_list"), items) }
+        },
+        "note" if !plan.note.trim().is_empty() => format!("<p class=\"plan-comparison__note\"{}{}>{}</p>", edit_marker("option_note", None, Some(index)), heading_style_attr(styles, "option_note"), escape_html(plan.note.trim())),
+        "badge" if has_badge => render_badge(plan, Some(index), styles),
+        "badge" => badge_reference.map(|reference| render_badge(reference, None, styles)).unwrap_or_default(),
         "cta" => render_cta(plan, index, styles),
         _ => String::new(),
     }).filter(|markup| !markup.is_empty()).collect::<Vec<_>>().join(" ")
@@ -544,6 +578,8 @@ fn heading_style_attr(styles: &HashMap<String, HeadingStyle>, key: &str) -> Stri
 }
 
 fn render_plan_cards(comparison: &ComparisonData, features: &[&Feature]) -> String {
+    let badge_reference = comparison.plans.iter().find(|plan|
+        plan.highlighted && plan_heading_elements(plan).iter().any(|key| key == "badge"));
     let cards = comparison.plans.iter().enumerate().map(|(plan_index, plan)| {
         let mut feature_list = String::new();
         let mut previous_group = String::new();
@@ -564,7 +600,7 @@ fn render_plan_cards(comparison: &ComparisonData, features: &[&Feature]) -> Stri
         }
         if group_open { feature_list.push_str("</dl></div>"); }
         let class = if plan.highlighted { " plan-comparison__card--highlighted" } else { "" };
-        format!("<article class=\"plan-comparison__card{}\" data-plan-column=\"{}\"{}><div class=\"plan-comparison__card-heading\">{}</div><div class=\"plan-comparison__card-features\">{}</div></article>", class, plan_index, option_style_attr(plan, true), render_plan_heading_content(plan, plan_index, &comparison.heading_styles, true), feature_list)
+        format!("<article class=\"plan-comparison__card{}\" data-plan-column=\"{}\"{}><div class=\"plan-comparison__card-heading\">{}</div><div class=\"plan-comparison__card-features\">{}</div></article>", class, plan_index, option_style_attr(plan, true), render_plan_heading_content(plan, plan_index, &comparison.heading_styles, true, badge_reference), feature_list)
     }).collect::<String>();
     format!(
         "<div class=\"plan-comparison__cards\" aria-label=\"Comparison options and details\">{}</div>",
@@ -588,7 +624,7 @@ fn render_cta(plan: &Plan, option_index: usize, styles: &HashMap<String, Heading
     )
 }
 
-fn render_badge(plan: &Plan, option_index: usize, styles: &HashMap<String, HeadingStyle>) -> String {
+fn render_badge(plan: &Plan, option_index: Option<usize>, styles: &HashMap<String, HeadingStyle>) -> String {
     if !plan.highlighted {
         return String::new();
     }
@@ -603,10 +639,12 @@ fn render_badge(plan: &Plan, option_index: usize, styles: &HashMap<String, Headi
     };
     let (left_icon, right_icon) = comparison_badge_icons(plan);
     format!(
-        "<span class=\"plan-comparison__badge plan-comparison__badge--{}\">{}<span{}{}>{}</span>{}</span>",
+        "<span class=\"plan-comparison__badge plan-comparison__badge--{}{}\"{}>{}<span{}{}>{}</span>{}</span>",
         escape_attr(variant),
+        if option_index.is_none() { " plan-comparison__badge--spacer" } else { "" },
+        if option_index.is_none() { " aria-hidden=\"true\" inert" } else { "" },
         render_comparison_badge_icon(left_icon, "left"),
-        edit_marker("option_badge", None, Some(option_index)),
+        option_index.map(|index| edit_marker("option_badge", None, Some(index))).unwrap_or_default(),
         heading_style_attr(styles, "option_badge"),
         escape_html(label),
         render_comparison_badge_icon(right_icon, "right")
@@ -944,6 +982,53 @@ mod tests {
     }
 
     #[test]
+    fn reserves_missing_card_badges_without_edit_targets_or_table_placeholders() {
+        let data = json!({
+            "plans": [
+                {"name":"Basic", "primary_value":"Free", "heading_elements":["name","value"]},
+                {"name":"Pro", "primary_value":"Paid", "highlighted":true,
+                 "highlight_label":"A longer badge", "highlight_variant":"outline",
+                 "heading_elements":["name","badge","value"]}
+            ],
+            "features": []
+        });
+        let html = render_comparison(&data.to_string());
+        let (table, cards) = html.split_once("class=\"plan-comparison__cards\"").unwrap();
+        assert!(!table.contains("badge--spacer"));
+        let basic = cards.split("</article>").next().unwrap();
+        assert_eq!(cards.matches("badge--spacer").count(), 1);
+        let spacer = basic.split("plan-comparison__badge--outline").nth(1).unwrap();
+        assert!(spacer.starts_with(" plan-comparison__badge--spacer\" aria-hidden=\"true\" inert"));
+        assert!(!basic.contains("data-comparison-edit=\"option_badge\""));
+        assert!(basic.find("option_name").unwrap() < basic.find("badge--spacer").unwrap());
+        assert!(basic.find("badge--spacer").unwrap() < basic.find("option_value").unwrap());
+        assert!(basic.contains("A longer badge"));
+
+        let mut no_badges = data;
+        no_badges["plans"][1]["highlighted"] = json!(false);
+        assert!(!render_comparison(&no_badges.to_string()).contains("badge--spacer"));
+    }
+
+    #[test]
+    fn missing_badge_slots_follow_shared_elements_and_preserve_saved_order() {
+        let html = render_comparison(&json!({
+            "plans": [
+                {"name":"Basic", "description":"Details", "heading_elements":["description","name"]},
+                {"name":"Pro", "primary_value":"Paid", "description":"Pro details", "highlighted":true,
+                 "heading_elements":["name","value","badge","description"]}
+            ],
+            "features": []
+        }).to_string());
+        let cards = html.split("class=\"plan-comparison__cards\"").nth(1).unwrap();
+        let basic = cards.split("</article>").next().unwrap();
+        assert!(basic.find("badge--spacer").unwrap() < basic.find("option_description").unwrap());
+        assert!(basic.find("option_description").unwrap() < basic.find("option_name").unwrap());
+        let pro = cards.split("</article>").nth(1).unwrap();
+        assert!(pro.find("option_value").unwrap() < pro.find("option_badge").unwrap());
+        assert!(pro.find("option_badge").unwrap() < pro.find("option_description").unwrap());
+    }
+
+    #[test]
     fn renders_danger_badges_with_independent_rich_icons() {
         let data = json!({
           "plans":[{
@@ -1121,6 +1206,29 @@ mod tests {
         assert!(html.contains("Starter"));
         assert!(html.contains("Unlimited"));
         assert!(html.contains("Projects"));
+    }
+
+    #[test]
+    fn renders_independent_lists_and_notes_in_saved_order_without_shared_rows() {
+        let html = render_comparison(&json!({
+            "eyebrow": "Host your way",
+            "desktop_layout": "cards",
+            "plans": [
+                {"name":"Self-hosted", "bullet_list":"All features\n\nOwn <database>", "note":"Server costs apply.", "cta_label":"Start", "cta_url":"/start", "heading_elements":["name","list","cta","note"]},
+                {"name":"Cloud", "bullet_list":"Managed backups", "note":"Coming soon", "heading_elements":["name","list","note"]}
+            ],
+            "features": []
+        }).to_string());
+        let cards = html.split("class=\"plan-comparison__cards\"").nth(1).unwrap();
+        let first = cards.split("</article>").next().unwrap();
+        assert_eq!(cards.matches("<li>").count(), 3);
+        assert!(first.contains("Own &lt;database&gt;"));
+        assert!(!first.contains("Managed backups"));
+        assert!(first.contains("data-row-index=\"2\""));
+        assert!(first.find("<ul").unwrap() < first.find("option_cta").unwrap());
+        assert!(first.find("option_cta").unwrap() < first.find("option_note").unwrap());
+        assert!(!cards.contains("<dt>"));
+        assert!(html.contains("data-comparison-edit=\"eyebrow\">Host your way"));
     }
 
     #[test]

@@ -178,10 +178,10 @@ impl Fixture {
 }
 
 // External components are built separately from Core. Run this explicitly after
-// building the product homepage's five components; ordinary unit tests stay
+// building the product homepage's six components; ordinary unit tests stay
 // independent of ignored/local WASM artifacts.
 #[tokio::test]
-#[ignore = "requires built hero/nav-bar/feature-grid/faq/footer WASM artifacts"]
+#[ignore = "requires built hero/nav-bar/feature-grid/data-table/faq/footer WASM artifacts"]
 async fn benri_homepage_starters_render_with_real_components() {
     let repository = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..");
     let registry = ThemeRegistry::new(repository.join("themes")).unwrap();
@@ -207,7 +207,7 @@ async fn benri_homepage_starters_render_with_real_components() {
                 .unwrap();
         }
         fixture.themes.set_active_theme("benri").await.unwrap();
-        for plugin_id in ["hero", "nav-bar", "feature-grid", "faq", "footer"] {
+        for plugin_id in ["hero", "nav-bar", "feature-grid", "data-table", "faq", "footer"] {
             let source = repository.join("plugins").join(plugin_id);
             let manifest: Value =
                 serde_json::from_slice(&std::fs::read(source.join("plugin.json")).unwrap())
@@ -244,13 +244,18 @@ async fn benri_homepage_starters_render_with_real_components() {
                 "Missing free self-hosting promise in {template_id}"
             );
             assert!(html.contains("https://docs.benri.com"));
+            assert!(html.contains("id=\"hosting\""));
+            assert_eq!(html.matches("<ul class=\"plan-comparison__list\"").count(), 4);
+            assert_eq!(html.matches("<article class=\"plan-comparison__card").count(), 2);
             for class in [
                 "hero__",
                 "navbar__",
                 "feature-grid__",
                 "faq__",
                 "footer__",
-                "benri-plans",
+                "plan-comparison__cards",
+                "plan-comparison__list",
+                "plan-comparison__note",
             ] {
                 assert!(html.contains(class), "Missing {class} in {template_id}");
             }

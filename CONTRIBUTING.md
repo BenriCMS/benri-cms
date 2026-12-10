@@ -241,6 +241,7 @@ for the layer you are changing.
 | --- | --- |
 | Basic native block | [Built-in blocks](docs/builtin-blocks.md) |
 | External visual or database component | [Plugin development](plugins/README.md) and [WIT contracts](wit/README.md) |
+| Visual component editing and layout | [Plugin UI guidelines](docs/plugin-ui-guidelines.md), including the UI review checklist |
 | HTTP, storage, or authentication | [Feature development](docs/feature-development.md) and [API](docs/API.md) |
 | Editor controls or localization | [Feature development](docs/feature-development.md) and [shared UI conventions](builder/src/components/ui/README.md) |
 | Installation or operations | [Self-hosting](docs/self-hosted-alpha.md) and [security configuration](docs/production-security.md) |
@@ -257,6 +258,11 @@ Keep these contracts in mind:
 - Keep English and Polish interface labels paired. Preserve user-authored text.
 - Reuse shared controls and semantic colors, and keep feature-specific code with
   its feature. Avoid unrelated formatting, dependency upgrades, and lockfile churn.
+
+New and changed visual component UIs follow the
+[plugin UI guidelines](docs/plugin-ui-guidelines.md), including General/Elements
+navigation and persisted element reordering. Apply their review checklist to the
+affected behavior; existing inconsistent editors are not alternative standards.
 
 ## Verify the change
 
