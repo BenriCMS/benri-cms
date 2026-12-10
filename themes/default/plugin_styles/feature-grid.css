@@ -82,6 +82,7 @@
 
 /* Section Description */
 .feature-grid__description {
+  white-space: pre-line;
   margin: 0;
   margin-top: var(--theme-spacing-sm, 0.5rem);
   font-family: var(--theme-font-body, sans-serif);
@@ -519,6 +520,7 @@
 
 /* ===== Item Description ===== */
 .feature-grid__item-description {
+  white-space: pre-line;
   margin: 0;
   font-family: var(--theme-font-body, sans-serif);
   font-size: 0.9375rem;
@@ -561,6 +563,8 @@
   background: transparent;
 }
 
+/* Preserve the theme surface used by existing sites in both appearances.
+ * Saved legacy --fg-bg-color values were not part of this variant's visual output. */
 .feature-grid--bg-color {
   background-color: var(--theme-surface-elevated, #f8f9fa);
 }
@@ -705,26 +709,10 @@
   }
 }
 
-/* ===== Dark Mode ===== */
-@media (prefers-color-scheme: dark) {
-  .feature-grid {
-    --fg-card-bg: var(--theme-surface, #1e1e2e);
-    --fg-card-border: var(--theme-border, rgba(255, 255, 255, 0.1));
-    --fg-card-shadow: 0 4px 24px -8px rgba(0, 0, 0, 0.3);
-    --fg-card-shadow-hover: 0 12px 40px -12px rgba(0, 0, 0, 0.5);
-  }
-
-  .feature-grid--bg-color {
-    background-color: var(--theme-surface-elevated, #262636);
-  }
-
-  .feature-grid--cards-flat .feature-grid__item {
-    background: var(--theme-surface-elevated, #262636);
-  }
-
-  .feature-grid--cards-flat.feature-grid--hover .feature-grid__item:hover {
-    background: var(--theme-surface, #1e1e2e);
-  }
+/* The website preference, including a manual toggle, owns dark presentation. */
+html[data-cms-appearance="dark"] .feature-grid {
+  --fg-card-shadow: 0 4px 24px -8px rgba(0, 0, 0, 0.3);
+  --fg-card-shadow-hover: 0 12px 40px -12px rgba(0, 0, 0, 0.5);
 }
 
 /* ===== Responsive ===== */

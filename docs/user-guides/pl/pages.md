@@ -19,6 +19,16 @@ sekcji może też usunąć jej zawartość. Sprawdź efekt przed zapisaniem.
 Aby cofnąć ostatnie zmiany układu, kliknij poza polem tekstowym i użyj
 **Ctrl+Z** (**Command+Z** na Macu). Ta historia edycji jest tymczasowa; nie
 zastępuje zapisanej kopii wcześniejszej wersji witryny.
+## Edytuj tekst listy wyróżników
+
+Kliknij dwukrotnie nagłówek, tekst nad nagłówkiem, opis sekcji, tytuł karty,
+opis karty lub tekst odnośnika, aby edytować go bezpośrednio na podglądzie strony.
+Możesz też przejść do tekstu klawiszem Tab i nacisnąć Enter lub F2.
+Enter lub kliknięcie poza tekstem zatwierdza edycję, a Escape ją anuluje.
+W opisach Shift+Enter dodaje nowy wiersz. Treść kart jest też dostępna
+w panelu bocznym obok ustawień wyglądu. Wybierz **Zapisz stronę**, aby zapisać
+zmiany w witrynie.
+
 ## Utwórz nową stronę
 
 Utworzenie strony dodaje ją pod wybranym adresem. Nie jest to prywatny szkic.
@@ -46,3 +56,18 @@ Aby usunąć całą stronę, wróć do **Stron** i użyj opcji **Usuń** przy w�
 pozycji. Dokładnie sprawdź nazwę. Nie ma ekranu przywracania wcześniejszych
 wersji stron; jeśli usuniesz coś przez pomyłkę, zapytaj administratora o
 możliwość odzyskania treści.
+
+## Odnośniki do sekcji
+
+Wybierz pozycję menu nawigacji, zaznacz **Przewiń do sekcji** i wskaż sekcję.
+Aby otworzyć inną stronę lub witrynę, wybierz **Otwórz adres URL** i podaj jej
+adres. Zmiana działania usuwa poprzedni adres docelowy. Zapisz stronę i sprawdź
+odnośnik w podglądzie.
+
+W sekcji **Nawigacja → Elementy** wybierz **+ → Przełącznik wyglądu**.
+Przełącznik pojawi się w nawigacji na podglądzie strony. Kliknij go lub jego
+wiersz na liście elementów i wybierz wygląd początkowy: systemowy, jasny albo
+ciemny. Zapisz stronę i sprawdź przełącznik na publicznej stronie; przeglądarka
+odwiedzającego zapamięta jego wybór jasnego lub ciemnego wyglądu.
+Publiczny przełącznik ma ikonę słońca i księżyca. Usuń element z nawigacji, aby go ukryć.
+Sprawdź własne kolory w obu wariantach.

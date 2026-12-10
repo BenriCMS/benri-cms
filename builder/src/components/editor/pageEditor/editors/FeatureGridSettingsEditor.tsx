@@ -62,7 +62,7 @@ export default function FeatureGridSettingsEditor({
       schema={pickSchemaFields(plugin.schema, fields)}
       uiConfig={pickUiFields(plugin.ui_config, fields)}
       data={mergedData}
-      onChange={updateData}
+      onChange={(_nextData, changes) => updateData(changes)}
     />
   );
   const updateFeature = (index: number, feature: Record<string, any>) => {
@@ -363,8 +363,8 @@ export default function FeatureGridSettingsEditor({
           ),
         }}
         data={feature}
-        onChange={(nextFeature) =>
-          updateFeature(featureIndex, { ...feature, ...nextFeature })
+        onChange={(_nextFeature, changes) =>
+          updateFeature(featureIndex, { ...feature, ...changes })
         }
       />
     );
@@ -572,6 +572,7 @@ export default function FeatureGridSettingsEditor({
     } else if (target.element === 'title') {
       editorTitle = 'Heading';
       editorContent = renderFeatureForm(`feature-grid-${featureIndex}-title`, [
+        'title',
         'title_font_family',
         'title_text_decoration',
         'title_color',
@@ -581,6 +582,7 @@ export default function FeatureGridSettingsEditor({
       editorContent = renderFeatureForm(
         `feature-grid-${featureIndex}-description`,
         [
+          'description',
           'description_font_family',
           'description_text_decoration',
           'description_color',
@@ -589,6 +591,7 @@ export default function FeatureGridSettingsEditor({
     } else {
       editorTitle = 'Link';
       editorContent = renderFeatureForm(`feature-grid-${featureIndex}-link`, [
+        'link_text',
         'link_font_family',
         'link_text_decoration',
         'link_color',

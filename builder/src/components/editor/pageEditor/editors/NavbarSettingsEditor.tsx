@@ -1,7 +1,11 @@
 import { translateSampleText } from '../../../../utils/sampleContent';
 import { useI18n } from "../../../../i18n";
 import { useState } from 'react';
-import type { Plugin } from '../../../../api/client';
+import type { LayoutNode, Plugin, PageLayout } from '../../../../api/client';
+import NavbarMenuItemEditor from '../NavbarMenuItemEditor';
+import NavigationAppearanceSettings from '../NavigationAppearanceSettings';
+import { collectSectionTargets } from '../sectionNavigation';
+import { navigationWithAppearanceFallback } from '../siteElementEditing';
 import type { NavbarEditorTarget } from '../../LayoutCanvas';
 import DynamicForm from '../../../form/DynamicForm';
 import AdvancedToggle from '../AdvancedToggle';
@@ -34,7 +38,10 @@ import {
 
 interface NavbarSettingsEditorProps {
   plugin: Plugin;
+  pageRoot?: LayoutNode;
+  pagePath?: string;
   data: Record<string, any>;
+  appearanceFallback?: PageLayout['appearance'];
   target: NavbarEditorTarget;
   onTargetChange: (target: NavbarEditorTarget) => void;
   onChange: (data: Record<string, any>) => void;
@@ -76,7 +83,10 @@ function getMenuItemUiConfig(plugin: Plugin) {
 
 export default function NavbarSettingsEditor({
   plugin,
+  pageRoot,
+  pagePath = '',
   data,
+  appearanceFallback,
   target,
   onTargetChange,
   onChange,
@@ -102,13 +112,15 @@ export default function NavbarSettingsEditor({
     ...getDefaultsFromSchema(plugin.schema, language),
     ...data,
   };
-  const mergedData: Record<string, any> = {
+  const writableData: Record<string, any> = {
     ...mergedDataWithDefaults,
     logo_type: getEffectiveLogoType(mergedDataWithDefaults),
     item_placement: normalizeNavbarMenuPlacement(
       mergedDataWithDefaults.item_placement
     ),
   };
+  const mergedData = navigationWithAppearanceFallback(writableData, appearanceFallback);
+  const sectionTargets = collectSectionTargets(pageRoot, pagePath);
   const menuItems = Array.isArray(mergedData.menu_items)
     ? mergedData.menu_items
     : [];
@@ -124,7 +136,7 @@ export default function NavbarSettingsEditor({
   const hasSecondaryCta = Boolean(mergedData.secondary_cta_enabled);
 
   const updateData = (nextPartial: Record<string, any>) => {
-    onChange({ ...mergedData, ...nextPartial });
+    onChange({ ...writableData, ...nextPartial });
   };
 
   const getDefaultElementOrder = (
@@ -137,6 +149,7 @@ export default function NavbarSettingsEditor({
     sourceMenuItems.forEach((item: any, index: number) => {
       if (item?.label?.trim()) order.push(`menu:${index}`);
     });
+    if (sourceData.appearance?.enabled) order.push('appearance');
     if (sourceData.cta_enabled) order.push('cta:primary');
     if (sourceData.secondary_cta_enabled) order.push('cta:secondary');
     const sourceAdditionalCtas = Array.isArray(sourceData.additional_ctas)
@@ -185,6 +198,7 @@ export default function NavbarSettingsEditor({
   };
 
   const getElementLabel = (key: string) => {
+    if (key === 'appearance') return 'Appearance switch';
     if (key === 'logo:image') return 'Logo image';
     if (key === 'logo:brand') return 'Brand name';
     if (key === 'cta:primary') return 'Primary CTA button';
@@ -210,6 +224,7 @@ export default function NavbarSettingsEditor({
   };
 
   const editElementByKey = (key: string) => {
+    if (key === 'appearance') { onTargetChange({ type: 'appearance' }); return; }
     if (key === 'logo:image') {
       onTargetChange({ type: 'logo' });
       return;
@@ -247,6 +262,11 @@ export default function NavbarSettingsEditor({
   };
 
   const deleteElementByKey = (key: string) => {
+    if (key === 'appearance') {
+      updateData({ appearance: { ...mergedData.appearance, enabled: false }, element_order: getNormalizedElementOrder().filter((element) => element !== 'appearance') });
+      onTargetChange({ type: 'elements' });
+      return;
+    }
     if (key === 'logo:image') removeLogoImage();
     else if (key === 'logo:brand') removeBrandName();
     else if (key === 'cta:primary') removePrimaryCta();
@@ -518,8 +538,11 @@ export default function NavbarSettingsEditor({
       key={key}
       schema={pickSchemaFields(plugin.schema, fields)}
       uiConfig={pickUiFields(plugin.ui_config, fields)}
-      data={formData}
-      onChange={onFormChange}
+      data={Object.fromEntries(fields.filter(field => field in formData).map(field => [field, formData[field]]))}
+      onChange={(_next, changes) => {
+        const current = { ...formData, ...changes };
+        onFormChange(Object.fromEntries(fields.filter(field => field in current).map(field => [field, current[field]])));
+      }}
     />
   );
 
@@ -540,6 +563,11 @@ export default function NavbarSettingsEditor({
           </button>
           {addMenuOpen && (
             <div className="editor-elements__add-menu">
+              {!mergedData.appearance?.enabled && <button type="button" onClick={() => {
+                updateData({ appearance: { enabled: true, default_mode: 'system' }, element_order: [...getNormalizedElementOrder(), 'appearance'] });
+                setAddMenuOpen(false);
+                onTargetChange({ type: 'appearance' });
+              }}>{text('Appearance switch')}</button>}
               <button type="button" onClick={addMenuItem}>
                 {text("Menu item")}</button>
               <button type="button" onClick={addCtaButton}>
@@ -820,7 +848,10 @@ export default function NavbarSettingsEditor({
   let editorTitle = text('General settings');
   let editorContent = renderGeneralEditor();
 
-  if (target.type === 'elements') {
+  if (target.type === 'appearance') {
+    editorTitle = text('Appearance switch');
+    editorContent = <NavigationAppearanceSettings value={mergedData.appearance} onChange={(appearance) => updateData({ appearance })} />;
+  } else if (target.type === 'elements') {
     editorTitle = text('Elements');
     editorContent = renderElementsMenu();
   } else if (target.type === 'logo') {
@@ -860,11 +891,13 @@ export default function NavbarSettingsEditor({
     editorTitle = menuItems[itemIndex]?.label || text('Menu item {number}', { number: itemIndex + 1 });
     editorContent =
       menuItems.length > 0 ? (
-        <DynamicForm
+        <NavbarMenuItemEditor
           key={`navbar-menu-item-${itemIndex}`}
+          item={menuItems[itemIndex] || {}}
           schema={getMenuItemSchema(plugin)}
           uiConfig={getMenuItemUiConfig(plugin)}
-          data={menuItems[itemIndex] || {}}
+          sectionTargets={sectionTargets}
+          pagePath={pagePath}
           onChange={(nextItem) => updateMenuItem(itemIndex, nextItem)}
         />
       ) : (

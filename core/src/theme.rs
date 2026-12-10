@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use tokio::sync::RwLock;
 
 // Lazy-initialized CSS minifier with production settings
@@ -282,6 +283,8 @@ impl Theme {
         )
         .with_context(|| format!("Failed to parse theme.json from {:?}", dir))?;
 
+        let local_plugin_styles = config.plugin_styles.clone();
+
         // If this theme extends another theme, merge configurations
         if let Some(base) = base_theme {
             config = config.merge_with_base(&base.config);
@@ -361,7 +364,7 @@ impl Theme {
                 for entry in entries.flatten() {
                     let filename = entry.file_name().to_string_lossy().to_string();
                     if let Some(plugin_id) = filename.strip_suffix(".css") {
-                        if !plugin_css_cache.contains_key(plugin_id) {
+                        if !local_plugin_styles.contains_key(plugin_id) {
                             if let Ok(content) = fs::read_to_string(entry.path()) {
                                 tracing::debug!("Auto-discovered plugin CSS for '{}'", plugin_id);
                                 plugin_css_cache
@@ -580,11 +583,18 @@ impl Theme {
     }
 }
 
+#[derive(Debug, Default)]
+pub struct ThemeLoadReport {
+    pub loaded: Vec<String>,
+    pub failed: Vec<String>,
+}
+
 /// Theme registry - manages all available themes
 pub struct ThemeRegistry {
     themes_dir: PathBuf,
     themes: Arc<RwLock<HashMap<String, Theme>>>,
     active_theme_id: Arc<RwLock<Option<String>>>,
+    revision: AtomicU64,
 }
 
 impl ThemeRegistry {
@@ -599,142 +609,89 @@ impl ThemeRegistry {
             themes_dir,
             themes: Arc::new(RwLock::new(HashMap::new())),
             active_theme_id: Arc::new(RwLock::new(None)),
+            revision: AtomicU64::new(0),
         })
     }
 
-    /// Load all themes from the themes directory
-    pub async fn load_themes(&self) -> Result<()> {
-        tracing::info!("Scanning themes from: {:?}", self.themes_dir);
+    pub fn revision(&self) -> u64 {
+        self.revision.load(Ordering::Acquire)
+    }
 
-        if !self.themes_dir.exists() {
-            tracing::warn!("Themes directory does not exist: {:?}", self.themes_dir);
-            return Ok(());
+    /// Load themes as one snapshot. Keep last-good copies of failed themes and
+    /// report them so hot reload cannot claim a failed edit was applied.
+    pub async fn load_themes(&self) -> Result<ThemeLoadReport> {
+        let mut report = ThemeLoadReport::default();
+        let mut pending = HashMap::new();
+        for entry in fs::read_dir(&self.themes_dir)? {
+            let path = entry?.path();
+            if !path.is_dir() || !path.join("theme.json").exists() {
+                continue;
+            }
+            let id = path.file_name().unwrap().to_string_lossy().to_string();
+            let config = fs::read_to_string(path.join("theme.json"))
+                .map_err(anyhow::Error::from)
+                .and_then(|raw| {
+                    serde_json::from_str::<ThemeConfig>(&raw).map_err(anyhow::Error::from)
+                });
+            match config {
+                Ok(config) => {
+                    pending.insert(id, (path, config));
+                }
+                Err(error) => {
+                    tracing::warn!(%id, %error, "Failed to load theme configuration");
+                    report.failed.push(id);
+                }
+            }
         }
-
-        let entries = fs::read_dir(&self.themes_dir)?;
-        let mut base_themes = Vec::new();
-        let mut extending_themes = Vec::new();
-
-        // First pass: collect all theme directories and categorize them
-        for entry in entries {
-            let entry = entry?;
-            let path = entry.path();
-
-            if path.is_dir() {
-                let theme_json_path = path.join("theme.json");
-                if theme_json_path.exists() {
-                    // Read theme.json to check if it extends another theme
-                    match fs::read_to_string(&theme_json_path) {
-                        Ok(content) => match serde_json::from_str::<ThemeConfig>(&content) {
-                            Ok(config) => {
-                                if config.extends.is_some() {
-                                    extending_themes.push((path, config));
-                                } else {
-                                    base_themes.push((path, config));
-                                }
-                            }
-                            Err(e) => {
-                                tracing::warn!("Failed to parse theme.json from {:?}: {}", path, e);
-                            }
-                        },
-                        Err(e) => {
-                            tracing::warn!("Failed to read theme.json from {:?}: {}", path, e);
-                        }
+        let mut loaded = HashMap::<String, Theme>::new();
+        while !pending.is_empty() {
+            let ready: Vec<_> = pending
+                .iter()
+                .filter(|(_, (_, config))| {
+                    config
+                        .extends
+                        .as_ref()
+                        .is_none_or(|base| loaded.contains_key(base))
+                })
+                .map(|(id, _)| id.clone())
+                .collect();
+            if ready.is_empty() {
+                for id in pending.keys() {
+                    tracing::warn!(%id, "Theme base is missing, invalid or cyclic; retaining last good theme");
+                    report.failed.push(id.clone());
+                }
+                break;
+            }
+            for id in ready {
+                let (path, config) = pending.remove(&id).unwrap();
+                let base = config.extends.as_ref().and_then(|id| loaded.get(id));
+                match Theme::load_with_base(&path, base) {
+                    Ok(theme) => {
+                        report.loaded.push(id.clone());
+                        loaded.insert(id, theme);
+                    }
+                    Err(error) => {
+                        tracing::warn!(%id, %error, "Failed to load theme; retaining last good theme");
+                        report.failed.push(id);
                     }
                 }
             }
         }
-
-        // Load base themes first (those that don't extend anything)
-        let mut loaded_count = 0;
-        for (path, _) in &base_themes {
-            match Theme::load(path) {
-                Ok(theme) => {
-                    tracing::info!(
-                        "Loaded base theme '{}' v{} from {:?}",
-                        theme.config.name,
-                        theme.config.version,
-                        path
-                    );
-                    let theme_id = theme.id.clone();
-                    let mut themes = self.themes.write().await;
-                    themes.insert(theme_id, theme);
-                    loaded_count += 1;
-                }
-                Err(e) => {
-                    tracing::warn!("Failed to load base theme from {:?}: {}", path, e);
-                }
-            }
+        {
+            let mut themes = self.themes.write().await;
+            themes.extend(loaded);
+            self.revision.fetch_add(1, Ordering::AcqRel);
         }
-
-        // Load extending themes (those that inherit from base themes)
-        for (path, config) in &extending_themes {
-            if let Some(base_theme_id) = &config.extends {
-                let themes = self.themes.read().await;
-                if let Some(base_theme) = themes.get(base_theme_id) {
-                    match Theme::load_with_base(path, Some(base_theme)) {
-                        Ok(theme) => {
-                            tracing::info!(
-                                "Loaded extending theme '{}' v{} (extends '{}') from {:?}",
-                                theme.config.name,
-                                theme.config.version,
-                                base_theme_id,
-                                path
-                            );
-                            let theme_id = theme.id.clone();
-                            drop(themes);
-                            let mut themes = self.themes.write().await;
-                            themes.insert(theme_id, theme);
-                            loaded_count += 1;
-                        }
-                        Err(e) => {
-                            tracing::warn!("Failed to load extending theme from {:?}: {}", path, e);
-                        }
-                    }
-                } else {
-                    tracing::warn!(
-                        "Theme at {:?} extends '{}' but base theme not found. Loading without inheritance.",
-                        path,
-                        base_theme_id
-                    );
-                    match Theme::load(path) {
-                        Ok(theme) => {
-                            tracing::info!(
-                                "Loaded theme '{}' v{} (base theme '{}' not found) from {:?}",
-                                theme.config.name,
-                                theme.config.version,
-                                base_theme_id,
-                                path
-                            );
-                            let theme_id = theme.id.clone();
-                            drop(themes);
-                            let mut themes = self.themes.write().await;
-                            themes.insert(theme_id, theme);
-                            loaded_count += 1;
-                        }
-                        Err(e) => {
-                            tracing::warn!("Failed to load theme from {:?}: {}", path, e);
-                        }
-                    }
-                }
-            }
-        }
-
-        tracing::info!("Loaded {} themes", loaded_count);
-
-        // Set default theme as active if none is set
-        let active = self.active_theme_id.read().await;
+        let mut active = self.active_theme_id.write().await;
         if active.is_none() {
-            drop(active);
-            let themes = self.themes.read().await;
-            if let Some(theme_id) = themes.keys().next() {
-                let mut active = self.active_theme_id.write().await;
-                *active = Some(theme_id.clone());
-                tracing::info!("Set '{}' as active theme", theme_id);
-            }
+            *active = self.themes.read().await.keys().next().cloned();
         }
-
-        Ok(())
+        tracing::info!(
+            loaded = report.loaded.len(),
+            failed = report.failed.len(),
+            "Theme scan completed"
+        );
+        Ok(report)
     }
 
     /// Get a theme by ID
@@ -834,12 +791,6 @@ impl ThemeRegistry {
         }
     }
 
-    /// Reload a single theme (for hot-reload)
-    pub async fn reload_theme(&self, theme: Theme) {
-        let theme_id = theme.id.clone();
-        let mut themes = self.themes.write().await;
-        themes.insert(theme_id, theme);
-    }
 }
 
 #[cfg(test)]

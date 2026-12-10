@@ -50,16 +50,17 @@ button, input, select, textarea { font: inherit; }
 .benri-workflow .feature-grid__item { border: 0; padding: 1.5rem; background: transparent !important; }
 .benri-workflow .feature-grid__item-description { color: #57695f; }
 .benri-workflow .feature-grid__icon-wrapper { width: 2.6rem; height: 2.6rem; background: #dee9ce; border-radius: 50%; display: grid; place-items: center; }
-.benri-developers { display: grid; grid-template-columns: 1.15fr 1fr; gap: 5rem; align-items: center; width: min(1120px, calc(100% - 48px)); margin: 0 auto; padding-block: 6rem; }
-.benri-developers h2 { font-size: clamp(2rem, 3.8vw, 3rem); }
-.benri-developers p { color: #57695f; max-width: 550px; }
+.benri-developers { display: grid; grid-template-columns: 1.15fr 1fr; gap: 5rem; align-items: center; width: min(1120px, calc(100% - 48px)); margin: 0 auto; padding-block: 6rem; line-height: 1.6; text-align: left; }
+.benri-developers h2 { font-size: clamp(2rem, 3.8vw, 3rem); margin-bottom: var(--theme-spacing-md); }
+.benri-developers p { color: #57695f; max-width: 550px; line-height: inherit; margin-bottom: var(--theme-spacing-md); }
+.benri-developers p:last-child { margin-bottom: 0; }
 .benri-developers .benri-eyebrow { color: #146c4c; }
 .benri-developer-links { display: flex; flex-wrap: wrap; gap: 1rem 2rem; font-size: .9375rem; font-weight: 600; }
 .benri-stack { border: 1px solid #dce4d8; background: #fff; border-radius: 18px; padding: .75rem 1.75rem; }
 .benri-stack p { display: grid; grid-template-columns: 2.5rem 1fr; align-items: center; padding: 1.5rem 0; margin: 0; border-bottom: 1px solid #e6ebe2; gap: .1rem .75rem; }
 .benri-stack p:last-child { border-bottom: 0; }
 .benri-stack span { grid-row: span 2; color: #799267; font: .8125rem var(--theme-font-mono); }
-.text-block .benri-stack strong { color: #172b24; font-size: 1.0625rem; font-weight: 650; }
+.benri-stack strong { color: #172b24; font-size: 1.0625rem; font-weight: 650; }
 .benri-stack small { font-size: .875rem; }
 .benri-hosting { padding-block: 3rem 5rem; }
 .benri-plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
@@ -75,7 +76,7 @@ button, input, select, textarea { font: inherit; }
 .benri-plan-cloud { background: #f0f4e9; }
 .benri-link-button { display: inline-flex; align-items: center; justify-content: center; gap: 16px; border-radius: 100px; padding: 13px 22px; text-decoration: none; background: var(--theme-primary); color: #fff; font-weight: 600; font-size: .9375rem; }
 .text-block a.benri-link-button { color: #fff; text-decoration: none; }
-.text-block .benri-developer-links a { color: var(--theme-primary); }
+.benri-developer-links a { color: var(--theme-primary); }
 .benri-link-button:hover { background: var(--theme-secondary); color: #fff; }
 .benri-plan .benri-plan-note { font-size: .8125rem; margin: 18px 0 0; }
 .benri-cloud-notice { padding-top: 16px; border-top: 1px solid #d3ddc8; font-size: .875rem; }
@@ -112,3 +113,93 @@ button, input, select, textarea { font: inherit; }
   .benri-closing { padding-block: 3.5rem; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* The visitor switch changes theme tokens and the starter's authored colors. */
+html[data-cms-appearance="dark"] .navbar {
+  --navbar-bg-color: var(--theme-background) !important;
+  --navbar-logo-color: var(--theme-text) !important;
+  --navbar-menu-color: var(--theme-text) !important;
+  --navbar-border-color: var(--theme-border) !important;
+}
+html[data-cms-appearance="dark"] .navbar__logo-text,
+html[data-cms-appearance="dark"] .navbar__menu-link,
+html[data-cms-appearance="dark"] .navbar__mobile-link,
+html[data-cms-appearance="dark"] .navbar__mobile-toggle { color: var(--theme-text) !important; }
+html[data-cms-appearance="dark"] .navbar__mobile-menu { --navbar-mobile-bg: var(--theme-surface); }
+html[data-cms-appearance="dark"] .benri-hero {
+  --hero-bg-color: var(--theme-background) !important;
+  --hero-title-color: var(--theme-text) !important;
+  --hero-description-color: var(--theme-text-muted) !important;
+  --hero-eyebrow-color: var(--theme-primary) !important;
+}
+html[data-cms-appearance="dark"] .benri-hero .hero__button--secondary { color: var(--theme-text) !important; border-color: var(--theme-border) !important; }
+html[data-cms-appearance="dark"] .benri-features,
+html[data-cms-appearance="dark"] .benri-workflow {
+  --fg-bg-color: var(--theme-background) !important;
+  --fg-section-title-color: var(--theme-text) !important;
+  --fg-section-description-color: var(--theme-text-muted) !important;
+  --fg-card-bg: var(--theme-surface-elevated) !important;
+  --fg-card-border: var(--theme-border) !important;
+  --fg-icon-color: var(--theme-primary) !important;
+}
+html[data-cms-appearance="dark"] .benri-features .feature-grid__item,
+html[data-cms-appearance="dark"] .benri-workflow .feature-grid__item { background-color: var(--theme-surface-elevated); border-color: var(--theme-border); }
+html[data-cms-appearance="dark"] .benri-features .feature-grid__item-title,
+html[data-cms-appearance="dark"] .benri-workflow .feature-grid__item-title,
+html[data-cms-appearance="dark"] .benri-stack strong { color: var(--theme-text); }
+html[data-cms-appearance="dark"] .benri-proof-strip,
+html[data-cms-appearance="dark"] .benri-features .feature-grid__item-description,
+html[data-cms-appearance="dark"] .benri-workflow .feature-grid__item-description,
+html[data-cms-appearance="dark"] .benri-workflow-heading p:last-child,
+html[data-cms-appearance="dark"] .benri-developers p,
+html[data-cms-appearance="dark"] .benri-closing p:not(.benri-eyebrow),
+html[data-cms-appearance="dark"] .benri-closing > span,
+html[data-cms-appearance="dark"] .benri-editor-toolbar,
+html[data-cms-appearance="dark"] .benri-editor figcaption { color: var(--theme-text-muted); }
+html[data-cms-appearance="dark"] .benri-editor,
+html[data-cms-appearance="dark"] .benri-workflow-heading,
+html[data-cms-appearance="dark"] .benri-workflow,
+html[data-cms-appearance="dark"] .benri-closing,
+html[data-cms-appearance="dark"] .benri-plan-cloud { background: var(--theme-surface); }
+html[data-cms-appearance="dark"] .benri-editor,
+html[data-cms-appearance="dark"] .benri-stack,
+html[data-cms-appearance="dark"] .benri-stack p,
+html[data-cms-appearance="dark"] .benri-cloud-notice,
+html[data-cms-appearance="dark"] .benri-faq { border-color: var(--theme-border); }
+html[data-cms-appearance="dark"] .benri-stack { background: var(--theme-surface-elevated); }
+html[data-cms-appearance="dark"] .benri-stack span,
+html[data-cms-appearance="dark"] .benri-developers .benri-eyebrow { color: var(--theme-primary); }
+html[data-cms-appearance="dark"] .benri-workflow .feature-grid__icon-wrapper,
+html[data-cms-appearance="dark"] .benri-status { background: var(--theme-surface-elevated); color: var(--theme-primary); border-color: var(--theme-border); }
+html[data-cms-appearance="dark"] .benri-faq {
+  --faq-heading-color: var(--theme-text) !important;
+  --faq-description-color: var(--theme-text-muted) !important;
+  --faq-question-color: var(--theme-text) !important;
+  --faq-answer-color: var(--theme-text-muted) !important;
+  --faq-item-background: var(--theme-surface-elevated) !important;
+  --faq-border-color: var(--theme-border) !important;
+  --faq-icon-color: var(--theme-primary) !important;
+}
+html[data-cms-appearance="dark"] .footer {
+  --footer-bg: var(--theme-surface) !important;
+  --footer-text-color: var(--theme-text-muted) !important;
+  --footer-heading-color: var(--theme-text) !important;
+  --footer-link-color: var(--theme-text) !important;
+  --footer-link-hover-color: var(--theme-primary) !important;
+  --footer-logo-color: var(--theme-text) !important;
+  --footer-divider-color: var(--theme-border) !important;
+}
+/* Dark appearance follows the same palette as the selectable Dark theme. */
+html[data-cms-appearance="dark"] .benri-link-button,
+html[data-cms-appearance="dark"] .text-block a.benri-link-button { background: var(--theme-primary); color: var(--cms-primary-foreground); }
+html[data-cms-appearance="dark"] .benri-link-button:hover { background: var(--theme-secondary); }
+html[data-cms-appearance="dark"] .navbar__logo-text::after { background: var(--theme-primary); }
+
+html[data-cms-appearance="dark"] .benri-hero .hero__title { color: var(--theme-text) !important; }
+html[data-cms-appearance="dark"] .benri-hero .hero__description { color: var(--theme-text-muted) !important; }
+html[data-cms-appearance="dark"] .benri-hero .hero__eyebrow { color: var(--theme-primary) !important; }
+html[data-cms-appearance="dark"] .benri-features .feature-grid__item { background: var(--theme-surface-elevated) !important; border-color: var(--theme-border) !important; }
+html[data-cms-appearance="dark"] .benri-features .feature-grid__item-title,
+html[data-cms-appearance="dark"] .benri-workflow .feature-grid__item-title { color: var(--theme-text) !important; }
+html[data-cms-appearance="dark"] .benri-features .feature-grid__item-description,
+html[data-cms-appearance="dark"] .benri-workflow .feature-grid__item-description { color: var(--theme-text-muted) !important; }

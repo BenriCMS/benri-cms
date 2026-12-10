@@ -123,7 +123,7 @@ interface DynamicFormProps {
   schema: any; // JSON Schema
   uiConfig: any; // UI configuration
   data: Record<string, any>;
-  onChange: (data: Record<string, any>) => void;
+  onChange: (data: Record<string, any>, changes: Record<string, any>) => void;
   validationErrors?: Record<string, string>;
 }
 
@@ -218,13 +218,13 @@ export default function DynamicForm({
     const newData = { ...formData, [field]: value };
     setFormData(newData);
     // Call onChange immediately to update parent state
-    onChange(newData);
+    onChange(newData, { [field]: value });
   };
 
   const handleChanges = (updates: Record<string, any>) => {
     const newData = { ...formData, ...updates };
     setFormData(newData);
-    onChange(newData);
+    onChange(newData, updates);
   };
 
   const moveArrayItem = (

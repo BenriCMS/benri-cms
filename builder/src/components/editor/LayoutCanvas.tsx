@@ -1,3 +1,4 @@
+import { captureFeatureGridEditingSession } from './pageEditor/featureGridEditingSession';
 import { getDefaultsFromSchema } from './pageEditor/schemaUtils';
 import { translateSampleText } from '../../utils/sampleContent';
 import { getPluginLabel, useI18n } from '../../i18n';
@@ -34,6 +35,7 @@ import {
   type ComparisonTextField,
 } from './pageEditor/dataTableUtils';
 import { CANVAS_IMAGE_EDITOR_CSS, installCanvasImageEditing } from './pageEditor/canvasImageEditing';
+import { installFeatureGridInlineEditing } from './pageEditor/featureGridInlineEditing';
 import { loadRevisionedPluginCss } from './pageEditor/pagePluginCssCache';
 import {
   sliderCanvasWidth,
@@ -76,6 +78,7 @@ const PAGE_PREVIEW_BASE_CSS = `
 `;
 
 export type NavbarEditorTarget =
+  | { type: 'appearance' }
   | { type: 'general' }
   | { type: 'elements' }
   | { type: 'logo' }
@@ -365,6 +368,7 @@ function getNavbarDefaultElementOrder(data: Record<string, any>): string[] {
   menuItems.forEach((item: any, index: number) => {
     if (item?.label?.trim()) order.push(`menu:${index}`);
   });
+  if (data.appearance?.enabled) order.push('appearance');
   if (data.cta_enabled) order.push('cta:primary');
   if (data.secondary_cta_enabled) order.push('cta:secondary');
   const additionalCtas = Array.isArray(data.additional_ctas)
@@ -623,6 +627,7 @@ export default function LayoutCanvas({
               data: {
                 ...getDefaultsFromSchema(navPlugin.schema, language),
                 ...siteNavigationData,
+                appearance_language: language,
               },
             }}
             plugin={navPlugin}
@@ -2456,6 +2461,7 @@ function BlockContentRenderer({
   const shadowHostRef = useRef<HTMLDivElement>(null);
   const shadowRootRef = useRef<ShadowRoot | null>(null);
   const [pagePluginCss, setPagePluginCss] = useState<string>('');
+  const featureGridSessionRef = useRef<{ html: string; blockId: string; resume: (container: HTMLElement) => void } | null>(null);
 
   useLayoutEffect(() => {
     const host = shadowHostRef.current;
@@ -2958,7 +2964,8 @@ function BlockContentRenderer({
           .navbar__logo,
           .navbar__logo-text,
           .navbar__menu-item,
-          .navbar__cta {
+          .navbar__cta,
+          .navbar__appearance {
             outline: 1.5px dashed #007bff !important;
             outline-offset: -2px !important;
             cursor: pointer !important;
@@ -2967,7 +2974,8 @@ function BlockContentRenderer({
           .navbar__logo:hover,
           .navbar__logo-text:hover,
           .navbar__menu-item:hover,
-          .navbar__cta:hover {
+          .navbar__cta:hover,
+          .navbar__appearance:hover {
             outline-style: solid !important;
           }
 
@@ -3274,6 +3282,12 @@ function BlockContentRenderer({
 
         [data-feature-grid-item-element-key] {
           cursor: grab !important;
+        }
+
+        [contenteditable="true"] {
+          cursor: text !important;
+          user-select: text;
+          white-space: pre-wrap;
         }
 
         [data-feature-grid-item-element-key].feature-grid-editor-dragging {
@@ -4026,6 +4040,10 @@ function BlockContentRenderer({
         element.draggable = true;
         const handleDragStart = (event: DragEvent) => {
           event.stopPropagation();
+          if (element.isContentEditable || element.querySelector('[contenteditable="true"]')) {
+            event.preventDefault();
+            return;
+          }
           event.dataTransfer?.setData(
             'application/x-feature-grid-card-element',
             JSON.stringify({ featureIndex, key })
@@ -4909,6 +4927,17 @@ function BlockContentRenderer({
         container.removeEventListener('click', handleComparisonOptionSelect)
       );
     }
+
+    const featureGridInlineEditCleanup =
+      isEditingEnabled && block.plugin === 'feature-grid' && latestBlockContentRef.current.onBlockUpdate
+        ? installFeatureGridInlineEditing(
+            container,
+            () => latestBlockContentRef.current.blockData || {},
+            data => latestBlockContentRef.current.onBlockUpdate?.(block.id, data),
+            target => latestBlockContentRef.current.onFeatureGridElementSelect?.(block.id, target),
+            text('Double-click or press Enter to edit')
+          )
+        : () => {};
 
     const sliderInlineEditCleanup: Array<() => void> = [];
     if (
@@ -5955,6 +5984,11 @@ function BlockContentRenderer({
     // navigate away and lose their changes.
     const preventNavigation = (e: Event) => {
       const target = e.target as HTMLElement;
+      if (block.plugin === 'feature-grid' && target.closest('[contenteditable="true"]')) {
+        if (target.closest('a')) e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
       // FAQ controls stop their click event inside the shadow root so accordion
       // behavior and inline editing do not leak into the canvas. Select the block
       // here first so clicking any part of the FAQ still opens its settings panel.
@@ -6119,6 +6153,12 @@ function BlockContentRenderer({
               ? { type: 'additionalCta', index: additionalIndex }
               : { type: 'cta', variant }
           );
+          return;
+        }
+
+        if (target.closest('[data-navbar-element-key="appearance"]')) {
+          e.preventDefault(); e.stopPropagation();
+          latestBlockContentRef.current.onNavbarElementSelect({ type: 'appearance' });
           return;
         }
 
@@ -6582,8 +6622,18 @@ function BlockContentRenderer({
     container.addEventListener('click', preventNavigation, true);
     container.addEventListener('submit', preventSubmit, true);
 
+    const session = featureGridSessionRef.current;
+    featureGridSessionRef.current = null;
+    if (block.plugin === 'feature-grid' && isEditingEnabled && session?.html === html && session.blockId === block.id) {
+      session.resume(container);
+    }
+
     // Cleanup function to remove listeners
     return () => {
+      const resume = block.plugin === 'feature-grid'
+        ? captureFeatureGridEditingSession(container)
+        : null;
+      featureGridSessionRef.current = resume ? { html, blockId: block.id, resume } : null;
       container.removeEventListener('click', preventNavigation, true);
       container.removeEventListener('submit', preventSubmit, true);
       navbarDragCleanup.forEach((cleanup) => cleanup());
@@ -6604,6 +6654,7 @@ function BlockContentRenderer({
       cardInlineEditCleanup.forEach((cleanup) => cleanup());
       comparisonInlineEditCleanup.forEach((cleanup) => cleanup());
       sliderInlineEditCleanup.forEach((cleanup) => cleanup());
+      featureGridInlineEditCleanup();
       buttonInlineEditCleanup.forEach((cleanup) => cleanup());
     };
   }, [html, pagePluginCss, isEditingEnabled, selected, block.id, block.plugin, galleryEditorTarget, text]);

@@ -2,7 +2,7 @@
 mod bindings;
 
 use bindings::Guest;
-use cms_plugin_utils::{
+use cms_plugin_utils::{adaptive_background, adaptive_surface_text,
     ClassBuilder, StyleBuilder, escape_attr, escape_html, scope_scroll_animation_css,
     scroll_animation_script, size_to_css,
 };
@@ -257,12 +257,12 @@ impl Guest for Component {
         // Background
         match cta.background_type.as_str() {
             "color" if !cta.background_color.is_empty() => {
-                style = style.var("--cta-bg-color", &cta.background_color);
+                style = style.var("--cta-bg-color", &adaptive_background(&cta.background_color));
             }
             "gradient" if !cta.background_gradient.is_empty() => {
                 style = style.raw(&format!(
                     "background: {}",
-                    escape_attr(&cta.background_gradient)
+                    escape_attr(&adaptive_background(&cta.background_gradient))
                 ));
             }
             "image" if !cta.background_image.is_empty() => {
@@ -927,10 +927,19 @@ fn render_button(btn: &Button, element_key: &str) -> String {
     }
 
     if !btn.color.is_empty() {
-        style = style.var("--cta-btn-bg", &btn.color);
+        style = style.var("--cta-btn-bg", &adaptive_background(&btn.color));
     }
     if !btn.text_color.is_empty() {
-        style = style.var("--cta-btn-color", &btn.text_color);
+        style = style.var("--cta-btn-color", &if adaptive_background(&btn.color) != btn.color {
+            adaptive_surface_text(&btn.text_color)
+        } else if btn.color.is_empty() && matches!(style_val, "solid" | "gradient") && matches!(btn.text_color.to_ascii_lowercase().as_str(), "#ffffff" | "#fff" | "white") {
+            format!("var(--cms-primary-foreground, {})", btn.text_color)
+        } else { btn.text_color.clone() });
+    }
+    if !btn.color.is_empty() {
+        let text = if btn.text_color.is_empty() { "#ffffff" } else { &btn.text_color };
+        let paired = if adaptive_background(&btn.color) != btn.color { adaptive_surface_text(text) } else { text.to_string() };
+        style = style.var("--cta-legacy-btn-color", &paired);
     }
     if !btn.border_color.is_empty() {
         style = style.var("--cta-btn-border-color", &btn.border_color);
@@ -1272,5 +1281,19 @@ mod section_appearance_tests {
         assert!(html.contains("cta-section__badge-icon--left"));
         assert!(html.contains("<svg viewBox=\"0 0 24 24\">"));
         assert!(html.contains("cta-section__badge-text\">Alert"));
+    }
+}
+
+#[cfg(test)]
+mod appearance_surface_tests {
+    use super::*;
+    #[test]
+    fn neutral_sections_and_buttons_use_live_dark_tokens() {
+        let html = Component::render(serde_json::json!({"background_type":"color","background_color":"#f8fafc","headline":"Keep this headline","buttons":[{"text":"Neutral","url":"/next","color":"#ffffff","text_color":"#172b24"},{"text":"Brand","color":"#146c4c","text_color":"#ffffff"}]}).to_string(), "{}".into());
+        assert!(html.contains("--cta-bg-color: var(--cms-dark-surface, #f8fafc)"));
+        assert!(html.contains("--cta-btn-bg: var(--cms-dark-surface-elevated, #ffffff)"));
+        assert!(html.contains("--cta-btn-color: var(--cms-dark-text, #172b24)"));
+        assert!(html.contains("--cta-btn-bg: #146c4c"));
+        assert!(html.contains("Keep this headline"));
     }
 }

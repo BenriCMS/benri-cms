@@ -7,6 +7,21 @@ use crate::settings_repository::SettingsRepository;
 
 pub(crate) const SETTING_KEY: &str = "site.identity";
 
+/// Document metadata only. Older saved pages may still carry the language in
+/// their experimental localization metadata; no translation workflow is exposed.
+pub(crate) fn page_language(layout: &Value) -> &str {
+    let value = layout.get("lang")
+        .or_else(|| layout.get("localization").and_then(|value| value.get("language")))
+        .and_then(Value::as_str).unwrap_or("en");
+    let mut parts = value.split('-');
+    let primary = parts.next().unwrap_or_default();
+    if value.len() <= 63 && (2..=8).contains(&primary.len())
+        && primary.bytes().all(|c| c.is_ascii_alphabetic())
+        && parts.all(|part| (1..=8).contains(&part.len()) && part.bytes().all(|c| c.is_ascii_alphanumeric())) {
+        value
+    } else { "en" }
+}
+
 #[derive(Debug, Clone, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(default, deny_unknown_fields)]
 pub(crate) struct SiteIdentity {
@@ -74,6 +89,15 @@ pub(crate) fn valid_favicon_url(value: &str) -> bool {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn document_language_preserves_metadata_without_a_translation_workflow() {
+        assert_eq!(page_language(&json!({})), "en");
+        assert_eq!(page_language(&json!({"lang":"pl"})), "pl");
+        assert_eq!(page_language(&json!({"localization":{"language":"pt-BR"}})), "pt-BR");
+        assert_eq!(page_language(&json!({"lang":"en","localization":{"language":"pl"}})), "en");
+        assert_eq!(page_language(&json!({"lang":"bad\"value"})), "en");
+    }
 
     #[test]
     fn identity_defaults_and_unicode_character_limits() {

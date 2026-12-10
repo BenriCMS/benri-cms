@@ -4,6 +4,7 @@
   "icon": "layout",
   "layout": {
     "title": "BenriCMS — Build freely. Host your way.",
+    "lang": "en",
     "hideNavigation": false,
     "hideFooter": false,
     "root": {
@@ -202,14 +203,9 @@
         {
           "type": "block",
           "id": "benri-developers",
-          "plugin": "text-block",
+          "plugin": "raw-html",
           "data": {
-            "content": "<section id=\"developers\" class=\"benri-developers\" aria-labelledby=\"benri-developers-title\"><div><p class=\"benri-eyebrow\">FOR PEOPLE WHO LIKE TO BUILD</p><h2 id=\"benri-developers-title\">Approachable outside.<br>Thoughtful underneath.</h2><p>Rust renders your public pages. React powers the editor. PostgreSQL stores your content, and WebAssembly lets you extend larger components.</p><div class=\"benri-developer-links\"><a href=\"https://docs.benri.com/architecture/\">Explore the architecture ↗</a><a href=\"https://github.com/BenriCMS/benri-cms\">Read the source ↗</a></div></div><div class=\"benri-stack\" aria-label=\"The BenriCMS architecture\"><p><span>01</span><strong>React Builder</strong><small>Visual editing and settings</small></p><p><span>02</span><strong>Rust + WebAssembly</strong><small>Rendering and components</small></p><p><span>03</span><strong>PostgreSQL + uploads</strong><small>Your content and media</small></p></div></section>",
-            "align": "left",
-            "spacing_top": "none",
-            "spacing_bottom": "none",
-            "spacing_sides": "none",
-            "line_height": 1.6
+            "html": "<section id=\"developers\" class=\"benri-developers\" aria-labelledby=\"benri-developers-title\"><div><p class=\"benri-eyebrow\">FOR PEOPLE WHO LIKE TO BUILD</p><h2 id=\"benri-developers-title\">Approachable outside.<br>Thoughtful underneath.</h2><p>Rust renders your public pages. React powers the editor. PostgreSQL stores your content, and WebAssembly lets you extend larger components.</p><div class=\"benri-developer-links\"><a href=\"https://docs.benri.com/architecture/\">Explore the architecture ↗</a><a href=\"https://github.com/BenriCMS/benri-cms\">Read the source ↗</a></div></div><div class=\"benri-stack\" aria-label=\"The BenriCMS architecture\"><p><span>01</span><strong>React Builder</strong><small>Visual editing and settings</small></p><p><span>02</span><strong>Rust + WebAssembly</strong><small>Rendering and components</small></p><p><span>03</span><strong>PostgreSQL + uploads</strong><small>Your content and media</small></p></div></section>"
           }
         },
         {
@@ -288,6 +284,7 @@
   },
   "site_elements": {
     "navigation": {
+      "appearance": {"enabled": true, "default_mode": "system"},
       "logo_type": "text",
       "logo_text": "BenriCMS",
       "logo_url": "/",

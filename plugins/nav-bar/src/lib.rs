@@ -3,12 +3,19 @@ mod bindings;
 
 use bindings::Guest;
 use cms_plugin_utils::{
-    ClassBuilder, StyleBuilder, escape_attr, escape_html, heading_size_to_css, size_to_css,
+    adaptive_background, adaptive_surface_text, ClassBuilder, StyleBuilder, escape_attr, escape_html, heading_size_to_css, size_to_css,
     spacing_to_css, weight_to_css,
 };
 use serde::{Deserialize, Deserializer};
 
 struct Component;
+
+#[derive(Clone, Default, Deserialize)]
+#[serde(default)]
+struct NavigationAppearance {
+    enabled: bool,
+    default_mode: String,
+}
 
 #[derive(Clone, Copy)]
 struct IconPixelSize(f64);
@@ -339,6 +346,8 @@ struct NavBarData {
     // Menu
     menu_items: Vec<MenuItem>,
     element_order: Vec<String>,
+    appearance: Option<NavigationAppearance>,
+    appearance_language: String,
     additional_ctas: Vec<AdditionalCta>,
     dividers: Vec<NavbarDivider>,
     menu_align: String,
@@ -1157,6 +1166,14 @@ fn build_inline_script(nav: &NavBarData) -> String {
             document.body.classList.toggle('navbar-mobile-open', !expanded);
         });
         
+        // Release the scroll lock before a native link follows its fragment.
+        // Click also covers keyboard activation; submenu buttons stay open.
+        menu.addEventListener('click', (event) => {
+            if (event.target instanceof Element && event.target.closest('a[href]')) {
+                closeMenu();
+            }
+        });
+
         // Close menu when clicking on overlay (body::before)
         document.addEventListener('click', (e) => {
             if (document.body.classList.contains('navbar-mobile-open')) {
@@ -1396,6 +1413,22 @@ fn build_inline_script(nav: &NavBarData) -> String {
     .navbar__mobile-toggle--active .navbar__mobile-toggle-icon span:nth-child(1) {{ transform: translateY(6px) rotate(45deg); }}
     .navbar__mobile-toggle--active .navbar__mobile-toggle-icon span:nth-child(2) {{ opacity: 0; }}
     .navbar__mobile-toggle--active .navbar__mobile-toggle-icon span:nth-child(3) {{ transform: translateY(-6px) rotate(-45deg); }}
+    .navbar__appearance {{ display:inline-flex; align-items:center; gap:.4rem; margin-inline:.5rem; }}
+    .cms-appearance__toggle {{ display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; width:72px; min-height:44px; margin:0; padding:4px; border:0; border-radius:999px; background:transparent; color:var(--theme-text-muted,#64748b); cursor:pointer; -webkit-tap-highlight-color:transparent; }}
+    .cms-appearance__track {{ position:relative; display:block; width:64px; height:32px; border:1px solid var(--theme-border,#cbd5e1); border-radius:999px; background:var(--theme-surface,#f1f5f9); box-sizing:border-box; transition:background .2s,border-color .2s; }}
+    .cms-appearance__thumb {{ position:absolute; top:2px; left:2px; width:26px; height:26px; border-radius:50%; background:var(--theme-surface-elevated,#fff); box-shadow:0 1px 4px #00000024; transition:transform .2s ease,background .2s; }}
+    .cms-appearance__sun,.cms-appearance__moon {{ position:absolute; top:7px; transition:color .2s; }}
+    .cms-appearance__sun {{ left:7px; }}
+    .cms-appearance__moon {{ right:7px; }}
+    .cms-appearance__toggle[aria-checked="true"] .cms-appearance__thumb {{ transform:translateX(32px); }}
+    .cms-appearance__toggle[aria-checked="false"] .cms-appearance__sun,.cms-appearance__toggle[aria-checked="true"] .cms-appearance__moon {{ color:var(--theme-primary,#146c4c); }}
+    .cms-appearance__toggle:hover .cms-appearance__track {{ border-color:var(--theme-primary,#146c4c); }}
+    .cms-appearance__toggle:focus-visible {{ outline:2px solid var(--theme-primary,#146c4c); outline-offset:2px; }}
+    @media(prefers-reduced-motion:reduce) {{ .cms-appearance__toggle * {{ transition:none; }} }}
+    .navbar__container:has(.navbar__appearance) {{ grid-template-columns:auto minmax(0,1fr) auto auto; }}
+    .navbar__container:has(.navbar__appearance)>.navbar__mobile-toggle {{ grid-column:4; }}
+    @media (max-width: {mobile_max}) {{ .navbar .navbar__actions:has(>.navbar__appearance) {{ display:flex; }} .navbar .navbar__actions:has(>.navbar__appearance)>:not(.navbar__appearance) {{ display:none; }} }}
+    @container (max-width: {mobile_max}) {{ .navbar .navbar__actions:has(>.navbar__appearance) {{ display:flex; }} .navbar .navbar__actions:has(>.navbar__appearance)>:not(.navbar__appearance) {{ display:none; }} }}
     body.navbar-mobile-open {{ overflow: hidden; }}
     body.navbar-mobile-open::before {{ content: ''; position: fixed !important; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 99998 !important; pointer-events: auto; animation: fadeIn 0.3s ease; }}
     @keyframes fadeIn {{ from {{ opacity: 0; }} to {{ opacity: 1; }} }}
@@ -1608,7 +1641,7 @@ fn build_ordered_navbar_elements(nav: &NavBarData) -> String {
             brand_parts.push(build_logo_part(nav, "brand"));
         } else if key.starts_with("menu:") {
             menu_keys.push(key.as_str());
-        } else if key == "cta:primary"
+        } else if key == "appearance" || key == "cta:primary"
             || key == "cta:secondary"
             || key.starts_with("cta:additional:")
         {
@@ -1647,7 +1680,9 @@ fn build_ordered_navbar_elements(nav: &NavBarData) -> String {
         actions.push(build_social_links(nav));
     }
     for key in action_keys {
-        if key == "cta:secondary" {
+        if key == "appearance" {
+            actions.push(build_appearance(nav));
+        } else if key == "cta:secondary" {
             actions.push(with_navbar_element_key(&build_secondary_cta(nav), key));
         } else if key == "cta:primary" {
             actions.push(with_navbar_element_key(&build_primary_cta(nav), key));
@@ -1675,6 +1710,12 @@ fn build_ordered_navbar_elements(nav: &NavBarData) -> String {
     }
 
     html
+}
+
+fn build_appearance(nav: &NavBarData) -> String {
+    let dark = nav.appearance.as_ref().is_some_and(|settings| settings.default_mode == "dark");
+    let label = if nav.appearance_language.split('-').next() == Some("pl") { "Tryb ciemny" } else { "Dark mode" };
+    format!(r#"<span class="navbar__appearance cms-appearance" data-navbar-element-key="appearance"><button type="button" class="cms-appearance__toggle" data-cms-appearance role="switch" aria-label="{label}" aria-checked="{dark}" title="{label}"><span class="cms-appearance__track" aria-hidden="true"><span class="cms-appearance__thumb"></span><svg class="cms-appearance__sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg><svg class="cms-appearance__moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.9 13A9 9 0 0 1 11 3.1a9 9 0 1 0 9.9 9.9Z"/></svg></span></button></span>"#)
 }
 
 fn normalized_element_order(nav: &NavBarData) -> Vec<String> {
@@ -1710,6 +1751,9 @@ fn default_element_order(nav: &NavBarData) -> Vec<String> {
         if !item.label.trim().is_empty() {
             order.push(format!("menu:{}", index));
         }
+    }
+    if nav.appearance.as_ref().is_some_and(|appearance| appearance.enabled) {
+        order.push("appearance".to_string());
     }
     if nav.cta_enabled {
         order.push("cta:primary".to_string());
@@ -2594,11 +2638,19 @@ fn build_cta_button(
     };
 
     if is_custom_color(bg_color, bg_defaults) {
-        button_style = button_style.var("--navbar-cta-bg", bg_color);
+        button_style = button_style.var("--navbar-cta-bg", &adaptive_background(bg_color));
     }
 
-    if is_custom_color(text_color, text_defaults) {
-        button_style = button_style.var("--navbar-cta-color", text_color);
+    let background_adapts = adaptive_background(bg_color) != bg_color;
+    if is_custom_color(text_color, text_defaults)
+        || (background_adapts && !text_color.is_empty())
+    {
+        let color = if background_adapts {
+            adaptive_surface_text(text_color)
+        } else {
+            text_color.to_string()
+        };
+        button_style = button_style.var("--navbar-cta-color", &color);
     }
 
     if is_custom_color(border_color, border_defaults) {
@@ -3044,6 +3096,23 @@ fn get_icon_svg(icon: &str) -> &'static str {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn appearance_is_a_real_ordered_navigation_element() {
+        let nav: super::NavBarData = serde_json::from_value(serde_json::json!({
+            "appearance":{"enabled":true,"default_mode":"dark"},
+            "appearance_language":"pl",
+            "cta_enabled":true,"cta_text":"Try","cta_url":"/try",
+            "element_order":["appearance","cta:primary"]
+        })).unwrap();
+        let html = super::build_ordered_navbar_elements(&nav);
+        assert_eq!(html.matches("data-navbar-element-key=\"appearance\"").count(), 1);
+        assert!(html.contains("role=\"switch\" aria-label=\"Tryb ciemny\""));
+        assert!(html.contains("aria-checked=\"true\""));
+        assert!(!html.contains("<select data-cms-appearance"));
+        assert!(html.find("data-cms-appearance").unwrap() < html.find("cta:primary").unwrap());
+        let disabled: super::NavBarData = serde_json::from_value(serde_json::json!({"appearance":{"enabled":false}})).unwrap();
+        assert!(!super::build_ordered_navbar_elements(&disabled).contains("data-cms-appearance"));
+    }
     use super::*;
 
     #[test]
@@ -3117,6 +3186,32 @@ mod tests {
         assert!(!html.contains("navbar__cta-label"));
         assert!(!html.contains("Hidden legacy text"));
         assert_eq!(html.matches(r#"<span class="navbar__cta-icon"#).count(), 1);
+    }
+
+    #[test]
+    fn transparent_cta_preserves_theme_text_fallback() {
+        for style in ["outline", "ghost"] {
+            let mut nav: NavBarData = serde_json::from_value(serde_json::json!({
+                "cta_enabled": true,
+                "cta_text": "Try",
+                "cta_style": style,
+                "cta_color": "transparent",
+                "cta_text_color": "#ffffff"
+            })).unwrap();
+            assert!(!build_primary_cta(&nav).contains("--navbar-cta-color:"));
+            nav.cta_text_color = "#123456".to_string();
+            assert!(build_primary_cta(&nav).contains("--navbar-cta-color: #123456"));
+        }
+    }
+
+    #[test]
+    fn adaptive_cta_background_keeps_readable_default_text() {
+        let nav: NavBarData = serde_json::from_value(serde_json::json!({
+            "cta_enabled": true, "cta_text": "Try", "cta_color": "#ffffff",
+            "cta_text_color": "#172b24"
+        })).unwrap();
+        let html = build_primary_cta(&nav);
+        assert!(html.contains("--navbar-cta-color: var(--cms-dark-text, #172b24)"));
     }
 
     #[test]

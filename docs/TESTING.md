@@ -51,6 +51,13 @@ External Rust components have their own manifests/tests. For example:
 cargo test --manifest-path plugins/slider/Cargo.toml
 ```
 
+For Feature Grid inline text interactions, run
+`npm --prefix builder run test:feature-grid-e2e`. This builds the native render
+fixture and runs the actual canvas editing helper in headless Google Chrome.
+It checks section and card text, saved array indices after reordering, Enter,
+Escape, blur, multiline descriptions, link arrows, and drag restoration.
+This isolated fixture does not establish a live Builder save/reload flow.
+
 Some plugin source expects generated `src/bindings.rs`; from a clean checkout
 build that component with `cargo component` first, following the
 [plugin guide](../plugins/README.md). A native block needs no WASM build.
@@ -115,7 +122,10 @@ cargo test --manifest-path core/Cargo.toml published_navigation_applies_defaults
 
 These tests use real external components and the shared Renderer with fixture
 repositories, covering template navigation/footer defaults, unsaved navigation
-and deliberately empty saved menus. They do not prove an authenticated Builder
+and deliberately empty saved menus. The opt-in
+`benri_homepage_starters_render_with_real_components` test also checks previously
+saved page-local navigation/footer metadata; run it with the `--ignored` command
+above. They do not prove an authenticated Builder
 create/save/reload flow or browser
 layout. Set `CMS_WEBSITE_FIXTURE_DIR` to a temporary directory to retain rendered
 HTML for inspection. See [documentation sites](documentation-sites.md) and
@@ -293,3 +303,27 @@ Run `node scripts/favicon-browser-e2e.mjs` from `builder/` with Chrome available
 ICO decoding, frame sizes, transparent padding, image formats, save/reload and
 conversion/upload failures using mocked HTTP responses. It does not certify a
 live installation or its database.
+
+## Visitor navigation and appearance
+
+`npm --prefix builder run test:navigation-e2e` builds the Nav Bar's native render
+fixture, then checks same-page links, submenu links and Escape in headless Chrome.
+It requires `/usr/bin/google-chrome` and permission to launch its browser sockets.
+This fixture does not establish Builder save/reopen acceptance.
+
+Core's default tests cover section anchors and appearance. Compatibility with
+previously saved page-local navigation/footer metadata is covered by the opt-in
+`benri_homepage_starters_render_with_real_components` test; use the `--ignored`
+command in the website integration instructions above. Starter initialization
+creates one selected homepage. Builder tests execute
+the actual appearance runtime with browser API doubles (storage errors, OS
+changes and cross-tab events). The opt-in homepage render test above exercises
+all controls with the real WASM components. Final acceptance still needs a live
+Builder save/reopen and published EN/PL pages at desktop/mobile widths, including
+keyboard navigation, scroll offsets and both color modes.
+
+`npm --prefix builder run test:appearance-e2e` builds real CTA Section, Feature
+Grid and navigation render fixtures and checks their computed backgrounds and
+button text through light → dark → light, including neutral gradient stops and
+preserved brand colors. It requires headless Chrome with working browser sockets.
+This fixture is separate from live Builder and saved-page acceptance.

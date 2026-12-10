@@ -114,3 +114,45 @@ have their own draft/published state; this is separate from saving a page layout
 Data-rendering components resolve records through their declared plugin
 capabilities/dependencies. For component and data-model changes, use the
 [plugin guide](../plugins/README.md).
+
+## Section navigation and visitor appearance
+
+In a navigation menu item's settings, choose **Scroll to section**, then select
+the section. Alternatively, choose **Open URL** to enter a path or website
+address and choose whether it opens in the same or a new tab. Only the fields
+for the selected action are shown. Changing the action clears the old destination.
+The picker lists saved block/container IDs and stores the page path with the
+fragment, so a shared menu also works from another page. Container settings show
+its **Section link** for use in buttons. Keep node IDs stable when editing JSON.
+The public renderer supplies block anchors, measures navigation height for the
+scroll offset, respects reduced motion, and closes the mobile menu on link use.
+
+Website multilingual authoring and a language switcher are deferred to a separate
+plugin PR. The launch uses one content language. Builder's English/Polish
+interface and the separate documentation language choices remain available.
+
+Under **Navigation → Elements**, use **+ → Appearance switch** to add the public
+sun/moon toggle for light and dark appearance. Click its row or the switch on the canvas to choose
+the default appearance with tiles. Remove the element to hide the switch. It is
+rendered by the navigation component in both Builder and public pages, including
+mobile navigation. Shared navigation makes the setting apply across pages;
+localized pages with their own navigation retain independent settings.
+The selection is stored in this site's browser local storage, applied before
+painting and synchronized between tabs. The System default follows OS changes
+until the visitor uses the toggle; clicking then remembers their explicit light
+or dark choice.
+This is independent of Builder's own appearance preference. The renderer sets
+`data-cms-appearance="light|dark"` on `html` and uses the installed **Dark**
+theme’s palette for dark appearance. If that theme is unavailable, the bundled
+Dark palette is used. Light appearance keeps the active website theme.
+Benri's product theme also adapts its starter's authored colors. Other themes or
+custom component colors may need CSS using this attribute. CTA Section, Feature
+Grid and navigation CTA buttons adapt saved pale neutral backgrounds to dark
+surfaces, including neutral gradient stops, while retaining the exact original
+light colors. Saturated brand colors, dark backgrounds, images, transparent
+colors and existing CSS variables remain authored values. Feature Grid’s standard
+color-background variant retains its previous theme surface in both appearances;
+legacy saved navy or pink values do not change that surface. Its gradients and
+per-card overrides retain their existing behavior. Old page-level
+`appearance` settings remain a fallback until navigation defines its own setting.
+Existing sites add the element explicitly; the Benri starter includes it by default.

@@ -265,9 +265,14 @@ impl Renderer {
             preview_mode
         );
 
+        // A render started before a theme reload may finish afterwards. Keep its
+        // result in the old revision so it cannot repopulate the current cache.
+        let cache_id = format!("{}:{page_id}", self.theme_registry.revision());
+
         // Try cache first (only for non-preview requests)
         if !preview_mode {
-            if let Some(cached_html) = self.page_cache.get(page_id, &route_params, &query_params) {
+            if let Some(cached_html) = self.page_cache.get(&cache_id, &route_params, &query_params)
+            {
                 tracing::debug!("render_page: cache hit for page_id={}", page_id);
                 return Ok(cached_html);
             }
@@ -301,7 +306,7 @@ impl Renderer {
         // Cache the result (only for non-preview requests)
         if !preview_mode {
             self.page_cache
-                .set(page_id, &route_params, &query_params, html.clone());
+                .set(&cache_id, &route_params, &query_params, html.clone());
         }
 
         Ok(html)
@@ -340,6 +345,27 @@ impl Renderer {
     ) -> Result<String> {
         // Pre-allocate HTML buffer (typical page ~16KB)
         let mut html = String::with_capacity(16384);
+        // Compatibility with page-local navigation/footer saved during the earlier preview.
+        let localized_elements = layout.get("localization").and_then(|value| value.get("site_elements"));
+        let site_elements = site_elements.or(localized_elements);
+        let mut navigation_data =
+            match site_elements.and_then(|elements| elements.get("navigation")) {
+                Some(navigation) => navigation.clone(),
+                None => self
+                    .settings_db
+                    .get_setting(SITE_NAVIGATION_SETTING)?
+                    .and_then(|raw| serde_json::from_str::<Value>(&raw).ok())
+                    .unwrap_or_else(|| serde_json::json!({})),
+            };
+        if !navigation_data.is_object() {
+            navigation_data = serde_json::json!({});
+        }
+        navigation_data["appearance_language"] =
+            Value::String(crate::site_identity::page_language(layout).to_string());
+        let appearance = crate::site_appearance::resolve_navigation(&navigation_data, layout);
+        if let Some(settings) = appearance.get("appearance") {
+            navigation_data["appearance"] = settings.clone();
+        }
 
         // Collect all plugins used in this layout for theme CSS
         let mut used_plugins = HashSet::new();
@@ -373,8 +399,11 @@ impl Renderer {
         let plugin_ids: Vec<&str> = used_plugins.iter().map(|s| s.as_str()).collect();
 
         // Start HTML document
-        html.push_str("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n");
+        let language = crate::site_identity::page_language(layout);
+        html.push_str(&format!("<!DOCTYPE html>\n<html lang=\"{}\">\n<head>\n", escape_html(&language)));
         html.push_str("<meta charset=\"UTF-8\">\n");
+        let dark_theme = self.theme_registry.get_theme("dark-theme").await;
+        html.push_str(&crate::site_appearance::render_head(&appearance, dark_theme.as_ref().map(|theme| &theme.config.colors)));
         html.push_str(
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n",
         );
@@ -486,6 +515,7 @@ impl Renderer {
             }
         }
 
+        html.push_str(crate::site_navigation::CONTROL_STYLES);
         html.push_str("</head>\n<body>\n");
 
         if !hide_navigation {
@@ -496,8 +526,8 @@ impl Renderer {
                     SITE_NAVIGATION_SETTING,
                     &route_params,
                     &query_params,
-                    false,
-                    site_elements.and_then(|elements| elements.get("navigation")),
+                    preview_mode && site_elements.is_some(),
+                    Some(&navigation_data),
                 )
                 .await
             {
@@ -533,7 +563,7 @@ impl Renderer {
                     SITE_FOOTER_SETTING,
                     &route_params,
                     &query_params,
-                    false,
+                    preview_mode && site_elements.is_some(),
                     site_elements.and_then(|elements| elements.get("footer")),
                 )
                 .await
@@ -553,6 +583,7 @@ impl Renderer {
             }
         }
 
+        html.push_str(crate::site_navigation::NAVIGATION_RUNTIME);
         html.push_str("\n</body>\n</html>");
         Ok(html)
     }
@@ -734,11 +765,12 @@ impl Renderer {
             "data": data,
         });
 
-        self.render_block(
+        self.render_block_with_site_data(
             &block,
             route_params,
             query_params,
-            preview_mode || override_data.is_some(),
+            preview_mode,
+            true,
         )
         .await
     }
@@ -928,8 +960,10 @@ impl Renderer {
                     Ok(html)
                 }
                 RenderPlan::Block { node } => {
-                    self.render_block(&node, route_params, query_params, preview_mode)
-                        .await
+                    let fragment = self.render_block(&node, route_params, query_params, preview_mode).await?;
+                    if let Some(id) = node.get("id").and_then(Value::as_str).filter(|id| !id.is_empty()) {
+                        Ok(crate::site_navigation::add_block_anchor(&fragment, id))
+                    } else { Ok(fragment) }
                 }
             }
         })
@@ -1050,6 +1084,17 @@ impl Renderer {
         query_params: &HashMap<String, String>,
         preview_mode: bool,
     ) -> Result<String> {
+        self.render_block_with_site_data(block, route_params, query_params, preview_mode, false).await
+    }
+
+    async fn render_block_with_site_data(
+        &self,
+        block: &Value,
+        route_params: &HashMap<String, String>,
+        query_params: &HashMap<String, String>,
+        preview_mode: bool,
+        resolved_site_data: bool,
+    ) -> Result<String> {
         let plugin_id = block
             .get("plugin")
             .and_then(|v| v.as_str())
@@ -1081,7 +1126,7 @@ impl Renderer {
                 }
             }
         }
-        if !preview_mode && (plugin_id == "nav-bar" || plugin_id == "footer") {
+        if !preview_mode && !resolved_site_data && (plugin_id == "nav-bar" || plugin_id == "footer") {
             let setting_key = if plugin_id == "nav-bar" {
                 SITE_NAVIGATION_SETTING
             } else {

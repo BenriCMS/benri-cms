@@ -20,6 +20,15 @@ before saving.
 For recent layout changes, click outside any text field and use **Ctrl+Z**
 (**Command+Z** on a Mac) to undo. This editing history is temporary; it is not
 a saved backup of earlier versions of your website.
+## Edit Feature Grid text
+
+Double-click a Feature Grid heading, subtitle, description, card title,
+card description, or link label to edit it directly on the canvas. You can also
+focus the text with Tab and press Enter or F2. Press Enter or click outside to
+apply the edit; Escape cancels it. In descriptions, Shift+Enter adds a line break.
+Card text is also available in the sidebar alongside its styling controls.
+Choose **Save Page** to save these changes to the website.
+
 ## Create a new page
 
 Creating a page adds it at the address you choose. It is not a private draft.
@@ -46,3 +55,17 @@ existing page without checking its menu links and any links shared elsewhere.
 To remove a whole page, return to **Pages** and use its **Delete** action. Check
 the page name carefully. There is no page-version restore screen; ask your
 website administrator about recovery if you remove something by mistake.
+
+## Link page sections
+
+Select a navigation menu item and choose **Scroll to section**, then pick the
+section. To open another page or website, choose **Open URL** and enter its
+address instead. Switching between these actions clears the old destination.
+Save the page and test the link in Preview.
+
+In **Navigation → Elements**, choose **+ → Appearance switch**. The switch
+appears in navigation on the canvas. Click it or its element row to choose the
+initial appearance: System, Light or Dark. Save the page, then try the switch on
+the public page: use the sun/moon toggle to change between light and dark.
+Visitors' browsers remember their choices. Remove the navigation
+element to hide it. Check custom colors in both appearances.

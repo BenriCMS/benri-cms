@@ -277,13 +277,13 @@
 
 /* ===== Button Variants - Light Text Mode ===== */
 .cta-section--text-light .cta-section__button--primary {
-  background: #ffffff;
-  color: var(--theme-text, #1a1a2e);
-  border-color: #ffffff;
+  background: var(--cta-btn-bg, var(--cms-dark-surface-elevated, #ffffff));
+  color: var(--cta-legacy-btn-color, var(--theme-text, #1a1a2e));
+  border-color: var(--cta-btn-border-color, var(--cms-dark-border, #ffffff));
 }
 
 .cta-section--text-light .cta-section__button--primary:hover {
-  background: rgba(255, 255, 255, 0.9);
+  background: var(--cta-btn-bg, var(--cms-dark-surface, rgba(255, 255, 255, 0.9)));
   transform: translateY(-2px);
   box-shadow: 0 8px 24px -8px rgba(0, 0, 0, 0.3);
 }
@@ -337,14 +337,14 @@
 
 /* ===== Button Variants - Dark Text Mode ===== */
 .cta-section--text-dark .cta-section__button--primary {
-  background: var(--theme-primary, #6366f1);
-  color: #ffffff;
+  background: var(--cta-btn-bg, var(--theme-primary, #6366f1));
+  color: var(--cta-btn-color, var(--cms-primary-foreground, #ffffff));
   border-color: var(--theme-primary, #6366f1);
 }
 
 .cta-section--text-dark .cta-section__button--primary:hover {
-  background: color-mix(in srgb, var(--theme-primary, #6366f1) 85%, black);
-  border-color: color-mix(in srgb, var(--theme-primary, #6366f1) 85%, black);
+  background: color-mix(in srgb, var(--cta-btn-bg, var(--theme-primary, #6366f1)) 85%, black);
+  border-color: color-mix(in srgb, var(--cta-btn-bg, var(--theme-primary, #6366f1)) 85%, black);
   transform: translateY(-2px);
   box-shadow: 0 8px 24px -8px
     color-mix(in srgb, var(--theme-primary, #6366f1) 40%, transparent);
@@ -402,7 +402,7 @@
 /* ===== Navbar-style CTA Button Controls ===== */
 .cta-section__button--style-solid {
   background: var(--cta-btn-bg, var(--theme-primary, #2563eb));
-  color: var(--cta-btn-color, #ffffff);
+  color: var(--cta-btn-color, var(--cms-primary-foreground, #ffffff));
   border-color: var(--cta-btn-border-color, transparent);
 }
 
@@ -412,7 +412,7 @@
     var(--cta-btn-bg, var(--theme-primary, #2563eb)) 90%,
     black
   );
-  color: var(--cta-btn-color, #ffffff);
+  color: var(--cta-btn-color, var(--cms-primary-foreground, #ffffff));
   transform: translateY(calc(-1 * var(--cta-btn-elevation, 1px)));
   box-shadow: 0 calc(var(--cta-btn-elevation, 1px) + 4px)
     calc(var(--cta-btn-shadow, 2px) + 10px) rgba(15, 23, 42, 0.22);
@@ -461,13 +461,13 @@
       var(--theme-secondary, #7c3aed)
     )
   );
-  color: var(--cta-btn-color, #ffffff);
+  color: var(--cta-btn-color, var(--cms-primary-foreground, #ffffff));
   border-color: var(--cta-btn-border-color, transparent);
 }
 
 .cta-section__button--style-gradient:hover {
   filter: brightness(0.95);
-  color: var(--cta-btn-color, #ffffff);
+  color: var(--cta-btn-color, var(--cms-primary-foreground, #ffffff));
   transform: translateY(calc(-1 * var(--cta-btn-elevation, 4px)));
   box-shadow: 0 calc(var(--cta-btn-elevation, 4px) + 4px)
     calc(var(--cta-btn-shadow, 12px) + 10px) rgba(15, 23, 42, 0.24);
@@ -1012,31 +1012,6 @@
   opacity: 1 !important;
   transform: none !important;
   animation: none !important;
-}
-
-/* ===== Dark Mode ===== */
-@media (prefers-color-scheme: dark) {
-  .cta-section--text-dark {
-    color: var(--theme-text, #f1f5f9);
-  }
-
-  .cta-section--text-dark .cta-section__headline {
-    color: var(--theme-text, #f1f5f9);
-  }
-
-  .cta-section--text-dark .cta-section__description {
-    color: var(--theme-text-muted, #94a3b8);
-  }
-
-  .cta-section--text-dark .cta-section__button--secondary {
-    background: var(--theme-surface-elevated, #334155);
-    color: var(--theme-text, #f1f5f9);
-    border-color: var(--theme-border, rgba(255, 255, 255, 0.1));
-  }
-
-  .cta-section--text-dark .cta-section__button--secondary:hover {
-    background: var(--theme-surface, #475569);
-  }
 }
 
 /* ===== Responsive ===== */

@@ -13,6 +13,10 @@ export interface Page {
 export interface PageLayout {
   title?: string;
   browser_title?: string;
+  lang?: string;
+  /** Compatibility only: preserve already saved page-local site elements. */
+  localization?: { site_elements?: SiteElements; [key: string]: unknown };
+  appearance?: { enabled: boolean; default_mode: 'system' | 'light' | 'dark' };
   seo?: PageSeoSettings;
   styles?: string[];
   hideNavigation?: boolean;

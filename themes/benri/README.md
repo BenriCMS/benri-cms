@@ -22,12 +22,17 @@ stock photos or third-party artwork are required.
    changing shared settings.
 5. Edit the hero, feature grid and FAQ with their existing controls. Navigation
    and footer use the shared site-element controls. The editor screenshot and
-   hosting comparison are Raw HTML blocks; edit their markup through the Raw
-   HTML controls. Workflow and
-   developer copy use existing Feature Grid and Text Block controls.
+   hosting comparison and developer section are Raw HTML blocks; edit their
+   markup through the Raw HTML controls. Workflow uses Feature Grid and Text
+   Block controls.
 6. Open the saved public page at desktop and mobile widths; check keyboard
    navigation, FAQ behavior and all links. Saving a template file does not
    update pages previously created from it.
+
+When opening an older page in Builder, the starter's `benri-developers` Text
+Block is converted to Raw HTML while preserving its current HTML. Save the page
+to persist this conversion. It cannot restore layout markup already removed by
+the rich-text editor; use your backup if that has already happened.
 
 The template stores navigation and footer defaults in top-level `site_elements`,
 separate from its page `layout`. Navigation and footer are shared site elements,
@@ -65,10 +70,12 @@ interactive editor or a visitor demo. Refresh the capture when the editor change
 - Self-hosting, source and status links currently use the project's GitHub
   repository so they are usable before the documentation domain launches.
 
-Both language templates contain complete, independent content. They do not
-install a language switcher or create a translated page automatically. If
-publishing both, create the second page at an explicit path and add matching
-navigation links after both pages exist.
+The English and Polish templates are alternative single-language starters.
+`init-starter-site benri benri-home` creates one English homepage at `/`;
+`benri-home-pl` creates one Polish homepage instead. Neither creates additional
+language versions or a language switcher. Both include the navigation appearance
+toggle. Rerunning initialization preserves existing saved content.
+Website internationalization is deferred to a separate plugin PR after launch.
 
 ## Verification boundaries
 

@@ -24,10 +24,16 @@ macro_rules! unused_methods {
 }
 
 #[derive(Default)]
-struct Settings(RwLock<HashMap<String, String>>);
+struct Settings(
+    RwLock<HashMap<String, String>>,
+    std::sync::atomic::AtomicBool,
+);
 
 impl SettingsRepository for Settings {
     fn get_setting(&self, key: &str) -> Result<Option<String>> {
+        if key == "site_navigation" && self.1.load(std::sync::atomic::Ordering::Relaxed) {
+            anyhow::bail!("Navigation settings unavailable");
+        }
         Ok(self.0.read().unwrap().get(key).cloned())
     }
     fn set_setting(&self, key: &str, value: &str) -> Result<()> {
@@ -186,12 +192,18 @@ async fn benri_homepage_starters_render_with_real_components() {
     ] {
         let template = registry.get_template("benri", template_id).await.unwrap();
         let site_elements = template.site_elements.unwrap();
-        let fixture = Fixture::new(template.layout).await;
+        let mut layout = template.layout;
+        let language = crate::site_identity::page_language(&layout).to_string();
+        // Previously saved local navigation/footer remain authored page content.
+        layout["localization"] = json!({"site_elements":site_elements.clone()});
+        let fixture = Fixture::new(layout).await;
         for (field, setting) in [
             ("navigation", "site_navigation"),
             ("footer", "site_footer_block"),
         ] {
-            crate::api::save_site_element(&*fixture.settings, setting, &site_elements[field], true)
+            let mut global = site_elements[field].clone();
+            global["logo_text"] = json!("Global-only label");
+            crate::api::save_site_element(&*fixture.settings, setting, &global, true)
                 .unwrap();
         }
         fixture.themes.set_active_theme("benri").await.unwrap();
@@ -215,6 +227,14 @@ async fn benri_homepage_starters_render_with_real_components() {
                 .await
                 .unwrap();
             assert!(!html.contains("Render error"), "{html}");
+            assert!(!html.contains("Global-only label"), "Localized site elements must override global content");
+            assert!(html.contains(&format!("<html lang=\"{language}\">")));
+            assert!(!html.contains("cms-language-switcher"));
+            assert!(!html.contains("hreflang="));
+            assert!(html.contains("data-cms-appearance"));
+            assert_eq!(html.matches("data-cms-appearance role=\"switch\"").count(), 1);
+            assert!(html.contains("data-navbar-element-key=\"appearance\""));
+            assert!(html.contains("Release the scroll lock") || html.contains("closest(\"a[href]\")") || html.contains("closest('a[href]')"));
             assert!(
                 html.contains(title),
                 "Missing homepage title in {template_id}"
@@ -558,4 +578,57 @@ async fn external_wasm_component_still_renders_alongside_builtins() {
         .unwrap();
     assert!(builtin.contains("button__text"));
     assert_eq!(fixture.plugins.loaded_count().await, 1);
+}
+
+#[tokio::test]
+async fn saved_pages_preserve_anchors_and_appearance_without_language_switchers() {
+    let layout = json!({
+        "localization":{"language":"pl","translations":[
+            {"language":"en","page_id":"english"},
+            {"language":"de","page_id":"deleted"},
+            {"language":"fr","page_id":"mismatched"}
+        ]},
+        "appearance":{"enabled":true,"default_mode":"system"},
+        "root":{"type":"container","id":"root","flex":{},"children":[
+            {"type":"block","id":"section-features","plugin":"text-block","data":{"content":"Features"}}
+        ]}
+    });
+    let fixture = Fixture::new(layout).await;
+    for preview in [false, true] {
+        let html = fixture.renderer.render_page("fixture", HashMap::new(), HashMap::new(), preview).await.unwrap();
+        assert!(html.contains("<html lang=\"pl\">"));
+        assert!(!html.contains("hreflang="));
+        assert!(!html.contains("cms-language-switcher"));
+        assert!(!html.contains("href=\"/not-french\""));
+        assert!(!html.contains("hreflang=\"de\""));
+        assert!(html.contains("id=\"section-features\""), "{html}");
+        assert!(html.contains("cmsAppearanceDefault='system'"));
+    }
+}
+
+#[tokio::test]
+async fn supplied_navigation_skips_unavailable_global_navigation_setting() {
+    let layout = json!({"root": {"type": "container", "children": []}});
+    let fixture = Fixture::new(layout.clone()).await;
+    fixture
+        .settings
+        .1
+        .store(true, std::sync::atomic::Ordering::Relaxed);
+    let site_elements =
+        json!({"navigation": {"appearance": {"enabled": true, "default_mode": "dark"}}});
+    let html = fixture
+        .renderer
+        .render_unsaved_preview("fixture", "/builtin-fixture", &layout, Some(&site_elements))
+        .await
+        .unwrap();
+    assert!(html.contains("cmsAppearanceDefault"));
+    assert!(html.contains("dark"));
+    // The global setting remains the source of truth when no override exists.
+    assert!(
+        fixture
+            .renderer
+            .render_unsaved_preview("fixture", "/builtin-fixture", &layout, None)
+            .await
+            .is_err()
+    );
 }
