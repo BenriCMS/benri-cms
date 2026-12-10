@@ -1937,7 +1937,6 @@ function BlockRenderer({
   const { text } = useI18n();
   const plugin = plugins.find((p) => p.id === block.plugin);
   const [isTextBlockRichEditing, setIsTextBlockRichEditing] = useState(false);
-  const [faqAnswerEditingIndex, setFaqAnswerEditingIndex] = useState<number | null>(null);
   const [tabsContentEditingIndex, setTabsContentEditingIndex] = useState<
     number | null
   >(null);
@@ -1958,15 +1957,6 @@ function BlockRenderer({
     isEditingEnabled &&
     isTextBlockRichEditing &&
     block.plugin === 'text-block' &&
-    !!plugin;
-  const faqItems = Array.isArray(blockWithGlobalData.data?.items)
-    ? blockWithGlobalData.data.items
-    : [];
-  const showFaqAnswerRichEditor =
-    isEditingEnabled &&
-    faqAnswerEditingIndex !== null &&
-    block.plugin === 'faq' &&
-    Boolean(faqItems[faqAnswerEditingIndex]) &&
     !!plugin;
   const tabsItems = Array.isArray(blockWithGlobalData.data?.items)
     ? blockWithGlobalData.data.items
@@ -1999,7 +1989,6 @@ function BlockRenderer({
       !isEditingEnabled ||
       showInlineEditor ||
       showTextBlockRichEditor ||
-      showFaqAnswerRichEditor ||
       showTabsContentRichEditor,
   });
 
@@ -2060,16 +2049,6 @@ function BlockRenderer({
   useEffect(() => {
     if (
       !selected ||
-      block.plugin !== 'faq' ||
-      (faqAnswerEditingIndex !== null && !faqItems[faqAnswerEditingIndex])
-    ) {
-      setFaqAnswerEditingIndex(null);
-    }
-  }, [selected, block.plugin, faqAnswerEditingIndex, faqItems]);
-
-  useEffect(() => {
-    if (
-      !selected ||
       block.plugin !== 'tabs' ||
       (tabsContentEditingIndex !== null && !tabsItems[tabsContentEditingIndex])
     ) {
@@ -2100,7 +2079,6 @@ function BlockRenderer({
     isEditingEnabled &&
     !showInlineEditor &&
     !showTextBlockRichEditor &&
-    !showFaqAnswerRichEditor &&
     !showTabsContentRichEditor
       ? { ...attributes, ...guardedDragListeners }
       : {};
@@ -2198,50 +2176,6 @@ function BlockRenderer({
                 type="button"
                 className="ui-button ui-button--primary layout-block-rich-text-editor-save"
                 onClick={() => setIsTextBlockRichEditing(false)}
-              >
-                 {text("Save & close")} </button>
-            </div>
-          </div>
-        ) : showFaqAnswerRichEditor ? (
-          <div
-            className="layout-block-rich-text-editor faq-canvas-answer-editor"
-            onClick={(event) => event.stopPropagation()}
-            onDoubleClick={(event) => event.stopPropagation()}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape') {
-                event.preventDefault();
-                setFaqAnswerEditingIndex(null);
-              }
-              event.stopPropagation();
-            }}
-            onKeyUp={(event) => event.stopPropagation()}
-            onKeyPress={(event) => event.stopPropagation()}
-            onPointerDown={(event) => event.stopPropagation()}
-            onMouseDown={(event) => event.stopPropagation()}
-          >
-            <div className="faq-canvas-answer-editor__heading">
-               {text("Answer to:")} {faqItems[faqAnswerEditingIndex!]?.question || text("Question {number}", { number: faqAnswerEditingIndex! + 1 })}
-            </div>
-            <RichTextEditor
-              value={(faqItems[faqAnswerEditingIndex!]?.answer ?? '') as string}
-              onChange={(answer) => {
-                const items = [...faqItems];
-                items[faqAnswerEditingIndex!] = {
-                  ...items[faqAnswerEditingIndex!],
-                  answer,
-                };
-                onBlockUpdate?.(block.id, {
-                  ...(blockWithGlobalData.data || {}),
-                  items,
-                });
-              }}
-              placeholder={text("Write the answer here...")}
-            />
-            <div className="layout-block-rich-text-editor-actions">
-              <button
-                type="button"
-                className="ui-button ui-button--primary layout-block-rich-text-editor-save"
-                onClick={() => setFaqAnswerEditingIndex(null)}
               >
                  {text("Save & close")} </button>
             </div>
@@ -2373,10 +2307,6 @@ function BlockRenderer({
               onSelect();
               setIsTextBlockRichEditing(true);
             }}
-            onFaqAnswerInlineEdit={(index) => {
-              onSelect();
-              setFaqAnswerEditingIndex(index);
-            }}
             onTabsContentInlineEdit={(index) => {
               onSelect();
               setTabsContentEditingIndex(index);
@@ -2424,7 +2354,6 @@ interface BlockContentRendererProps {
     target: GalleryEditorTarget
   ) => void;
   onTextBlockInlineEdit?: () => void;
-  onFaqAnswerInlineEdit?: (index: number) => void;
   onTabsContentInlineEdit?: (index: number) => void;
   onTabsSelect?: () => void;
   onFaqSectionSelect?: () => void;
@@ -2448,7 +2377,6 @@ function BlockContentRenderer({
   galleryEditorTarget,
   onGalleryElementSelect,
   onTextBlockInlineEdit,
-  onFaqAnswerInlineEdit,
   onTabsContentInlineEdit,
   onTabsSelect,
   onFaqSectionSelect,
@@ -2492,7 +2420,6 @@ function BlockContentRenderer({
     onCounterElementSelect,
     onGalleryElementSelect,
     onTextBlockInlineEdit,
-    onFaqAnswerInlineEdit,
     onTabsContentInlineEdit,
     onTabsSelect,
     onFaqSectionSelect,
@@ -2512,7 +2439,6 @@ function BlockContentRenderer({
     onCounterElementSelect,
     onGalleryElementSelect,
     onTextBlockInlineEdit,
-    onFaqAnswerInlineEdit,
     onTabsContentInlineEdit,
     onTabsSelect,
     onFaqSectionSelect,
@@ -5607,7 +5533,7 @@ function BlockContentRenderer({
         panel.hidden = !open;
       }
     };
-    const faqQuestionEditors = new Map<HTMLElement, () => void>();
+    const faqTextEditors = new Map<HTMLElement, () => void>();
     const faqSectionTextEditors = new Map<HTMLElement, () => void>();
     const readFaqItems = () => {
       const data = latestBlockContentRef.current.blockData || {};
@@ -5693,56 +5619,71 @@ function BlockContentRenderer({
         '[data-faq-edit="answer"]'
       );
 
-      if (questionText) {
-        questionText.contentEditable = 'false';
-        questionText.spellcheck = true;
-        questionText.title = text("Click to edit this question");
-        const beginQuestionEditing = () => {
-          questionText.contentEditable = 'true';
-          questionText.dataset.faqEditing = 'true';
-          questionText.dataset.faqPreviousText = questionText.textContent || '';
-          questionText.focus();
+      for (const [field, textNode] of [
+        ['question', questionText],
+        ['answer', answerContent],
+      ] as const) {
+        if (!textNode) continue;
+        textNode.contentEditable = 'false';
+        textNode.spellcheck = true;
+        textNode.title = field === 'question'
+          ? text("Click to edit this question")
+          : text("Click to edit this answer");
+        const beginEditing = () => {
+          if (
+            !isEditingEnabled ||
+            !latestBlockContentRef.current.onBlockUpdate ||
+            textNode.dataset.faqEditing === 'true'
+          ) return;
+          const trigger = itemElement.querySelector<HTMLButtonElement>('[data-faq-trigger]');
+          if (field === 'answer' && trigger) setFaqOpen(trigger, true);
+          textNode.contentEditable = 'true';
+          textNode.dataset.faqEditing = 'true';
+          textNode.dataset.faqPreviousText = textNode.innerHTML;
+          textNode.focus();
           requestAnimationFrame(() => {
             const selection = window.getSelection();
             if (!selection) return;
             const range = document.createRange();
-            range.selectNodeContents(questionText);
+            range.selectNodeContents(textNode);
             range.collapse(false);
             selection.removeAllRanges();
             selection.addRange(range);
           });
         };
-        const finishQuestionEditing = (commit: boolean) => {
+        const finishEditing = (commit: boolean) => {
           if (commit) {
             const items = [...readFaqItems()];
             if (items[index]) {
               items[index] = {
                 ...items[index],
-                question: (questionText.textContent || '').trim() || translateSampleText('Question', language),
+                [field]: field === 'answer'
+                  ? textNode.innerHTML
+                  : (textNode.textContent || '').trim() || translateSampleText('Question', language),
               };
               updateFaqItems(items);
             }
           } else {
-            questionText.textContent = questionText.dataset.faqPreviousText || '';
+            textNode.innerHTML = textNode.dataset.faqPreviousText || '';
           }
-          questionText.contentEditable = 'false';
-          delete questionText.dataset.faqEditing;
+          textNode.contentEditable = 'false';
+          delete textNode.dataset.faqEditing;
         };
-        const handleQuestionKeyDown = (event: KeyboardEvent) => {
-          if (questionText.dataset.faqEditing !== 'true') return;
+        const handleTextKeyDown = (event: KeyboardEvent) => {
+          if (textNode.dataset.faqEditing !== 'true') return;
           event.stopPropagation();
           if (event.key === 'Enter') {
             event.preventDefault();
-            finishQuestionEditing(true);
-            questionText.blur();
+            finishEditing(true);
+            textNode.blur();
           } else if (event.key === 'Escape') {
             event.preventDefault();
-            finishQuestionEditing(false);
-            questionText.blur();
+            finishEditing(false);
+            textNode.blur();
           }
         };
-        const handleQuestionPaste = (event: ClipboardEvent) => {
-          if (questionText.dataset.faqEditing !== 'true') return;
+        const handleTextPaste = (event: ClipboardEvent) => {
+          if (textNode.dataset.faqEditing !== 'true') return;
           event.preventDefault();
           event.stopPropagation();
           document.execCommand(
@@ -5751,34 +5692,21 @@ function BlockContentRenderer({
             event.clipboardData?.getData('text/plain') || ''
           );
         };
-        const handleQuestionBlur = () => {
-          if (questionText.dataset.faqEditing === 'true') {
-            finishQuestionEditing(true);
+        const handleTextBlur = () => {
+          if (textNode.dataset.faqEditing === 'true') {
+            finishEditing(true);
           }
         };
-        questionText.addEventListener('keydown', handleQuestionKeyDown, true);
-        questionText.addEventListener('paste', handleQuestionPaste);
-        questionText.addEventListener('blur', handleQuestionBlur);
-        faqQuestionEditors.set(questionText, beginQuestionEditing);
+        textNode.addEventListener('keydown', handleTextKeyDown, true);
+        textNode.addEventListener('paste', handleTextPaste);
+        textNode.addEventListener('blur', handleTextBlur);
+        faqTextEditors.set(textNode, beginEditing);
         faqInteractionCleanup.push(() => {
-          questionText.contentEditable = 'false';
-          questionText.removeEventListener('keydown', handleQuestionKeyDown, true);
-          questionText.removeEventListener('paste', handleQuestionPaste);
-          questionText.removeEventListener('blur', handleQuestionBlur);
+          textNode.contentEditable = 'false';
+          textNode.removeEventListener('keydown', handleTextKeyDown, true);
+          textNode.removeEventListener('paste', handleTextPaste);
+          textNode.removeEventListener('blur', handleTextBlur);
         });
-      }
-
-      if (answerContent) {
-        answerContent.title = text("Double-click to edit this answer");
-        const handleAnswerDoubleClick = (event: MouseEvent) => {
-          event.preventDefault();
-          event.stopPropagation();
-          latestBlockContentRef.current.onFaqAnswerInlineEdit?.(index);
-        };
-        answerContent.addEventListener('dblclick', handleAnswerDoubleClick);
-        faqInteractionCleanup.push(() =>
-          answerContent.removeEventListener('dblclick', handleAnswerDoubleClick)
-        );
       }
     });
 
@@ -5786,7 +5714,7 @@ function BlockContentRenderer({
       const editorStyle = document.createElement('style');
       editorStyle.textContent = `
         [data-faq-edit="question"] { cursor: text; }
-        [data-faq-edit="question"][contenteditable="true"], [data-faq-edit="label"][contenteditable="true"], [data-faq-edit="heading"][contenteditable="true"], [data-faq-edit="description"][contenteditable="true"], [data-faq-category-name][contenteditable="true"] { outline: 2px solid #2563eb; outline-offset: 3px; }
+        [data-faq-edit="answer"][contenteditable="true"], [data-faq-edit="question"][contenteditable="true"], [data-faq-edit="label"][contenteditable="true"], [data-faq-edit="heading"][contenteditable="true"], [data-faq-edit="description"][contenteditable="true"], [data-faq-category-name][contenteditable="true"] { outline: 2px solid #2563eb; outline-offset: 3px; }
         [data-faq-edit="label"], [data-faq-edit="heading"], [data-faq-edit="description"], [data-faq-category-name] { cursor: text; }
         [data-faq-edit="answer"] { cursor: text; }
         .faq__editor-controls { display: flex; justify-content: flex-end; gap: .35rem; padding: .3rem .5rem; border-bottom: 1px dashed #cbd5e1; background: #f8fafc; }
@@ -6021,7 +5949,8 @@ function BlockContentRenderer({
           });
           updateFaqItems(items);
       } else if (action === 'edit-answer' && Number.isInteger(index)) {
-        latestBlockContentRef.current.onFaqAnswerInlineEdit?.(index);
+        const answer = faqItems.find(item => Number(item.dataset.faqItemIndex) === index)?.querySelector<HTMLElement>('[data-faq-edit="answer"]');
+        if (answer) faqTextEditors.get(answer)?.();
       } else if (action === 'add-label' || action === 'add-description') {
         const data = latestBlockContentRef.current.blockData || {};
         latestBlockContentRef.current.onBlockUpdate?.(block.id, {
@@ -6079,13 +6008,14 @@ function BlockContentRenderer({
         }
         return;
       }
-      const faqQuestionText = target.closest<HTMLElement>(
-        '[data-faq-edit="question"]'
+      const faqText = target.closest<HTMLElement>(
+        '[data-faq-edit="question"], [data-faq-edit="answer"]'
       );
-      if (block.plugin === 'faq' && faqQuestionText) {
-        e.preventDefault();
+      if (block.plugin === 'faq' && faqText) {
+        // Keep native caret placement and text selection once editing has begun.
+        if (faqText.dataset.faqEditing !== 'true') e.preventDefault();
         e.stopPropagation();
-        faqQuestionEditors.get(faqQuestionText)?.();
+        faqTextEditors.get(faqText)?.();
         return;
       }
       const faqSectionText = target.closest<HTMLElement>(

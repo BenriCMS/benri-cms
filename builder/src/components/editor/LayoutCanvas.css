@@ -973,7 +973,6 @@
   margin: 0;
 }
 
-.faq-canvas-answer-editor__heading,
 .tabs-canvas-content-editor__heading {
   margin-bottom: 0.6rem;
   color: var(--text-muted, #64748b);
