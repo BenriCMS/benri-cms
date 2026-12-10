@@ -210,10 +210,72 @@
         },
         {
           "type": "block",
-          "id": "benri-pricing",
-          "plugin": "raw-html",
+          "id": "hosting",
+          "plugin": "data-table",
           "data": {
-            "html": "<section id=\"hosting\" class=\"benri-hosting\" aria-labelledby=\"benri-hosting-title\"><div class=\"benri-section-heading\"><p class=\"benri-eyebrow\">TWÓJ WYBÓR HOSTINGU</p><h2 id=\"benri-hosting-title\">Bezpłatny CMS. Hosting po Twojemu.</h2><p>Wszystkie funkcje CMS-a należą do bezpłatnej wersji self-hosted. W BenriCMS Cloud zapłacisz za hosting i jego obsługę.</p></div><div class=\"benri-plans\"><article class=\"benri-plan\"><p class=\"benri-plan-name\">Self-hosted</p><h3>Za darmo. Na zawsze.</h3><p>Pełny CMS na wybranej przez Ciebie infrastrukturze.</p><ul><li>Wszystkie funkcje CMS-a</li><li>Edytor wizualny i gotowe szablony</li><li>Własna baza danych i pliki</li><li>Bez abonamentu za oprogramowanie</li></ul><a class=\"benri-link-button\" href=\"https://docs.benri.com/self-hosting/\">Hostuj samodzielnie za darmo ↗</a><p class=\"benri-plan-note\">Bez opłat za oprogramowanie. Koszty własnego serwera i domeny pozostają po Twojej stronie.</p></article><article class=\"benri-plan benri-plan-cloud\"><div class=\"benri-plan-title\"><p class=\"benri-plan-name\">BenriCMS Cloud</p><span class=\"benri-status\">W przygotowaniu</span></div><h3>Hosting z obsługą</h3><p>To samo BenriCMS, z hostingiem pod naszą opieką.</p><ul><li>Plany oparte na zasobach</li><li>Aktualizacje i kopie zapasowe</li><li>Uruchomienie strony i własna domena</li><li>Tworzenie w demo przed wyborem hostingu</li></ul><p class=\"benri-cloud-notice\">Hosting z obsługą, płatności i publikacja w naszym hostingu nie są jeszcze dostępne. Plany i ceny podamy przed uruchomieniem usługi.</p></article></div></section>"
+            "title": "Bezpłatny CMS. Hosting po Twojemu.",
+            "subtitle": "Wszystkie funkcje CMS-a należą do bezpłatnej wersji self-hosted. W BenriCMS Cloud zapłacisz za hosting i jego obsługę.",
+            "plans": [
+              {
+                "name": "Self-hosted",
+                "primary_value": "Za darmo. Na zawsze.",
+                "description": "Pełny CMS na wybranej przez Ciebie infrastrukturze.",
+                "bullet_list": "Wszystkie funkcje CMS-a\nEdytor wizualny i gotowe szablony\nWłasna baza danych i pliki\nBez abonamentu za oprogramowanie",
+                "note": "Bez opłat za oprogramowanie. Koszty własnego serwera i domeny pozostają po Twojej stronie.",
+                "highlighted": false,
+                "highlight_label": "",
+                "highlight_variant": "outline",
+                "cta_label": "Hostuj samodzielnie za darmo ↗",
+                "cta_url": "https://docs.benri.com/self-hosting/",
+                "heading_elements": [
+                  "name",
+                  "value",
+                  "description",
+                  "list",
+                  "cta",
+                  "note"
+                ]
+              },
+              {
+                "name": "BenriCMS Cloud",
+                "primary_value": "Hosting z obsługą",
+                "description": "To samo BenriCMS, z hostingiem pod naszą opieką.",
+                "bullet_list": "Plany oparte na zasobach\nAktualizacje i kopie zapasowe\nUruchomienie strony i własna domena\nTworzenie w demo przed wyborem hostingu",
+                "note": "Hosting z obsługą, płatności i publikacja w naszym hostingu nie są jeszcze dostępne. Plany i ceny podamy przed uruchomieniem usługi.",
+                "highlighted": true,
+                "highlight_label": "W przygotowaniu",
+                "highlight_variant": "outline",
+                "cta_label": "",
+                "cta_url": "",
+                "heading_elements": [
+                  "name",
+                  "badge",
+                  "value",
+                  "description",
+                  "list",
+                  "note"
+                ]
+              }
+            ],
+            "features": [],
+            "desktop_layout": "cards",
+            "tablet_layout": "cards",
+            "mobile_layout": "cards",
+            "sticky_header": false,
+            "bordered": false,
+            "border_radius": 22,
+            "custom_class": "benri-hosting",
+            "heading_styles": {
+              "option_name": {
+                "font_size": 15,
+                "font_weight": "700"
+              },
+              "option_value": {
+                "font_size": 36,
+                "font_weight": "700"
+              }
+            },
+            "eyebrow": "TWÓJ WYBÓR HOSTINGU"
           }
         },
         {

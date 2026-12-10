@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Plugin } from '../../../../api/client';
 import DynamicForm from '../../../form/DynamicForm';
 import SliderControl from '../../../ui/SliderControl';
+import { Input, Textarea } from '../../../ui/primitives';
 import PluginElementTree from '../PluginElementTree';
 import {
   addFeature,
@@ -47,13 +48,13 @@ const VALUE_TYPES: Array<[ComparisonValue['type'], string]> = [
 ];
 const HEADING_ELEMENTS: Array<[string, string]> = [
   ['value_label', 'Value label'], ['value', 'Main value'], ['value_note', 'Value context'],
-  ['description', 'Short description'], ['badge', 'Highlight badge'], ['cta', 'Button'],
+  ['list', 'Bullet list'], ['note', 'Option note'], ['description', 'Short description'], ['badge', 'Highlight badge'], ['cta', 'Button'],
 ];
 const HEADING_STYLE_ELEMENTS: Array<[string, string]> = [
   ['option_name', 'Option name'], ['option_value_label', 'Value label'],
   ['option_value', 'Main value'], ['option_value_note', 'Value context'],
   ['option_description', 'Description'], ['option_badge', 'Highlight badge'],
-  ['option_cta', 'Button label'],
+  ['option_list', 'Bullet list'], ['option_note', 'Option note'], ['option_cta', 'Button label'],
 ];
 const TABLE_TEXT_STYLE_ELEMENTS: Array<[string, string]> = [
   ['table_column_heading', 'Left column heading'],
@@ -171,6 +172,7 @@ export default function DataTableSettingsEditor({ plugin, data, selectedOptionIn
     const defaults: Record<string, any> = {
       value_label: { primary_value_label: translateSampleText("Value", language) }, value: { primary_value: translateSampleText("Sample value", language) },
       value_note: { primary_value_note: translateSampleText("Edit the value context", language) }, description: { description: translateSampleText("A short description of this option.", language) },
+      list: { bullet_list: text('First list item') }, note: { note: text('Add a note for this option.') },
       badge: { highlighted: true, highlight_label: translateSampleText("Popular", language) }, cta: { cta_label: translateSampleText("Learn more", language) },
     };
     updatePlanAt(index, { ...plan, ...(defaults[key] || {}), heading_elements: [...headingOrder(plan), key] });
@@ -251,6 +253,8 @@ export default function DataTableSettingsEditor({ plugin, data, selectedOptionIn
           if (key === 'value') return <label className="data-table-settings-editor__field"><span>{text("Main value")}</span><input className="ui-field-input" value={plan.primary_value} onChange={(event) => updatePlanAt(activeHeadingStyle.planIndex, { ...plan, primary_value: event.target.value })} /></label>;
           if (key === 'value_note') return <label className="data-table-settings-editor__field"><span>{text("Visible context")}</span><input className="ui-field-input" value={plan.primary_value_note} onChange={(event) => updatePlanAt(activeHeadingStyle.planIndex, { ...plan, primary_value_note: event.target.value })} /></label>;
           if (key === 'description') return <label className="data-table-settings-editor__field"><span>{text("Description")}</span><textarea className="ui-field-input" rows={2} value={plan.description} onChange={(event) => updatePlanAt(activeHeadingStyle.planIndex, { ...plan, description: event.target.value })} /></label>;
+          if (key === 'list') return <label className="data-table-settings-editor__field"><span>{text("Bullet list")}</span><small>{text("Write one item per line. Each option has its own list.")}</small><Textarea className="ui-field-input" rows={6} value={plan.bullet_list} onChange={(event) => updatePlanAt(activeHeadingStyle.planIndex, { ...plan, bullet_list: event.target.value })} /></label>;
+          if (key === 'note') return <label className="data-table-settings-editor__field"><span>{text("Option note")}</span><Textarea className="ui-field-input" rows={3} value={plan.note} onChange={(event) => updatePlanAt(activeHeadingStyle.planIndex, { ...plan, note: event.target.value })} /></label>;
           if (key === 'badge') return <label className="data-table-settings-editor__field"><span>{text("Badge text")}</span><input className="ui-field-input" value={plan.highlight_label} onChange={(event) => updatePlanAt(activeHeadingStyle.planIndex, { ...plan, highlight_label: event.target.value })} /></label>;
           if (key === 'cta') return <><label className="data-table-settings-editor__field"><span>{text("Button label")}</span><input className="ui-field-input" value={plan.cta_label} onChange={(event) => updatePlanAt(activeHeadingStyle.planIndex, { ...plan, cta_label: event.target.value })} /></label><label className="data-table-settings-editor__field"><span>{text("Button link")}</span><input className="ui-field-input" type="url" value={plan.cta_url} onChange={(event) => updatePlanAt(activeHeadingStyle.planIndex, { ...plan, cta_url: event.target.value })} /></label></>;
           return null;
@@ -293,6 +297,7 @@ export default function DataTableSettingsEditor({ plugin, data, selectedOptionIn
 
       {activeSection === 'options' && <div className="data-table-settings-editor__content">
         {!selectedOption && <>
+        <label className="data-table-settings-editor__field"><span>{text("Eyebrow")}</span><Input className="ui-field-input" value={mergedData.eyebrow || ''} onChange={(event) => updateData({ eyebrow: event.target.value })} /></label>
         <label className="data-table-settings-editor__field"><span>{text("Section title")}</span>
           <input className="ui-field-input" value={mergedData.title || ''} onChange={(event) => updateData({ title: event.target.value })} />
         </label>
@@ -352,7 +357,7 @@ export default function DataTableSettingsEditor({ plugin, data, selectedOptionIn
                       const element = key === 'name' ? ['option_name', 'Option name', plan.name] : [
                         `option_${key}`,
                         HEADING_ELEMENTS.find(([known]) => known === key)?.[1] || key,
-                        key === 'value_label' ? plan.primary_value_label : key === 'value' ? plan.primary_value : key === 'value_note' ? plan.primary_value_note : key === 'description' ? plan.description : key === 'badge' ? plan.highlight_label : key === 'cta' ? plan.cta_label : '',
+                        key === 'value_label' ? plan.primary_value_label : key === 'value' ? plan.primary_value : key === 'value_note' ? plan.primary_value_note : key === 'description' ? plan.description : key === 'list' ? plan.bullet_list : key === 'note' ? plan.note : key === 'badge' ? plan.highlight_label : key === 'cta' ? plan.cta_label : '',
                       ];
                       return [key, {
                         key,
@@ -481,7 +486,7 @@ export default function DataTableSettingsEditor({ plugin, data, selectedOptionIn
               <div className="data-table-settings-editor__actions">
                 <button type="button" disabled={featureIndex === 0} onClick={() => moveComparisonPoint(featureIndex, featureIndex - 1)}>{text("Move up")}</button>
                 <button type="button" disabled={featureIndex === model.features.length - 1} onClick={() => moveComparisonPoint(featureIndex, featureIndex + 1)}>{text("Move down")}</button>
-                <button type="button" className="data-table-settings-editor__remove" disabled={model.features.length <= 1} onClick={() => removeComparisonPoint(featureIndex)}>{text("Remove comparison point")}</button>
+                <button type="button" className="data-table-settings-editor__remove" onClick={() => removeComparisonPoint(featureIndex)}>{text("Remove comparison point")}</button>
               </div>
             </div>
           </details>)}

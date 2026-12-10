@@ -104,3 +104,10 @@
   .plan-comparison__tooltip > div { border-color: CanvasText; }
   .plan-comparison__cta { border: 1px solid ButtonText; }
 }
+
+.plan-comparison__list { margin: 1rem 0; padding-left: 1.4rem; font-size: 0.9rem; font-weight: 400; line-height: 1.6; }
+.plan-comparison__list li + li { margin-top: 0.4rem; }
+.plan-comparison__note { margin: 1rem 0 0; color: var(--theme-text-muted, #475569); font-size: 0.8rem; font-weight: 400; line-height: 1.6; white-space: pre-line; }
+.plan-comparison__card-features:empty { display: none; }
+
+.plan-comparison__eyebrow { margin: 0 0 .75rem; color: var(--comparison-accent); font-size: .75rem; font-weight: 700; letter-spacing: .12em; }

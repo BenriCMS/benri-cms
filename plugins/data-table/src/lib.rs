@@ -18,6 +18,7 @@ struct RenderContext {
 #[derive(Deserialize)]
 #[serde(default)]
 struct ComparisonData {
+    eyebrow: String,
     title: String,
     subtitle: String,
     row_heading: String,
@@ -42,6 +43,7 @@ struct ComparisonData {
 impl Default for ComparisonData {
     fn default() -> Self {
         Self {
+            eyebrow: String::new(),
             title: "Compare your options".into(),
             subtitle: "Choose the details that matter to your visitors.".into(),
             row_heading: "Details".into(),
@@ -124,6 +126,8 @@ struct Plan {
     #[serde(rename = "primary_value_note", alias = "price_condition")]
     price_condition: String,
     description: String,
+    bullet_list: String,
+    note: String,
     highlighted: bool,
     highlight_label: String,
     highlight_variant: String,
@@ -150,6 +154,8 @@ impl Plan {
             price: String::new(),
             price_condition: String::new(),
             description: String::new(),
+            bullet_list: String::new(),
+            note: String::new(),
             highlighted: false,
             highlight_label: "Highlighted".into(),
             highlight_variant: "default".into(),
@@ -367,6 +373,9 @@ pub fn render_comparison_with_context(data: &str, context: &str) -> String {
             escape_html(comparison.title.trim())
         )
     };
+    let eyebrow = if comparison.eyebrow.trim().is_empty() { String::new() } else {
+        format!("<p class=\"plan-comparison__eyebrow\" data-comparison-edit=\"eyebrow\">{}</p>", escape_html(comparison.eyebrow.trim()))
+    };
     let subtitle = if comparison.subtitle.trim().is_empty() {
         String::new()
     } else {
@@ -410,7 +419,7 @@ pub fn render_comparison_with_context(data: &str, context: &str) -> String {
         escape_attr(&classes),
         style,
         escape_attr(&title_id),
-        format!("{}{}", title_markup, subtitle),
+        format!("{}{}{}", eyebrow, title_markup, subtitle),
         escape_attr(heading),
         tabindex,
         table,
@@ -477,6 +486,8 @@ fn plan_heading_elements(plan: &Plan) -> Vec<String> {
     if !plan.price.trim().is_empty() { defaults.push("value"); }
     if !plan.price_condition.trim().is_empty() { defaults.push("value_note"); }
     if !plan.description.trim().is_empty() { defaults.push("description"); }
+    if !plan.bullet_list.trim().is_empty() { defaults.push("list"); }
+    if !plan.note.trim().is_empty() { defaults.push("note"); }
     if plan.highlighted { defaults.push("badge"); }
     if !plan.cta_label.trim().is_empty() { defaults.push("cta"); }
     defaults.into_iter().map(str::to_string).collect()
@@ -492,6 +503,13 @@ fn render_plan_heading_content(plan: &Plan, index: usize, styles: &HashMap<Strin
         "value" => render_primary_value(plan, index, styles),
         "value_note" if !plan.price_condition.trim().is_empty() => format!("<span class=\"plan-comparison__condition\"{}{}>{}</span>", edit_marker("option_value_note", None, Some(index)), heading_style_attr(styles, "option_value_note"), escape_html(plan.price_condition.trim())),
         "description" if !plan.description.trim().is_empty() => format!("<span class=\"plan-comparison__description\"{}{}>{}</span>", edit_marker("option_description", None, Some(index)), heading_style_attr(styles, "option_description"), escape_html(plan.description.trim())),
+        "list" => {
+            let items = plan.bullet_list.lines().enumerate().filter(|(_, line)| !line.trim().is_empty()).map(|(line_index, line)| {
+                format!("<li><span{}>{}</span></li>", edit_marker("option_list", Some(line_index), Some(index)), escape_html(line.trim()))
+            }).collect::<String>();
+            if items.is_empty() { String::new() } else { format!("<ul class=\"plan-comparison__list\"{}>{}</ul>", heading_style_attr(styles, "option_list"), items) }
+        },
+        "note" if !plan.note.trim().is_empty() => format!("<p class=\"plan-comparison__note\"{}{}>{}</p>", edit_marker("option_note", None, Some(index)), heading_style_attr(styles, "option_note"), escape_html(plan.note.trim())),
         "badge" => render_badge(plan, index, styles),
         "cta" => render_cta(plan, index, styles),
         _ => String::new(),
@@ -1121,6 +1139,29 @@ mod tests {
         assert!(html.contains("Starter"));
         assert!(html.contains("Unlimited"));
         assert!(html.contains("Projects"));
+    }
+
+    #[test]
+    fn renders_independent_lists_and_notes_in_saved_order_without_shared_rows() {
+        let html = render_comparison(&json!({
+            "eyebrow": "Host your way",
+            "desktop_layout": "cards",
+            "plans": [
+                {"name":"Self-hosted", "bullet_list":"All features\n\nOwn <database>", "note":"Server costs apply.", "cta_label":"Start", "cta_url":"/start", "heading_elements":["name","list","cta","note"]},
+                {"name":"Cloud", "bullet_list":"Managed backups", "note":"Coming soon", "heading_elements":["name","list","note"]}
+            ],
+            "features": []
+        }).to_string());
+        let cards = html.split("class=\"plan-comparison__cards\"").nth(1).unwrap();
+        let first = cards.split("</article>").next().unwrap();
+        assert_eq!(cards.matches("<li>").count(), 3);
+        assert!(first.contains("Own &lt;database&gt;"));
+        assert!(!first.contains("Managed backups"));
+        assert!(first.contains("data-row-index=\"2\""));
+        assert!(first.find("<ul").unwrap() < first.find("option_cta").unwrap());
+        assert!(first.find("option_cta").unwrap() < first.find("option_note").unwrap());
+        assert!(!cards.contains("<dt>"));
+        assert!(html.contains("data-comparison-edit=\"eyebrow\">Host your way"));
     }
 
     #[test]

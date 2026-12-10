@@ -17,6 +17,24 @@ import {
 } from './dataTableUtils';
 
 describe('comparison editor data', () => {
+  it('preserves independent lists, notes and empty shared rows through option edits', () => {
+    const source = { plans: [
+      { name: 'Self-hosted', bullet_list: 'All features\n\nOwn uploads', note: 'Free forever', heading_elements: ['name', 'list', 'note'] },
+      { name: 'Cloud', bullet_list: 'Managed backups', note: 'In development', heading_elements: ['name', 'list', 'note'] },
+    ], features: [] };
+    const model = normalizeComparison(source.plans, source.features);
+    expect(model.features).toEqual([]);
+    expect(model.plans[0].bullet_list).toBe(source.plans[0].bullet_list);
+    const edited = updateComparisonText(source, 'option_list', 'Own database', 0, 2);
+    expect(edited.plans[0].bullet_list).toBe('All features\n\nOwn database');
+    expect(edited.plans[1]).toEqual(source.plans[1]);
+    expect(source.plans[0].bullet_list).toBe('All features\n\nOwn uploads');
+    expect(updateComparisonText(edited, 'option_note', 'Coming soon', 1).plans[1].note).toBe('Coming soon');
+    expect(movePlan(model, 0, 1).plans[0].bullet_list).toBe('Managed backups');
+    expect(isComparisonOptionTextField('option_list')).toBe(true);
+    expect(isComparisonOptionTextField('option_note')).toBe(true);
+  });
+
   it('recognizes option text fields used to route canvas selections', () => {
     expect(isComparisonOptionTextField('option_value')).toBe(true);
     expect(isComparisonOptionTextField('option_description')).toBe(true);

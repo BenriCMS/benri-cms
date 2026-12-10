@@ -7,6 +7,8 @@ export interface ComparisonPlan {
   primary_value: string;
   primary_value_note: string;
   description: string;
+  bullet_list: string;
+  note: string;
   highlighted: boolean;
   highlight_label: string;
   highlight_variant: string;
@@ -57,9 +59,9 @@ export interface ComparisonValidationError {
 }
 
 export type ComparisonTextField =
-  | 'title' | 'subtitle' | 'row_heading' | 'footnotes'
+  | 'eyebrow' | 'title' | 'subtitle' | 'row_heading' | 'footnotes'
   | 'option_name' | 'option_value_label' | 'option_value' | 'option_value_note'
-  | 'option_description' | 'option_badge' | 'option_cta'
+  | 'option_description' | 'option_list' | 'option_note' | 'option_badge' | 'option_cta'
   | 'row_label' | 'row_group'
   | 'cell_value' | 'cell_condition' | 'cell_tooltip' | 'cell_tooltip_label'
   | 'cell_accessible_label' | 'cell_included_label' | 'cell_excluded_label' | 'cell_fallback_label';
@@ -68,7 +70,7 @@ export type ComparisonOptionTextField = Extract<ComparisonTextField, `option_${s
 
 const COMPARISON_OPTION_TEXT_FIELDS = new Set<ComparisonOptionTextField>([
   'option_name', 'option_value_label', 'option_value', 'option_value_note',
-  'option_description', 'option_badge', 'option_cta',
+  'option_description', 'option_list', 'option_note', 'option_badge', 'option_cta',
 ]);
 
 export function isComparisonOptionTextField(value: unknown): value is ComparisonOptionTextField {
@@ -83,13 +85,20 @@ export function updateComparisonText(
   optionIndex?: number,
   rowIndex?: number,
 ): Record<string, any> {
-  if (['title', 'subtitle', 'row_heading', 'footnotes'].includes(field)) {
+  if (['eyebrow', 'title', 'subtitle', 'row_heading', 'footnotes'].includes(field)) {
     return { ...data, [field]: nextText };
   }
   if (field.startsWith('option_') && Number.isInteger(optionIndex)) {
     const plans = Array.isArray(data.plans) ? [...data.plans] : [];
     const option = plans[optionIndex!] && typeof plans[optionIndex!] === 'object' ? { ...plans[optionIndex!] } : {};
-    const key = field === 'option_name' ? 'name'
+    if (field === 'option_list' && plans[optionIndex!] && Number.isInteger(rowIndex)) {
+      const lines = String(option.bullet_list || '').split('\n');
+      if (rowIndex! < 0 || rowIndex! >= lines.length) return data;
+      lines[rowIndex!] = nextText;
+      plans[optionIndex!] = { ...option, bullet_list: lines.join('\n') };
+      return { ...data, plans };
+    }
+    const key = field === 'option_note' ? 'note' : field === 'option_name' ? 'name'
       : field === 'option_value_label' ? 'primary_value_label'
         : field === 'option_value' ? 'primary_value'
           : field === 'option_value_note' ? 'primary_value_note'
@@ -138,6 +147,8 @@ export const createPlan = (number: number): ComparisonPlan => ({
   primary_value: '',
   primary_value_note: '',
   description: '',
+  bullet_list: '',
+  note: '',
   highlighted: false,
   highlight_label: 'Highlighted',
   highlight_variant: 'default',
@@ -187,6 +198,8 @@ export function normalizeComparison(plansValue: unknown, featuresValue: unknown)
           primary_value: stringValue(source.primary_value, stringValue(source.price)),
           primary_value_note: stringValue(source.primary_value_note, stringValue(source.price_condition)),
           description: stringValue(source.description),
+          bullet_list: stringValue(source.bullet_list),
+          note: stringValue(source.note),
           highlighted: source.highlighted === true,
           highlight_label: stringValue(source.highlight_label, 'Highlighted'),
           highlight_variant: stringValue(source.highlight_variant, 'default'),
@@ -208,13 +221,15 @@ export function normalizeComparison(plansValue: unknown, featuresValue: unknown)
             ...(stringValue(source.primary_value, stringValue(source.price)) ? ['value'] : []),
             ...(stringValue(source.primary_value_note, stringValue(source.price_condition)) ? ['value_note'] : []),
             ...(stringValue(source.description) ? ['description'] : []),
+            ...(stringValue(source.bullet_list) ? ['list'] : []),
+            ...(stringValue(source.note) ? ['note'] : []),
             ...(source.highlighted === true ? ['badge'] : []),
             ...(stringValue(source.cta_label) ? ['cta'] : []),
           ],
         };
       })
     : [createPlan(1), createPlan(2)];
-  const features: ComparisonFeature[] = Array.isArray(featuresValue) && featuresValue.length
+  const features: ComparisonFeature[] = Array.isArray(featuresValue)
     ? featuresValue.map((item) => {
         const source = record(item);
         const values = Array.isArray(source.values) ? source.values : [];
