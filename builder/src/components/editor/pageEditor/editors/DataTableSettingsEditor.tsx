@@ -6,6 +6,8 @@ import DynamicForm from '../../../form/DynamicForm';
 import SliderControl from '../../../ui/SliderControl';
 import { Input, Textarea } from '../../../ui/primitives';
 import PluginElementTree from '../PluginElementTree';
+import EditorElementRow from '../EditorElementRow';
+import ComparisonOptionElements, { COMPARISON_HEADING_ELEMENTS as HEADING_ELEMENTS, comparisonHeadingOrder as headingOrder } from './ComparisonOptionElements';
 import {
   addFeature,
   addPlan,
@@ -45,10 +47,6 @@ const SETTINGS_FIELDS = [
 const VALUE_TYPES: Array<[ComparisonValue['type'], string]> = [
   ['boolean', 'Included / not included'], ['text', 'Text'], ['number', 'Number'],
   ['price', 'Formatted value'], ['link', 'Link'], ['icon', 'Icon'], ['tooltip', 'Tooltip detail'], ['empty', 'Not applicable'],
-];
-const HEADING_ELEMENTS: Array<[string, string]> = [
-  ['value_label', 'Value label'], ['value', 'Main value'], ['value_note', 'Value context'],
-  ['list', 'Bullet list'], ['note', 'Option note'], ['description', 'Short description'], ['badge', 'Highlight badge'], ['cta', 'Button'],
 ];
 const HEADING_STYLE_ELEMENTS: Array<[string, string]> = [
   ['option_name', 'Option name'], ['option_value_label', 'Value label'],
@@ -90,10 +88,9 @@ const BADGE_UI = {
 
 export default function DataTableSettingsEditor({ plugin, data, selectedOptionIndex, selectedOptionTextField, selectedOptionRevision, onOptionSelect, onChange, onDelete }: DataTableSettingsEditorProps) {
   const { text, language } = useI18n();
-  const [activeSection, setActiveSection] = useState<'options' | 'details' | 'design' | null>(null);
-  const [activeOptionSection, setActiveOptionSection] = useState<'general' | 'elements'>('general');
-  const [addHeadingFor, setAddHeadingFor] = useState<number | null>(null);
-  const [activeHeadingStyle, setActiveHeadingStyle] = useState<{ planIndex: number; element: string } | null>(null);
+  const [activeSection, setActiveSection] = useState<'options' | 'details' | null>(selectedOptionIndex === null ? null : 'options');
+  const [activeOptionSection, setActiveOptionSection] = useState<'general' | 'elements'>(selectedOptionTextField ? 'elements' : 'general');
+  const [activeHeadingStyle, setActiveHeadingStyle] = useState<{ planIndex: number; element: string } | null>(selectedOptionIndex !== null && selectedOptionTextField ? { planIndex: selectedOptionIndex, element: selectedOptionTextField } : null);
   const [activeTableTextStyle, setActiveTableTextStyle] = useState<string | null>(null);
   const [draggedHeadingElement, setDraggedHeadingElement] = useState<string | null>(null);
   const [dropTargetHeadingElement, setDropTargetHeadingElement] = useState<string | null>(null);
@@ -138,8 +135,20 @@ export default function DataTableSettingsEditor({ plugin, data, selectedOptionIn
         setActiveOptionSection('general');
         setActiveHeadingStyle(null);
       }
+    } else {
+      setActiveHeadingStyle(null);
+      setActiveOptionSection('general');
     }
   }, [selectedOptionIndex, selectedOptionTextField, selectedOptionRevision]);
+  const isElementsSection = selectedOption ? activeOptionSection === 'elements' : activeSection !== null;
+  const openTab = (tab: 'general' | 'elements') => {
+    setActiveHeadingStyle(null);
+    setActiveTableTextStyle(null);
+    setDraggedHeadingElement(null);
+    setDropTargetHeadingElement(null);
+    if (selectedOption) setActiveOptionSection(tab);
+    else setActiveSection(tab === 'general' ? null : 'options');
+  };
   const errors = validateComparisonData({ ...mergedData, ...model });
   const updateData = (nextData: Record<string, any>) => onChange({ ...mergedData, ...nextData });
   const updateModel = (nextModel: typeof model) => updateData({ plans: nextModel.plans, features: nextModel.features });
@@ -158,26 +167,7 @@ export default function DataTableSettingsEditor({ plugin, data, selectedOptionIn
   };
   const activeStyleElement = activeTableTextStyle || activeHeadingStyle?.element || null;
   const headingStyle = activeStyleElement ? mergedData.heading_styles?.[activeStyleElement] || {} : {};
-  const headingOrder = (plan: ComparisonPlan) => Array.isArray(plan.heading_elements)
-    ? plan.heading_elements
-    : ['name', ...(plan.primary_value_label ? ['value_label'] : []), ...(plan.primary_value ? ['value'] : []), ...(plan.primary_value_note ? ['value_note'] : []), ...(plan.description ? ['description'] : []), ...(plan.highlighted ? ['badge'] : []), ...(plan.cta_label ? ['cta'] : [])];
   const setHeadingOrder = (index: number, order: string[]) => updatePlanAt(index, { ...model.plans[index], heading_elements: order });
-  const moveHeadingElement = (planIndex: number, fromKey: string, targetKey: string) => {
-    const order = headingOrder(model.plans[planIndex]).filter((key) => key === 'name' || HEADING_ELEMENTS.some(([known]) => known === key));
-    const next = moveComparisonHeadingElement(order, fromKey, targetKey);
-    if (next !== order) setHeadingOrder(planIndex, next);
-  };
-  const addHeadingElement = (index: number, key: string) => {
-    const plan: any = model.plans[index];
-    const defaults: Record<string, any> = {
-      value_label: { primary_value_label: translateSampleText("Value", language) }, value: { primary_value: translateSampleText("Sample value", language) },
-      value_note: { primary_value_note: translateSampleText("Edit the value context", language) }, description: { description: translateSampleText("A short description of this option.", language) },
-      list: { bullet_list: text('First list item') }, note: { note: text('Add a note for this option.') },
-      badge: { highlighted: true, highlight_label: translateSampleText("Popular", language) }, cta: { cta_label: translateSampleText("Learn more", language) },
-    };
-    updatePlanAt(index, { ...plan, ...(defaults[key] || {}), heading_elements: [...headingOrder(plan), key] });
-    setAddHeadingFor(null);
-  };
   const updateFeatureAt = (index: number, next: ComparisonFeature) => {
     const features = [...model.features]; features[index] = next; updateData({ plans: model.plans, features });
   };
@@ -229,7 +219,7 @@ export default function DataTableSettingsEditor({ plugin, data, selectedOptionIn
         {activeStyleElement ? <nav className="block-editor-breadcrumb" aria-label={text("Comparison text settings path")}>
           <button type="button" className="page-part-editor-breadcrumb-link" onClick={() => { setActiveHeadingStyle(null); setActiveTableTextStyle(null); setActiveSection(null); setActiveOptionSection('general'); onOptionSelect(null); }}>{text("Comparison Table")}</button>
           <span className="page-part-editor-breadcrumb-separator" aria-hidden="true">/</span>
-          {activeHeadingStyle ? <><button type="button" className="page-part-editor-breadcrumb-link" onClick={() => { setActiveHeadingStyle(null); setActiveSection('options'); setActiveOptionSection('general'); onOptionSelect(null); }}>{text("Options")}</button><span className="page-part-editor-breadcrumb-separator" aria-hidden="true">/</span><span className="block-editor-title" aria-current="page">{text(HEADING_STYLE_ELEMENTS.find(([key]) => key === activeHeadingStyle.element)?.[1] || '')}</span></> : <><button type="button" className="page-part-editor-breadcrumb-link" onClick={() => { setActiveTableTextStyle(null); setActiveSection('details'); }}>{text("Comparison details")}</button><span className="page-part-editor-breadcrumb-separator" aria-hidden="true">/</span><span className="block-editor-title" aria-current="page">{text(TABLE_TEXT_STYLE_ELEMENTS.find(([key]) => key === activeTableTextStyle)?.[1] || '')}</span></>}
+          {activeHeadingStyle ? <><button type="button" className="page-part-editor-breadcrumb-link" onClick={() => { setActiveHeadingStyle(null); setActiveSection('options'); setActiveOptionSection('elements'); }}>{selectedOption?.name.trim() || text("Options")}</button><span className="page-part-editor-breadcrumb-separator" aria-hidden="true">/</span><span className="block-editor-title" aria-current="page">{text(HEADING_STYLE_ELEMENTS.find(([key]) => key === activeHeadingStyle.element)?.[1] || '')}</span></> : <><button type="button" className="page-part-editor-breadcrumb-link" onClick={() => { setActiveTableTextStyle(null); setActiveSection('details'); }}>{text("Comparison details")}</button><span className="page-part-editor-breadcrumb-separator" aria-hidden="true">/</span><span className="block-editor-title" aria-current="page">{text(TABLE_TEXT_STYLE_ELEMENTS.find(([key]) => key === activeTableTextStyle)?.[1] || '')}</span></>}
         </nav> : activeSection === 'options' && selectedOption ? <nav className="block-editor-breadcrumb" aria-label={text("Comparison option settings path")}>
           <button type="button" className="page-part-editor-breadcrumb-link" onClick={() => { setActiveSection(null); setActiveOptionSection('general'); onOptionSelect(null); }}>{text("Comparison Table")}</button>
           <span className="page-part-editor-breadcrumb-separator" aria-hidden="true">/</span>
@@ -239,8 +229,12 @@ export default function DataTableSettingsEditor({ plugin, data, selectedOptionIn
         </nav> : activeSection ? <nav className="block-editor-breadcrumb" aria-label={text("Comparison settings path")}>
           <button type="button" className="page-part-editor-breadcrumb-link" onClick={() => { setActiveSection(null); setActiveOptionSection('general'); onOptionSelect(null); }}>{text("Comparison Table")}</button>
           <span className="page-part-editor-breadcrumb-separator" aria-hidden="true">/</span>
-          <span className="block-editor-title" aria-current="page">{activeSection === 'options' ? text("Options") : activeSection === 'details' ? text("Comparison details") : text("Design")}</span>
+          <span className="block-editor-title" aria-current="page">{activeSection === 'options' ? text("Elements") : text("Comparison details")}</span>
         </nav> : <span className="block-editor-title">{text("Comparison Table")}</span>}
+      </div>
+      <div className="editor-tabs" role="tablist" aria-label={text("Comparison Table settings")}>
+        <button type="button" role="tab" aria-selected={!isElementsSection} className={!isElementsSection ? 'editor-tab editor-tab--active' : 'editor-tab'} onClick={() => openTab('general')}>{text("General")}</button>
+        <button type="button" role="tab" aria-selected={isElementsSection} className={isElementsSection ? 'editor-tab editor-tab--active' : 'editor-tab'} onClick={() => openTab('elements')}>{text("Elements")}</button>
       </div>
       {activeStyleElement ? <div className="data-table-settings-editor__content">
         <p className="data-table-settings-editor__hint">{activeTableTextStyle ? text("Choose the font for this kind of text everywhere it appears in the comparison.") : text("Edit this content and style it across every option heading.")}</p>
@@ -255,7 +249,7 @@ export default function DataTableSettingsEditor({ plugin, data, selectedOptionIn
           if (key === 'description') return <label className="data-table-settings-editor__field"><span>{text("Description")}</span><textarea className="ui-field-input" rows={2} value={plan.description} onChange={(event) => updatePlanAt(activeHeadingStyle.planIndex, { ...plan, description: event.target.value })} /></label>;
           if (key === 'list') return <label className="data-table-settings-editor__field"><span>{text("Bullet list")}</span><small>{text("Write one item per line. Each option has its own list.")}</small><Textarea className="ui-field-input" rows={6} value={plan.bullet_list} onChange={(event) => updatePlanAt(activeHeadingStyle.planIndex, { ...plan, bullet_list: event.target.value })} /></label>;
           if (key === 'note') return <label className="data-table-settings-editor__field"><span>{text("Option note")}</span><Textarea className="ui-field-input" rows={3} value={plan.note} onChange={(event) => updatePlanAt(activeHeadingStyle.planIndex, { ...plan, note: event.target.value })} /></label>;
-          if (key === 'badge') return <label className="data-table-settings-editor__field"><span>{text("Badge text")}</span><input className="ui-field-input" value={plan.highlight_label} onChange={(event) => updatePlanAt(activeHeadingStyle.planIndex, { ...plan, highlight_label: event.target.value })} /></label>;
+          if (key === 'badge') return <><label className="data-table-settings-editor__field"><span>{text("Badge text")}</span><Input className="ui-field-input" value={plan.highlight_label} onChange={(event) => updatePlanAt(activeHeadingStyle.planIndex, { ...plan, highlight_label: event.target.value })} /></label><DynamicForm schema={BADGE_SCHEMA} uiConfig={BADGE_UI} data={plan} onChange={(_next, changes) => updatePlanAt(activeHeadingStyle.planIndex, { ...plan, ...changes })} /></>;
           if (key === 'cta') return <><label className="data-table-settings-editor__field"><span>{text("Button label")}</span><input className="ui-field-input" value={plan.cta_label} onChange={(event) => updatePlanAt(activeHeadingStyle.planIndex, { ...plan, cta_label: event.target.value })} /></label><label className="data-table-settings-editor__field"><span>{text("Button link")}</span><input className="ui-field-input" type="url" value={plan.cta_url} onChange={(event) => updatePlanAt(activeHeadingStyle.planIndex, { ...plan, cta_url: event.target.value })} /></label></>;
           return null;
         })()}
@@ -273,6 +267,7 @@ export default function DataTableSettingsEditor({ plugin, data, selectedOptionIn
         <label className="data-table-settings-editor__field"><span>{text("Alignment")}</span><select className="ui-field-input" value={headingStyle.alignment || ''} onChange={(event) => updateHeadingStyle(activeStyleElement, { alignment: event.target.value })}><option value="">{text("Theme default")}</option><option value="left">{text("Left")}</option><option value="center">{text("Center")}</option><option value="right">{text("Right")}</option></select></label>
         </>}
         {activeHeadingStyle && (() => {
+          if (!model.plans[activeHeadingStyle.planIndex]) return null;
           const order = headingOrder(model.plans[activeHeadingStyle.planIndex]).filter((key) => key === 'name' || HEADING_ELEMENTS.some(([known]) => known === key));
           const key = activeHeadingStyle.element.replace(/^option_/, '');
           const index = order.indexOf(key);
@@ -288,15 +283,8 @@ export default function DataTableSettingsEditor({ plugin, data, selectedOptionIn
         <ul>{errors.map((error, index) => <li key={`${error.path}-${index}`}>{error.message}</li>)}</ul>
       </div>}
 
-      {!activeSection && <div className="data-table-settings-editor__content">
-        <p className="data-table-settings-editor__intro">{text("Compare anything visitors need to choose between: products, services, places, packages, or your own ideas. In the canvas, double-click any text to edit it; focus a text item and press Enter or F2 to edit by keyboard.")}</p>
-        <nav className="data-table-settings-editor__sections" aria-label={text("Comparison Table settings")}>
-          {([['options', 'Options', 'Set the comparison title and edit each option heading.'], ['details', 'Comparison details', 'Add comparison points, groups, and values for each option.'], ['design', 'Design', 'Choose responsive layouts and visual styles.']] as const).map(([section, label, description]) => <button type="button" key={section} onClick={() => setActiveSection(section)}><span>{text(label)}</span><small>{text(description)}</small></button>)}
-        </nav>
-      </div>}
-
-      {activeSection === 'options' && <div className="data-table-settings-editor__content">
-        {!selectedOption && <>
+      {!activeSection && !selectedOption && <>
+        <div className="editor-panel-flat data-table-settings-editor__content">
         <label className="data-table-settings-editor__field"><span>{text("Eyebrow")}</span><Input className="ui-field-input" value={mergedData.eyebrow || ''} onChange={(event) => updateData({ eyebrow: event.target.value })} /></label>
         <label className="data-table-settings-editor__field"><span>{text("Section title")}</span>
           <input className="ui-field-input" value={mergedData.title || ''} onChange={(event) => updateData({ title: event.target.value })} />
@@ -305,29 +293,39 @@ export default function DataTableSettingsEditor({ plugin, data, selectedOptionIn
           <textarea className="ui-field-input" rows={2} value={mergedData.subtitle || ''} onChange={(event) => updateData({ subtitle: event.target.value })} />
         </label>
         <label className="data-table-settings-editor__field"><span>{text("Left column heading")}</span><input className="ui-field-input" value={mergedData.row_heading || ''} placeholder={text("Details, specifications, criteria…")} onChange={(event) => updateData({ row_heading: event.target.value })} /></label>
+          <DynamicForm schema={pickSchemaFields(plugin.schema, SETTINGS_FIELDS)} uiConfig={pickUiFields(plugin.ui_config, SETTINGS_FIELDS)} data={mergedData} onChange={(_next, changes) => updateData(changes)} />
+        </div>
+        <div className="block-editor-danger-zone"><button type="button" onClick={onDelete} className="ui-button ui-button--danger ui-button--sm">{text("Remove whole comparison")}</button></div>
+      </>}
+
+      {activeSection === 'options' && <div className={selectedOption && activeOptionSection === 'general' ? 'editor-panel-flat' : 'editor-elements-panel'}>
+        {!selectedOption && <>
         <p className="data-table-settings-editor__hint">{text("Add any number of options. Three to five are usually easiest to compare. Rename each option to fit your subject.")}</p>
         {model.plans.length > 5 && <p className="data-table-settings-editor__notice" role="status">{text("You have more than five options. Consider whether visitors can compare them comfortably.")}</p>}
-        <div className="data-table-settings-editor__items">
-          {model.plans.map((plan, index) => <button key={index} type="button" className="data-table-settings-editor__option-link" onClick={() => onOptionSelect(index)}>
-            <strong>{plan.name.trim() || text("Option {value0}", { value0: index + 1 })}</strong>{plan.highlighted && <span className="data-table-settings-editor__recommended">{plan.highlight_label || text("Highlighted")}</span>}<span className="data-table-settings-editor__option-arrow" aria-hidden="true">›</span>
-          </button>)}
+        <div className="editor-elements__list">
+          <PluginElementTree
+            data={{}}
+            order={model.plans.map((_plan, index) => `option:${index}`)}
+            items={new Map(model.plans.map((plan, index) => [`option:${index}`, {
+              key: `option:${index}`, label: 'Option name', textContent: plan.name,
+              onEdit: () => onOptionSelect(index),
+              onDelete: model.plans.length > 1 ? () => updateModel(removePlan(model, index)) : undefined,
+            }]))}
+            draggedKey={draggedHeadingElement} dropTargetKey={dropTargetHeadingElement}
+            onDraggedKeyChange={setDraggedHeadingElement} onDropTargetKeyChange={setDropTargetHeadingElement}
+            onMove={(from, to) => updateModel(movePlan(model, Number(from.slice(7)), Number(to.slice(7))))}
+            onDeleteLayout={() => undefined}
+          />
+          <EditorElementRow label="Comparison details" textContent={model.features.length} onEdit={() => setActiveSection('details')} />
         </div>
         <button type="button" className="ui-button ui-button--secondary ui-button--sm" onClick={() => { const nextIndex = model.plans.length; const next = addPlan(model); const last = next.plans.length - 1; next.plans[last] = { ...localizeSampleData(next.plans[last], language), name: `${translateSampleText('Option', language)} ${last + 1}` }; next.features = next.features.map((feature) => ({ ...feature, values: [...feature.values.slice(0, -1), localizeSampleData(feature.values[feature.values.length - 1], language)] })); updateModel(next); onOptionSelect(nextIndex); }}>{text("+ Add option")}</button>
         </>}
-        {selectedOption && <div className="editor-tabs" role="tablist" aria-label={text("{value0} settings", { value0: selectedOption.name || text('Option {number}', { number: selectedOptionIndex! + 1 }) })}>
-          <button type="button" role="tab" aria-selected={activeOptionSection === 'general'} className={activeOptionSection === 'general' ? 'editor-tab editor-tab--active' : 'editor-tab'} onClick={() => { setActiveHeadingStyle(null); setActiveOptionSection('general'); }}>{text("General")}</button>
-          <button type="button" role="tab" aria-selected={activeOptionSection === 'elements'} className={activeOptionSection === 'elements' ? 'editor-tab editor-tab--active' : 'editor-tab'} onClick={() => { setActiveHeadingStyle(null); setActiveOptionSection('elements'); }}>{text("Elements")}</button>
-        </div>}
-        {selectedOption && activeOptionSection === 'general' && <div className="data-table-settings-editor__fields">
+        {selectedOption && activeOptionSection === 'general' && <div className="data-table-settings-editor__option-general">
           <label className="data-table-settings-editor__field"><span>{text("Option name")}</span><input className="ui-field-input" value={selectedOption.name} onChange={(event) => updateSelectedOption({ name: event.target.value })} /></label>
           <label className="data-table-settings-editor__check"><input type="checkbox" checked={selectedOption.highlighted} onChange={(event) => {
             const elements = headingOrder(selectedOption);
             updateSelectedOption({ highlighted: event.target.checked, heading_elements: event.target.checked ? [...elements, ...(!elements.includes('badge') ? ['badge'] : [])] : elements.filter((element) => element !== 'badge') });
           }} /><span>{text("Highlight this option")}</span></label>
-          {selectedOption.highlighted && <>
-            <label className="data-table-settings-editor__field"><span>{text("Highlight badge text")}</span><input className="ui-field-input" value={selectedOption.highlight_label} onChange={(event) => updateSelectedOption({ highlight_label: event.target.value })} /></label>
-            <DynamicForm schema={BADGE_SCHEMA} uiConfig={BADGE_UI} data={selectedOption} onChange={(next) => updateSelectedOption(next)} />
-          </>}
           <label className="data-table-settings-editor__field"><span>{text("Background color")}</span><input className="ui-field-input" type="color" value={selectedOption.background_color || '#ffffff'} onChange={(event) => updateSelectedOption({ background_color: event.target.value })} /></label>
           <button type="button" className="ui-button ui-button--secondary ui-button--sm" onClick={() => updateSelectedOption({ background_color: '' })}>{text("Use inherited background")}</button>
           <label className="data-table-settings-editor__field"><span>{text("Text color")}</span><input className="ui-field-input" type="color" value={selectedOption.text_color || '#202a38'} onChange={(event) => updateSelectedOption({ text_color: event.target.value })} /></label>
@@ -343,47 +341,11 @@ export default function DataTableSettingsEditor({ plugin, data, selectedOptionIn
             <button type="button" className="data-table-settings-editor__remove" disabled={model.plans.length <= 1} onClick={() => { updateModel(removePlan(model, selectedOptionIndex!)); onOptionSelect(null); setActiveOptionSection('general'); }}>{text("Remove option")}</button>
           </div>
         </div>}
-        {activeOptionSection === 'elements' && <div className="data-table-settings-editor__items">
-          {model.plans.map((plan, index) => selectedOptionIndex === index && <details key={index} open className="data-table-settings-editor__item">
-            <summary><strong>{plan.name.trim() || text("Option {value0}", { value0: index + 1 })}</strong>{plan.highlighted && <span className="data-table-settings-editor__recommended">{plan.highlight_label || text("Highlighted")}</span>}</summary>
-            <div className="data-table-settings-editor__fields">
-              <div className="editor-elements data-table-settings-editor__heading-list">
-                <div className="editor-elements__header"><span>{text("Column heading elements")}</span><div className="editor-elements__add-wrap"><button type="button" className="editor-elements__add" aria-label={text("Add heading element to {value0}", { value0: plan.name || text('Option {number}', { number: index + 1 }) })} aria-expanded={addHeadingFor === index} onClick={() => setAddHeadingFor(addHeadingFor === index ? null : index)}>+</button>{addHeadingFor === index && <div className="editor-elements__add-menu">{HEADING_ELEMENTS.filter(([key]) => !headingOrder(plan).includes(key)).map(([key, label]) => <button type="button" key={key} onClick={() => addHeadingElement(index, key)}>{text(label)}</button>)}</div>}</div></div>
-                <p className="data-table-settings-editor__hint">{text("Drag elements to reorder them. Keyboard users can open an element and use Move earlier or Move later.")}</p>
-                <div className="editor-elements__list">
-                  {(() => {
-                    const order = headingOrder(plan).filter((key) => key === 'name' || HEADING_ELEMENTS.some(([known]) => known === key));
-                    const items = new Map(order.map((key) => {
-                      const element = key === 'name' ? ['option_name', 'Option name', plan.name] : [
-                        `option_${key}`,
-                        HEADING_ELEMENTS.find(([known]) => known === key)?.[1] || key,
-                        key === 'value_label' ? plan.primary_value_label : key === 'value' ? plan.primary_value : key === 'value_note' ? plan.primary_value_note : key === 'description' ? plan.description : key === 'list' ? plan.bullet_list : key === 'note' ? plan.note : key === 'badge' ? plan.highlight_label : key === 'cta' ? plan.cta_label : '',
-                      ];
-                      return [key, {
-                        key,
-                        label: element[1],
-                        textContent: element[2],
-                        onEdit: () => { setActiveTableTextStyle(null); setActiveHeadingStyle({ planIndex: index, element: element[0] }); },
-                        onDelete: key === 'name' ? undefined : () => setHeadingOrder(index, order.filter((item) => item !== key)),
-                      }];
-                    }));
-                    return <PluginElementTree
-                      data={{}}
-                      order={order}
-                      items={items}
-                      draggedKey={draggedHeadingElement}
-                      dropTargetKey={dropTargetHeadingElement}
-                      onDraggedKeyChange={setDraggedHeadingElement}
-                      onDropTargetKeyChange={setDropTargetHeadingElement}
-                      onMove={(fromKey, targetKey) => moveHeadingElement(index, fromKey, targetKey)}
-                      onDeleteLayout={() => undefined}
-                    />;
-                  })()}
-                </div>
-              </div>
-            </div>
-          </details>)}
-        </div>}
+        {selectedOption && activeOptionSection === 'elements' && <ComparisonOptionElements
+          plan={selectedOption}
+          onChange={(plan) => updatePlanAt(selectedOptionIndex!, plan)}
+          onEdit={(field) => { setActiveTableTextStyle(null); setActiveHeadingStyle({ planIndex: selectedOptionIndex!, element: field }); }}
+        />}
       </div>}
 
       {activeSection === 'details' && <div className="data-table-settings-editor__content">
@@ -494,12 +456,6 @@ export default function DataTableSettingsEditor({ plugin, data, selectedOptionIn
         <button type="button" className="ui-button ui-button--secondary ui-button--sm" onClick={addComparisonPoint}>{text("+ Add another comparison point")}</button>
       </div>}
 
-      {activeSection === 'design' && <>
-        <div className="editor-panel-flat data-table-settings-editor__settings">
-          <DynamicForm schema={pickSchemaFields(plugin.schema, SETTINGS_FIELDS)} uiConfig={pickUiFields(plugin.ui_config, SETTINGS_FIELDS)} data={mergedData} onChange={updateData} />
-        </div>
-        <div className="block-editor-danger-zone"><button type="button" onClick={onDelete} className="ui-button ui-button--danger ui-button--sm">{text("Remove whole comparison")}</button></div>
-      </>}
       </>}
     </div>
   );

@@ -87,8 +87,12 @@ public domain, billing, demo isolation or hosting provisioning works.
 ## Hosting cards
 
 The hosting section uses **Comparison Table** (`data-table`) with Desktop,
-Tablet and Mobile set to cards. In Options, select an option, open its elements
-and add **Bullet list** or **Option note**. Write one bullet per line. Each option
+Tablet and Mobile set to cards. Its sidebar uses **General** for section content,
+responsive layout and design, and **Elements** for options and comparison details.
+Select an option, then use its **Elements** tab to drag the badge, headings,
+button, list and note into the desired order. Open an element to edit its content
+and style, or use **Move earlier** / **Move later** for keyboard reordering.
+Use the **+** menu to add **Bullet list** or **Option note**. Write one bullet per line. Each option
 has its own list; the shared Comparison details rows can be empty. Reorder list,
 button and note elements to choose their position. Lists and notes also render
 in table headings if you switch to a table layout.

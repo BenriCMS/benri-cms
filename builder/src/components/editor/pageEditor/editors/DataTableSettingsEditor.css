@@ -7,11 +7,13 @@
 }
 
 .data-table-settings-editor__content,
-.data-table-settings-editor__settings {
+.data-table-settings-editor__option-general {
   display: grid;
   gap: 0.75rem;
   padding: 1rem;
 }
+
+.data-table-settings-editor__option-general { padding: 0; }
 
 .data-table-settings-editor__sections {
   display: grid;
