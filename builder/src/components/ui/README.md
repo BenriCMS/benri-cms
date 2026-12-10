@@ -7,7 +7,9 @@ file covers the shared controls and styling used to implement them.
 
 The Builder uses a manually integrated shadcn/ui foundation (Tailwind, CVA and
 `cn`) with the existing palette. `shadcn.css` maps semantic tokens to `ui.css`
-colors, including the existing dark theme and destructive foreground.
+colors, including the existing dark theme and destructive foreground. Shared
+primitive appearance rules live in `primitive-controls.css`; canvas toolbars can
+reuse them inside Shadow DOM, scoped to their editor controls.
 
 Use `ActionButton`, `Input`, `Textarea` and `NativeSelect` from `primitives` for
 native controls. Always specify `type="submit"` for a form submission; other

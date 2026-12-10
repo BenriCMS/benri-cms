@@ -1,3 +1,7 @@
+import { useAdminPreferences } from '../../contexts/AdminPreferencesContext';
+import { createPortal } from 'react-dom';
+import primitiveControlsCss from '../ui/primitive-controls.css?inline';
+import FaqCanvasControls, { type FaqControlTarget } from './pageEditor/editors/FaqCanvasControls';
 import { captureFeatureGridEditingSession } from './pageEditor/featureGridEditingSession';
 import { getDefaultsFromSchema } from './pageEditor/schemaUtils';
 import { translateSampleText } from '../../utils/sampleContent';
@@ -24,6 +28,7 @@ import {
   getDefaultCardElementOrder,
   updateCardText,
 } from './pageEditor/cardUtils';
+import { moveFaqItem, updateFaqItem, updateFaqCategory } from './pageEditor/faqUtils';
 import { movePluginElement } from './pageEditor/layoutElements';
 import {
   galleryImageModeAfterClick,
@@ -2382,10 +2387,16 @@ function BlockContentRenderer({
   onFaqSectionSelect,
 }: BlockContentRendererProps) {
   const { text, language } = useI18n();
+  const { resolvedColorMode } = useAdminPreferences();
   const { themeRevision } = useTheme();
   const [html, setHtml] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [faqControls, setFaqControls] = useState<{
+    targets: FaqControlTarget[];
+    onAction: (action: string, index?: number) => void;
+    onItemsChange: (items: Record<string, any>[]) => void;
+  } | null>(null);
   const shadowHostRef = useRef<HTMLDivElement>(null);
   const shadowRootRef = useRef<ShadowRoot | null>(null);
   const [pagePluginCss, setPagePluginCss] = useState<string>('');
@@ -5710,178 +5721,119 @@ function BlockContentRenderer({
       }
     });
 
-    if (selected && faqRoot && latestBlockContentRef.current.onBlockUpdate) {
-      const editorStyle = document.createElement('style');
-      editorStyle.textContent = `
-        [data-faq-edit="question"] { cursor: text; }
-        [data-faq-edit="answer"][contenteditable="true"], [data-faq-edit="question"][contenteditable="true"], [data-faq-edit="label"][contenteditable="true"], [data-faq-edit="heading"][contenteditable="true"], [data-faq-edit="description"][contenteditable="true"], [data-faq-category-name][contenteditable="true"] { outline: 2px solid #2563eb; outline-offset: 3px; }
-        [data-faq-edit="label"], [data-faq-edit="heading"], [data-faq-edit="description"], [data-faq-category-name] { cursor: text; }
-        [data-faq-edit="answer"] { cursor: text; }
-        .faq__editor-controls { display: flex; justify-content: flex-end; gap: .35rem; padding: .3rem .5rem; border-bottom: 1px dashed #cbd5e1; background: #f8fafc; }
-        .faq__editor-control { padding: .2rem .45rem; border: 1px solid #cbd5e1; border-radius: 4px; background: #fff; color: #334155; font: 600 11px/1.4 system-ui, sans-serif; cursor: pointer; }
-        .faq__editor-control--drag { cursor: grab; }
-        .faq__editor-control--remove { color: #b42318; }
-        .faq__editor-add { margin-top: .5rem; }
-      `;
-      shadowRoot.appendChild(editorStyle);
-
-      faqItems.forEach((itemElement) => {
-        const index = Number(itemElement.dataset.faqItemIndex);
-        if (!Number.isInteger(index)) return;
-        const controls = document.createElement('div');
-        controls.className = 'faq__editor-controls';
-        controls.dataset.faqEditorControl = '';
-        const drag = document.createElement('button');
-        drag.type = 'button';
-        drag.className = 'faq__editor-control faq__editor-control--drag';
-        drag.textContent = text("Drag");
-        drag.draggable = faqItems.length > 1;
-        drag.dataset.faqEditorAction = 'drag';
-        drag.dataset.faqItemIndex = String(index);
-        controls.append(drag);
-        const initial = document.createElement('button');
-        initial.type = 'button';
-        initial.className = 'faq__editor-control';
-        initial.textContent = readFaqItems()[index]?.initially_open ? text("Open by default") : text("Closed by default");
-        initial.dataset.faqEditorAction = 'toggle-initial';
-        initial.dataset.faqItemIndex = String(index);
-        controls.append(initial);
-        const editAnswer = document.createElement('button');
-        editAnswer.type = 'button';
-        editAnswer.className = 'faq__editor-control';
-        editAnswer.textContent = text("Edit answer");
-        editAnswer.setAttribute('aria-label', text("Edit answer to question {number}", { number: index + 1 }));
-        editAnswer.dataset.faqEditorAction = 'edit-answer';
-        editAnswer.dataset.faqItemIndex = String(index);
-        controls.append(editAnswer);
-        const currentFaqData = latestBlockContentRef.current.blockData || {};
-        const categorySelect = document.createElement('select');
-        categorySelect.className = 'faq__editor-control';
-        categorySelect.setAttribute('aria-label', text("Category for question {number}", { number: index + 1 }));
-        categorySelect.dataset.faqEditorControl = '';
-        const noCategory = document.createElement('option');
-        noCategory.value = '';
-        noCategory.textContent = text("No category");
-        categorySelect.append(noCategory);
-        (Array.isArray(currentFaqData.categories) ? currentFaqData.categories : []).forEach((category: Record<string, any>) => {
-          const option = document.createElement('option');
-          option.value = category.name;
-          option.textContent = category.name;
-          categorySelect.append(option);
+    const handleFaqAction = (action: string, targetIndex?: number) => {
+      const index = targetIndex ?? -1;
+      const items = [...readFaqItems()];
+      const data = latestBlockContentRef.current.blockData || {};
+      const save = (nextData: Record<string, any>) =>
+        latestBlockContentRef.current.onBlockUpdate?.(block.id, nextData);
+      if (action === 'add') {
+        items.push({
+          question: translateSampleText('New question', language),
+          answer: translateSampleText('<p>Add your answer here.</p>', language),
+          category: '',
+          initially_open: false,
         });
-        categorySelect.value = readFaqItems()[index]?.category || '';
-        const changeCategory = () => {
-          const nextItems = [...readFaqItems()];
-          if (!nextItems[index]) return;
-          nextItems[index] = { ...nextItems[index], category: categorySelect.value };
-          updateFaqItems(nextItems);
-        };
-        categorySelect.addEventListener('change', changeCategory);
-        controls.append(categorySelect);
-        faqInteractionCleanup.push(() => categorySelect.removeEventListener('change', changeCategory));
-        if (faqItems.length > 0) {
-          const duplicate = document.createElement('button');
-          duplicate.type = 'button';
-          duplicate.className = 'faq__editor-control';
-          duplicate.textContent = text("Duplicate");
-          duplicate.dataset.faqEditorAction = 'duplicate';
-          duplicate.dataset.faqItemIndex = String(index);
-          controls.append(duplicate);
-          const remove = document.createElement('button');
-          remove.type = 'button';
-          remove.className = 'faq__editor-control faq__editor-control--remove';
-          remove.textContent = text("Remove");
-          remove.dataset.faqEditorAction = 'remove';
-          remove.dataset.faqItemIndex = String(index);
-          controls.append(remove);
+        updateFaqItems(items);
+      } else if (action === 'edit-answer' && items[index]) {
+        const answer = faqItems.find(item => Number(item.dataset.faqItemIndex) === index)
+          ?.querySelector<HTMLElement>('[data-faq-edit="answer"]');
+        if (answer) faqTextEditors.get(answer)?.();
+      } else if (action === 'add-label' || action === 'add-description') {
+        save({
+          ...data,
+          show_label: action === 'add-label' ? true : data.show_label,
+          section_label: action === 'add-label' ? (data.section_label || translateSampleText('Frequently asked questions', language)) : data.section_label,
+          show_description: action === 'add-description' ? true : data.show_description,
+          description: action === 'add-description' ? (data.description || translateSampleText('Add a short introduction here.', language)) : data.description,
+        });
+      } else if (action === 'duplicate' && items[index]) {
+        items.splice(index + 1, 0, {
+          ...items[index],
+          question: `${items[index].question || translateSampleText('Question', language)} ${translateSampleText('(copy)', language)}`,
+          initially_open: false,
+        });
+        updateFaqItems(items);
+      } else if (action === 'toggle-initial' && items[index]) {
+        save(updateFaqItem(data, index, {initially_open:!items[index].initially_open}));
+      } else if (action === 'remove' && items[index]) {
+        updateFaqItems(items.filter((_item, itemIndex) => itemIndex !== index));
+      } else if (action === 'add-category') {
+        const categories = Array.isArray(data.categories) ? [...data.categories] : [];
+        categories.push({name:`${translateSampleText('Category', language)} ${categories.length + 1}`, visible:true});
+        save({...data, categories, show_categories:true});
+      } else if (action === 'up' || action === 'down' || action === 'toggle-category' || action === 'remove-category') {
+        const categories = Array.isArray(data.categories) ? data.categories : [];
+        if (!categories[index]) return;
+        if (action === 'toggle-category') {
+          save(updateFaqCategory(data,index,{visible:categories[index].visible === false}));
+        } else if (action === 'remove-category') {
+          save(updateFaqCategory(data,index,null));
+        } else {
+          save({...data, categories:moveFaqItem(categories,index,action === 'up' ? index - 1 : index + 1)});
         }
-        itemElement.prepend(controls);
-
-        const handleDragStart = (event: DragEvent) => {
-          event.stopPropagation();
-          event.dataTransfer?.setData('text/plain', String(index));
-          if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
-        };
-        const handleDragOver = (event: DragEvent) => {
-          event.preventDefault();
-          event.stopPropagation();
-          if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
-        };
-        const handleDrop = (event: DragEvent) => {
-          event.preventDefault();
-          event.stopPropagation();
-          const fromIndex = Number(event.dataTransfer?.getData('text/plain'));
-          const items = [...readFaqItems()];
-          if (
-            Number.isInteger(fromIndex) &&
-            fromIndex >= 0 &&
-            fromIndex < items.length &&
-            index >= 0 &&
-            index < items.length &&
-            fromIndex !== index
-          ) {
-            const [moved] = items.splice(fromIndex, 1);
-            items.splice(index, 0, moved);
-            updateFaqItems(items);
+      }
+    };
+    if (block.plugin === 'faq') {
+      const targets: FaqControlTarget[] = [];
+      if (isEditingEnabled && selected && faqRoot && latestBlockContentRef.current.onBlockUpdate) {
+        const style = document.createElement('style');
+        // Reuse the shared primitive stylesheet, scoped to editor toolbars.
+        // The authored FAQ keeps its own page theme and typography.
+        style.textContent = primitiveControlsCss
+          .replace(/:root\[data-admin-theme='dark'\]/g, '.faq__editor-controls [data-admin-theme="dark"]')
+          .replace(/:root/g, '.faq__editor-controls') + `
+          [data-faq-edit][contenteditable="true"], [data-faq-category-name][contenteditable="true"] {
+            outline: 2px solid var(--ui-color-primary); outline-offset: 3px;
           }
+          [data-faq-edit], [data-faq-category-name] { cursor: text; }
+          .faq__editor-controls {
+            padding: .5rem; border-bottom: 1px dashed var(--ui-color-border);
+            background: var(--ui-color-surface-subtle); color: var(--ui-color-text);
+            font: 400 .875rem/1.4 system-ui, sans-serif;
+          }
+          .faq__editor-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+          .faq__editor-controls [data-slot="native-select"] { width: auto; max-width: 100%; }
+        `;
+        shadowRoot.appendChild(style);
+        const toolbar = (parent: HTMLElement, prepend = true) => {
+          const element = document.createElement('div');
+          element.className = 'faq__editor-controls';
+          element.dataset.faqEditorControl = '';
+          if (prepend) parent.prepend(element); else parent.append(element);
+          return element;
         };
-        drag.addEventListener('dragstart', handleDragStart);
-        itemElement.addEventListener('dragover', handleDragOver);
-        itemElement.addEventListener('drop', handleDrop);
-        faqInteractionCleanup.push(() => {
-          drag.removeEventListener('dragstart', handleDragStart);
-          itemElement.removeEventListener('dragover', handleDragOver);
-          itemElement.removeEventListener('drop', handleDrop);
+        faqItems.forEach(itemElement => {
+          const index = Number(itemElement.dataset.faqItemIndex);
+          if (!Number.isInteger(index)) return;
+          targets.push({type:'item', index, container:toolbar(itemElement)});
+          const dragOver = (event: DragEvent) => {
+            if (!event.dataTransfer?.types.includes('application/x-benri-faq-item')) return;
+            event.preventDefault();
+            event.stopPropagation();
+            event.dataTransfer.dropEffect = 'move';
+          };
+          const drop = (event: DragEvent) => {
+            const source = event.dataTransfer?.getData('application/x-benri-faq-item');
+            if (!source) return;
+            event.preventDefault();
+            event.stopPropagation();
+            updateFaqItems(moveFaqItem(readFaqItems(), Number(source), index));
+          };
+          itemElement.addEventListener('dragover', dragOver);
+          itemElement.addEventListener('drop', drop);
+          faqInteractionCleanup.push(() => {
+            itemElement.removeEventListener('dragover', dragOver);
+            itemElement.removeEventListener('drop', drop);
+          });
         });
-      });
-
-      const add = document.createElement('button');
-      add.type = 'button';
-      add.className = 'faq__editor-control faq__editor-add';
-      add.textContent = text("+ Add question");
-      add.dataset.faqEditorAction = 'add';
-      faqRoot.appendChild(add);
-      const currentFaqData = latestBlockContentRef.current.blockData || {};
-      if (!currentFaqData.show_label || !currentFaqData.section_label) {
-        const addLabel = document.createElement('button');
-        addLabel.type = 'button';
-        addLabel.className = 'faq__editor-control faq__editor-add';
-        addLabel.textContent = text("+ Add eyebrow label");
-        addLabel.dataset.faqEditorAction = 'add-label';
-        faqRoot.appendChild(addLabel);
-      }
-      if (!currentFaqData.show_description || !currentFaqData.description) {
-        const addDescription = document.createElement('button');
-        addDescription.type = 'button';
-        addDescription.className = 'faq__editor-control faq__editor-add';
-        addDescription.textContent = text("+ Add description");
-        addDescription.dataset.faqEditorAction = 'add-description';
-        faqRoot.appendChild(addDescription);
-      }
-      const addCategory = document.createElement('button');
-      addCategory.type = 'button';
-      addCategory.className = 'faq__editor-control faq__editor-add';
-      addCategory.textContent = text("+ Add category");
-      addCategory.dataset.faqEditorAction = 'add-category';
-      faqRoot.appendChild(addCategory);
-
-      faqRoot.querySelectorAll<HTMLElement>('[data-faq-category-index]').forEach((categoryElement) => {
-        categoryElement.style.display = 'block';
-        const categoryIndex = Number(categoryElement.dataset.faqCategoryIndex);
-        const controls = document.createElement('div');
-        controls.className = 'faq__editor-controls';
-        controls.dataset.faqEditorControl = '';
-        ['up', 'down', 'toggle-category', 'remove-category'].forEach((action) => {
-          const button = document.createElement('button');
-          button.type = 'button';
-          button.className = 'faq__editor-control';
-          button.textContent = action === 'up' ? '↑' : action === 'down' ? '↓' : action === 'toggle-category' ? (categoryElement.dataset.faqCategoryVisible === 'false' ? text("Show") : text("Hide")) : text("Remove category");
-          button.dataset.faqEditorAction = action;
-          button.dataset.faqCategoryIndex = String(categoryIndex);
-          controls.append(button);
+        targets.push({type:'section', container:toolbar(faqRoot, false)});
+        faqRoot.querySelectorAll<HTMLElement>('[data-faq-category-index]').forEach(category => {
+          category.style.display = 'block';
+          targets.push({type:'category', index:Number(category.dataset.faqCategoryIndex), container:toolbar(category)});
         });
-        categoryElement.prepend(controls);
-      });
+      }
+      setFaqControls({targets, onAction:handleFaqAction, onItemsChange:updateFaqItems});
     }
     faqTriggers.forEach((trigger, index) => {
       const handleKeyDown = (event: KeyboardEvent) => {
@@ -5931,81 +5883,8 @@ function BlockContentRenderer({
         if (target.closest('a')) e.preventDefault();
         return;
       }
-      const faqEditorAction = target.closest<HTMLElement>(
-        '[data-faq-editor-action]'
-      );
-      if (block.plugin === 'faq' && faqEditorAction) {
-        e.preventDefault();
-        e.stopPropagation();
-        const action = faqEditorAction.dataset.faqEditorAction;
-        const index = Number(faqEditorAction.dataset.faqItemIndex);
-        const items = [...readFaqItems()];
-        if (action === 'add') {
-          items.push({
-            question: translateSampleText('New question', language),
-            answer: translateSampleText('<p>Add your answer here.</p>', language),
-          category: '',
-          initially_open: false,
-          });
-          updateFaqItems(items);
-      } else if (action === 'edit-answer' && Number.isInteger(index)) {
-        const answer = faqItems.find(item => Number(item.dataset.faqItemIndex) === index)?.querySelector<HTMLElement>('[data-faq-edit="answer"]');
-        if (answer) faqTextEditors.get(answer)?.();
-      } else if (action === 'add-label' || action === 'add-description') {
-        const data = latestBlockContentRef.current.blockData || {};
-        latestBlockContentRef.current.onBlockUpdate?.(block.id, {
-          ...data,
-          show_label: action === 'add-label' ? true : data.show_label,
-          section_label: action === 'add-label' ? (data.section_label || translateSampleText('Frequently asked questions', language)) : data.section_label,
-          show_description: action === 'add-description' ? true : data.show_description,
-          description: action === 'add-description' ? (data.description || translateSampleText('Add a short introduction here.', language)) : data.description,
-        });
-      } else if (action === 'duplicate' && Number.isInteger(index) && items[index]) {
-        items.splice(index + 1, 0, {
-          ...items[index],
-          question: `${items[index].question || translateSampleText('Question', language)} ${translateSampleText('(copy)', language)}`,
-          initially_open: false,
-        });
-        updateFaqItems(items);
-      } else if (action === 'toggle-initial' && Number.isInteger(index) && items[index]) {
-        items[index] = { ...items[index], initially_open: !items[index].initially_open };
-        const data = latestBlockContentRef.current.blockData || {};
-        if (!data.allow_multiple && items[index].initially_open) {
-          items.forEach((item, itemIndex) => {
-            if (itemIndex !== index) items[itemIndex] = { ...item, initially_open: false };
-          });
-        }
-        updateFaqItems(items);
-        } else if (
-          action === 'remove' &&
-          items.length > 0 &&
-          Number.isInteger(index)
-        ) {
-          updateFaqItems(items.filter((_item, itemIndex) => itemIndex !== index));
-      } else if (action === 'add-category') {
-        const data = latestBlockContentRef.current.blockData || {};
-        const categories = Array.isArray(data.categories) ? [...data.categories] : [];
-        categories.push({ name: `${translateSampleText('Category', language)} ${categories.length + 1}`, visible: true });
-        latestBlockContentRef.current.onBlockUpdate?.(block.id, { ...data, categories, show_categories: true });
-      } else if (action === 'up' || action === 'down' || action === 'toggle-category' || action === 'remove-category') {
-        const data = latestBlockContentRef.current.blockData || {};
-        const categories = Array.isArray(data.categories) ? [...data.categories] : [];
-        const categoryIndex = Number(faqEditorAction.dataset.faqCategoryIndex);
-        if (!Number.isInteger(categoryIndex) || !categories[categoryIndex]) return;
-        if (action === 'toggle-category') {
-          categories[categoryIndex] = { ...categories[categoryIndex], visible: !categories[categoryIndex].visible };
-        } else if (action === 'remove-category') {
-          const removed = categories.splice(categoryIndex, 1)[0];
-          const nextItems = readFaqItems().map((item: Record<string, any>) => item.category === removed.name ? { ...item, category: '' } : item);
-          latestBlockContentRef.current.onBlockUpdate?.(block.id, { ...data, categories, items: nextItems });
-          return;
-        } else {
-          const nextIndex = action === 'up' ? categoryIndex - 1 : categoryIndex + 1;
-          if (nextIndex < 0 || nextIndex >= categories.length) return;
-          [categories[categoryIndex], categories[nextIndex]] = [categories[nextIndex], categories[categoryIndex]];
-        }
-        latestBlockContentRef.current.onBlockUpdate?.(block.id, { ...data, categories });
-        }
+      if (block.plugin === 'faq' && target.closest('[data-faq-editor-control]')) {
+        // React portals own these controls; allow their shared handlers to run.
         return;
       }
       const faqText = target.closest<HTMLElement>(
@@ -6616,7 +6495,16 @@ function BlockContentRenderer({
     );
   }
 
-  return <div ref={shadowHostRef} className="block-content-shadow-host" />;
+  return <>
+    <div ref={shadowHostRef} className="block-content-shadow-host" />
+    {faqControls?.targets.map((target, index) => createPortal(
+      <div className="faq__editor-actions" data-admin-theme={resolvedColorMode} onClick={event => event.stopPropagation()}
+        onPointerDown={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}>
+        <FaqCanvasControls target={target} data={block.data}
+          onAction={faqControls.onAction} onItemsChange={faqControls.onItemsChange} />
+      </div>, target.container, String(index)
+    ))}
+  </>;
 }
 
 // DropZone component - invisible drop zone for inserting items between elements

@@ -180,6 +180,7 @@ loopback, and Chrome. Check each script's binary selection: several accept
 | `npm --prefix builder run test:slider-e2e` | Builds Slider's render example; nested slide/layout fixture |
 | `npm --prefix builder run test:gallery-e2e` | Gallery renderer/browser fixture |
 | `npm --prefix builder run test:faq-e2e` | FAQ renderer/browser fixture |
+| `npm --prefix builder run test:faq-editor-e2e` | Real LayoutCanvas inline editing and shared FAQ canvas/sidebar controls with fixture API responses, using Chrome CDP pipes |
 | `npm --prefix builder run test:tabs-e2e` | Tabs renderer/browser fixture |
 | `npm --prefix builder run test:data-table-e2e` | Data Table renderer/browser fixture |
 | `npm --prefix builder run test:media-e2e` | Media Library component with fixture responses |
