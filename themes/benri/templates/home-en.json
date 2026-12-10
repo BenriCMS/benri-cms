@@ -58,12 +58,364 @@
           }
         },
         {
-          "type": "block",
+          "type": "container",
           "id": "benri-example",
-          "plugin": "raw-html",
-          "data": {
-            "html": "<section class=\"benri-showcase\" aria-labelledby=\"benri-showcase-title\"><div class=\"benri-proof-strip\"><span>Free to self-host</span><span>Rust + WebAssembly</span><span>Your PostgreSQL database</span></div><figure class=\"benri-editor\"><div class=\"benri-editor-toolbar\" aria-hidden=\"true\"><span class=\"benri-window-dots\"><i></i><i></i><i></i></span><span>BenriCMS / visual builder</span><span class=\"benri-editor-status\">Edit visually</span></div><a class=\"benri-editor-demo\" href=\"https://app.benri.com\" aria-label=\"Try the BenriCMS editor\"><img src=\"/themes/benri/assets/images/builder-preview.png\" alt=\"The BenriCMS visual editor with page layout, layers and component settings.\" width=\"1440\" height=\"900\" decoding=\"async\" fetchpriority=\"high\"></a><figcaption>The real BenriCMS editor. Explore it in your own temporary demo. <a class=\"benri-demo-open\" href=\"https://app.benri.com\">Open the editor demo ↗</a></figcaption></figure><div class=\"benri-showcase-copy\"><h2 id=\"benri-showcase-title\">Your content. Your layout. Right in front of you.</h2><p>Arrange sections, select a component and edit content where you see it. This website is built with BenriCMS, too.</p></div></section><div id=\"features\" class=\"benri-anchor\" aria-hidden=\"true\"></div>"
-          }
+          "flex": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "stretch",
+            "gap": "0px",
+            "width": "calc(100% - 32px)",
+            "maxWidth": "1120px",
+            "margin": "0 auto",
+            "padding": "0 0 80px"
+          },
+          "children": [
+            {
+              "type": "container",
+              "id": "benri-example-proof",
+              "flex": {
+                "display": "flex",
+                "flexDirection": "row",
+                "alignItems": "center",
+                "gap": "12px 28px",
+                "flexWrap": "wrap",
+                "justifyContent": "center",
+                "margin": "0 0 32px"
+              },
+              "children": [
+                {
+                  "type": "container",
+                  "id": "benri-example-proof-cell-0",
+                  "flex": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "width": "fit-content",
+                    "minWidth": "0px",
+                    "maxWidth": "100%"
+                  },
+                  "children": [
+                    {
+                      "type": "block",
+                      "id": "benri-example-proof-0",
+                      "plugin": "badge",
+                      "data": {
+                        "text": "Free to self-host",
+                        "variant": "ghost",
+                        "size": "sm",
+                        "alignment": "center",
+                        "border_width": 0,
+                        "custom_class": "benri-proof-label"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "container",
+                  "id": "benri-example-proof-cell-1",
+                  "flex": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "width": "fit-content",
+                    "minWidth": "0px",
+                    "maxWidth": "100%"
+                  },
+                  "children": [
+                    {
+                      "type": "block",
+                      "id": "benri-example-proof-1",
+                      "plugin": "badge",
+                      "data": {
+                        "text": "Rust + WebAssembly",
+                        "variant": "ghost",
+                        "size": "sm",
+                        "alignment": "center",
+                        "border_width": 0,
+                        "custom_class": "benri-proof-label"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "container",
+                  "id": "benri-example-proof-cell-2",
+                  "flex": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "width": "fit-content",
+                    "minWidth": "0px",
+                    "maxWidth": "100%"
+                  },
+                  "children": [
+                    {
+                      "type": "block",
+                      "id": "benri-example-proof-2",
+                      "plugin": "badge",
+                      "data": {
+                        "text": "Your PostgreSQL database",
+                        "variant": "ghost",
+                        "size": "sm",
+                        "alignment": "center",
+                        "border_width": 0,
+                        "custom_class": "benri-proof-label"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "container",
+              "id": "benri-example-frame",
+              "flex": {
+                "display": "flex",
+                "flexDirection": "column",
+                "alignItems": "stretch",
+                "gap": "0px",
+                "border": "1px solid #c9d6c3",
+                "borderRadius": "18px",
+                "padding": "8px",
+                "backgroundColor": "var(--benri-editor-surface, #e8eee1)"
+              },
+              "children": [
+                {
+                  "type": "container",
+                  "id": "benri-example-toolbar",
+                  "flex": {
+                    "display": "flex",
+                    "flexDirection": "row",
+                    "alignItems": "center",
+                    "gap": "0px",
+                    "flexWrap": "nowrap",
+                    "justifyContent": "space-between",
+                    "padding": "0 10px 8px",
+                    "minHeight": "34px"
+                  },
+                  "children": [
+                    {
+                      "type": "container",
+                      "id": "benri-example-toolbar-cell-0",
+                      "flex": {
+                        "display": "flex",
+                        "flexDirection": "column",
+                        "width": "40px",
+                        "minWidth": "0px",
+                        "maxWidth": "100%"
+                      },
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "benri-example-dots",
+                          "plugin": "badge",
+                          "data": {
+                            "text": "● ● ●",
+                            "variant": "ghost",
+                            "size": "sm",
+                            "alignment": "left",
+                            "border_width": 0,
+                            "custom_class": "benri-toolbar-dots"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "container",
+                      "id": "benri-example-toolbar-cell-1",
+                      "flex": {
+                        "display": "flex",
+                        "flexDirection": "column",
+                        "width": "calc(100% - 110px)",
+                        "minWidth": "0px",
+                        "maxWidth": "100%"
+                      },
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "benri-example-toolbar-title",
+                          "plugin": "badge",
+                          "data": {
+                            "text": "BenriCMS / visual builder",
+                            "variant": "ghost",
+                            "size": "sm",
+                            "alignment": "center",
+                            "border_width": 0,
+                            "custom_class": "benri-toolbar-label"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "type": "container",
+                      "id": "benri-example-toolbar-cell-2",
+                      "flex": {
+                        "display": "flex",
+                        "flexDirection": "column",
+                        "width": "70px",
+                        "minWidth": "0px",
+                        "maxWidth": "100%"
+                      },
+                      "children": [
+                        {
+                          "type": "block",
+                          "id": "benri-example-toolbar-status",
+                          "plugin": "badge",
+                          "data": {
+                            "text": "Edit visually",
+                            "variant": "ghost",
+                            "size": "sm",
+                            "alignment": "right",
+                            "border_width": 0,
+                            "custom_class": "benri-toolbar-label"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "block",
+                  "id": "benri-example-image",
+                  "plugin": "card",
+                  "data": {
+                    "image": "/themes/benri/assets/images/builder-preview.png?v=f8dc0c84ae39",
+                    "image_alt": "The BenriCMS visual editor with page layout, layers and component settings.",
+                    "show_image": true,
+                    "image_fit": "contain",
+                    "image_height": 250,
+                    "title": "",
+                    "description": "",
+                    "texts": [],
+                    "buttons": [],
+                    "button_text": "",
+                    "icon": "",
+                    "badges": [],
+                    "top_badges": [],
+                    "element_order": [
+                      "image"
+                    ],
+                    "link_overlay": true,
+                    "link_overlay_url": "https://app.benri.com",
+                    "link_overlay_new_tab": false,
+                    "padding": "none",
+                    "border_width": "none",
+                    "border_radius": "lg",
+                    "image_border_radius": "lg",
+                    "shadow_enabled": false,
+                    "custom_class": "benri-showcase-image"
+                  }
+                },
+                {
+                  "type": "container",
+                  "id": "benri-example-caption-wrap",
+                  "flex": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "alignItems": "stretch",
+                    "gap": "0px",
+                    "padding": "12px 16px 4px"
+                  },
+                  "children": [
+                    {
+                      "type": "block",
+                      "id": "benri-example-caption",
+                      "plugin": "text-block",
+                      "data": {
+                        "content": "<p>The real BenriCMS editor. Explore it in your own temporary demo. <a class=\"benri-demo-open\" href=\"https://app.benri.com\">Open the editor demo ↗</a></p>",
+                        "align": "center",
+                        "spacing_top": "none",
+                        "spacing_bottom": "none",
+                        "spacing_sides": "none",
+                        "line_height": 1.5
+                      }
+                    }
+                  ],
+                  "style": {
+                    "font-size": ".8125rem",
+                    "color": "var(--theme-text-muted, #52654e)"
+                  }
+                }
+              ],
+              "style": {
+                "box-shadow": "0 26px 90px -38px #17372b60"
+              }
+            },
+            {
+              "type": "container",
+              "id": "benri-example-copy",
+              "flex": {
+                "display": "flex",
+                "flexDirection": "row",
+                "alignItems": "center",
+                "gap": "32px 64px",
+                "flexWrap": "wrap",
+                "margin": "48px 0 0"
+              },
+              "children": [
+                {
+                  "type": "container",
+                  "id": "benri-example-copy-cell-0",
+                  "flex": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "width": "calc((100% - 64px) / 2)",
+                    "minWidth": "min(100%, 300px)",
+                    "maxWidth": "100%"
+                  },
+                  "children": [
+                    {
+                      "type": "block",
+                      "id": "benri-example-heading",
+                      "plugin": "text-block",
+                      "data": {
+                        "content": "<h2>Your content. Your layout. Right in front of you.</h2>",
+                        "align": "left",
+                        "spacing_top": "none",
+                        "spacing_bottom": "none",
+                        "spacing_sides": "none",
+                        "line_height": 1.5
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "container",
+                  "id": "benri-example-copy-cell-1",
+                  "flex": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "width": "calc((100% - 64px) / 2)",
+                    "minWidth": "min(100%, 300px)",
+                    "maxWidth": "100%"
+                  },
+                  "children": [
+                    {
+                      "type": "block",
+                      "id": "benri-example-description",
+                      "plugin": "text-block",
+                      "data": {
+                        "content": "<p>Arrange sections, select a component and edit content where you see it. This website is built with BenriCMS, too.</p>",
+                        "align": "left",
+                        "spacing_top": "none",
+                        "spacing_bottom": "none",
+                        "spacing_sides": "none",
+                        "line_height": 1.5
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "container",
+              "id": "features",
+              "flex": {
+                "display": "flex",
+                "flexDirection": "column",
+                "height": "0px"
+              },
+              "children": []
+            }
+          ]
         },
         {
           "type": "block",
@@ -346,7 +698,10 @@
   },
   "site_elements": {
     "navigation": {
-      "appearance": {"enabled": true, "default_mode": "system"},
+      "appearance": {
+        "enabled": true,
+        "default_mode": "system"
+      },
       "logo_type": "text",
       "logo_text": "BenriCMS",
       "logo_url": "/",

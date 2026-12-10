@@ -1645,6 +1645,9 @@ function ContainerRenderer({
     backgroundColor: flexStyle.backgroundColor,
     border: flexStyle.border,
     borderRadius: flexStyle.borderRadius,
+    boxShadow: container.style?.['box-shadow'],
+    fontSize: container.style?.['font-size'],
+    color: container.style?.color,
     textAlign: !isRow
       ? (container.style?.['text-align'] as React.CSSProperties['textAlign'])
       : undefined,
@@ -2724,6 +2727,7 @@ function BlockContentRenderer({
         /* Ensure :host is a block element */
         display: block;
         /* Override body/html styles that shouldn't apply to individual blocks */
+        background: transparent !important;
         min-height: auto !important;
         height: auto !important;
         /* Allow block to size naturally */

@@ -83,7 +83,7 @@
   border: 2px dashed #ccc;
   border-radius: 4px;
   margin: 0.5rem 0;
-  background: #fafafa;
+  background: transparent;
   cursor: move;
   transition: all 0.2s;
   box-sizing: border-box;
@@ -101,20 +101,20 @@
 
 .layout-container--hovered {
   border-color: #007bff;
-  background: #f0f7ff;
+  background: rgba(0, 123, 255, 0.04);
 }
 
 .layout-container--selected {
   border-color: #007bff;
   border-style: solid;
-  background: #e7f3ff;
+  background: rgba(0, 123, 255, 0.07);
   box-shadow: 0 0 0 3px rgba(0, 123, 255, 0.25);
 }
 
 .layout-container--drag-over {
   border-color: #28a745;
   border-style: solid;
-  background: #f0fff4;
+  background: rgba(40, 167, 69, 0.06);
   box-shadow: 0 0 0 3px rgba(40, 167, 69, 0.25);
 }
 
@@ -971,6 +971,7 @@
 
 .layout-block-rich-text-editor .rich-text-editor {
   margin: 0;
+  background: transparent;
 }
 
 .faq-canvas-answer-editor__heading,

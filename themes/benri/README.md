@@ -21,10 +21,11 @@ stock photos or third-party artwork are required.
    configuration, are preserved. Editor accounts create page content without
    changing shared settings.
 5. Edit the hero, feature grid and FAQ with their existing controls. Navigation
-   and footer use the shared site-element controls. The editor screenshot and
-   developer section are Raw HTML blocks; edit their
-   markup through the Raw HTML controls. Workflow uses Feature Grid and Text
-   Block controls.
+   and footer use the shared site-element controls. The screenshot showcase uses
+   ordinary rows and columns, Badge labels, an image-only Card with a demo link,
+   and Text Blocks for its caption and copy. Select those parts in the canvas or
+   Layers to edit them. The developer section retains its Raw HTML controls.
+   Workflow uses Feature Grid and Text Block controls.
 6. Open the saved public page at desktop and mobile widths; check keyboard
    navigation, FAQ behavior and all links. Saving a template file does not
    update pages previously created from it.
@@ -44,16 +45,55 @@ The shared navigation/footer apply to every page in the installation. Choosing
 the Polish starter after the English one preserves the existing shared settings;
 translate them explicitly if changing the whole site's language.
 
-The `hero`, `nav-bar`, `feature-grid`, `data-table`, `faq` and `footer` WASM
+The `hero`, `nav-bar`, `card`, `feature-grid`, `data-table`, `faq` and `footer` WASM
 components must be built and deployed as documented in [development](../../docs/development.md).
 `raw-html` is compiled into Core and needs no WASM package.
 
 ## Product screenshot
 
 The showcase image is served from `assets/images/builder-preview.png` in this
-theme. Use a real, non-sensitive BenriCMS Builder capture at 1440 × 900 pixels or
-the same 8:5 ratio. The surrounding browser frame is original CSS; it is not an
-interactive editor or a visitor demo. Refresh the capture when the editor changes.
+theme. Use a real, non-sensitive BenriCMS Builder capture at 1440 × 760 pixels.
+The surrounding frame uses native rows and columns with theme styling. Refresh
+the capture when the editor changes.
+
+Capture the current saved homepage from a running local website (with Chrome
+available), using its private administrator credentials file:
+
+```bash
+node builder/scripts/website-browser-e2e.mjs \
+  --credentials /absolute/path/to/admin.json \
+  --capture-only \
+  --capture-editor /tmp/benri-builder-preview.png
+```
+
+This mode signs in without saving the page or creating an administrator. It
+waits for styled hero content, opens the hero settings and hides the account
+email. Review the capture before replacing `assets/images/builder-preview.png`:
+the actual homepage and editing controls should be visible, without a nested
+showcase screenshot or loading placeholders. The linked image scales to the
+available width at its natural aspect ratio, including on saved older pages.
+After replacing the image, regenerate the asset hashes with
+`python3 scripts/generate-third-party-notices.py` and review that diff.
+
+The shipped screenshot URL includes its content hash as a query parameter because
+theme images use long-lived browser caching. Refresh that version in the two
+starters and any saved page when updating the PNG.
+
+### Convert an older showcase
+
+Existing saved Raw HTML showcases stay supported. To prepare an editable layout
+while preserving authored labels, image, alt text, demo links, caption and copy:
+
+```bash
+python3 scripts/convert-benri-showcase.py saved-page.json converted-page.json
+python3 scripts/test-benri-showcase.py
+```
+
+The converter accepts a page API response, starter, layout or node. It only
+converts `benri-example` and writes the output file; it does not save to a website.
+Back up the original page, review the output and apply its layout using the
+authenticated page API. It refuses unrecognized additional section content so
+custom markup needs manual conversion. Other saved sections are preserved.
 
 ## Product promises and links
 
