@@ -834,12 +834,6 @@ impl ThemeRegistry {
         }
     }
 
-    /// Reload a single theme (for hot-reload)
-    pub async fn reload_theme(&self, theme: Theme) {
-        let theme_id = theme.id.clone();
-        let mut themes = self.themes.write().await;
-        themes.insert(theme_id, theme);
-    }
 }
 
 #[cfg(test)]

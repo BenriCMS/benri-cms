@@ -196,6 +196,13 @@ static CSS_FILE_CACHE: std::sync::LazyLock<RwLock<HashMap<String, String>>> =
 static THEME_CSS_CACHE: std::sync::LazyLock<RwLock<HashMap<String, String>>> =
     std::sync::LazyLock::new(|| RwLock::new(HashMap::new()));
 
+/// Drop assembled theme styles after filesystem hot reload.
+pub(crate) fn invalidate_theme_css_cache() {
+    if let Ok(mut cache) = THEME_CSS_CACHE.write() {
+        cache.clear();
+    }
+}
+
 // Minifier for static CSS files
 static CSS_MINIFIER: std::sync::LazyLock<mni::Minifier> =
     std::sync::LazyLock::new(|| mni::Minifier::new(mni::MinifyOptions::production()));

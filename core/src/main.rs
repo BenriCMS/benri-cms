@@ -220,21 +220,6 @@ async fn main() -> Result<()> {
 
     let theme_registry = Arc::new(theme_registry);
 
-    // Start theme file watcher for hot-reload
-    let themes_path = std::path::PathBuf::from(&themes_dir);
-    match file_watcher::start_theme_watcher(themes_path) {
-        Ok(rx) => {
-            file_watcher::start_hot_reload_handler(theme_registry.clone(), rx);
-            info!("Theme hot-reload enabled");
-        }
-        Err(e) => {
-            tracing::warn!(
-                "Failed to start theme file watcher: {}. Hot-reload disabled.",
-                e
-            );
-        }
-    }
-
     let existing_page_paths = content_db
         .list_pages()?
         .into_iter()
@@ -262,6 +247,21 @@ async fn main() -> Result<()> {
         theme_registry.clone(),
         global_extensions.clone(),
     ));
+
+    // Start theme file watcher for hot-reload
+    let themes_path = std::path::PathBuf::from(&themes_dir);
+    match file_watcher::start_theme_watcher(themes_path) {
+        Ok(rx) => {
+            file_watcher::start_hot_reload_handler(theme_registry.clone(), renderer.clone(), rx);
+            info!("Theme hot-reload enabled");
+        }
+        Err(e) => {
+            tracing::warn!(
+                "Failed to start theme file watcher: {}. Hot-reload disabled.",
+                e
+            );
+        }
+    }
 
     // Initialize route matcher with pre-built cache
     let route_matcher = Arc::new(RouteMatcher::new(content_db.clone()));
