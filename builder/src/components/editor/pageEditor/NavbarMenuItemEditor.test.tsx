@@ -3,11 +3,16 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import NavbarMenuItemEditor, { changeNavigationLinkType, navigationLinkType } from './NavbarMenuItemEditor';
 
 const locale = vi.hoisted(() => ({ language: 'en' }));
+const controls = vi.hoisted(() => ({ form: null as any, select: null as any, input: null as any }));
+vi.mock('../../ui/primitives', () => ({
+  Input: (props: any) => { controls.input = props; return <input {...props} />; },
+  NativeSelect: (props: any) => { controls.select = props; return <select {...props} />; },
+}));
 vi.mock('../../../i18n', async () => {
   const { default: polish } = await import('../../../locales/pl-editor');
   return { useI18n: () => ({ text: (message: string) => locale.language === 'pl' ? polish[message] || message : message }) };
 });
-vi.mock('../../form/DynamicForm', () => ({ default: ({ schema }: any) => <div data-remaining-fields={Object.keys(schema.properties).join(',')} /> }));
+vi.mock('../../form/DynamicForm', () => ({ default: (props: any) => { controls.form = props; return <div data-remaining-fields={Object.keys(props.schema.properties).join(',')} />; } }));
 
 function render(item: Record<string, any>) {
   return renderToStaticMarkup(<NavbarMenuItemEditor item={item} pagePath="/about"
@@ -55,6 +60,25 @@ describe('navigation destination choice', () => {
     expect(html).toContain('visual-select-option--selected');
     expect(html).not.toContain('Section to scroll to');
     expect(render({ url: '#authored-anchor' })).toContain('Current section (not listed): #authored-anchor');
+  });
+
+  it('retains a changed section and URL when the generic form next edits a label', () => {
+    locale.language = 'en';
+    const schema = { properties: { label: { type: 'string' }, url: { type: 'string' }, target: { type: 'string' }, link_type: { type: 'string' } } };
+    for (const mode of ['section', 'url']) {
+      let item = { label: 'First', url: mode === 'section' ? '#old' : '/old', link_type: mode, target: '_self' };
+      const renderCurrent = () => renderToStaticMarkup(<NavbarMenuItemEditor item={item} pagePath="/about"
+        sectionTargets={[{ id: 'features', label: 'Features', url: '/about#features' }]}
+        schema={schema} uiConfig={{}} onChange={(next) => { item = next as typeof item; }} />);
+      renderCurrent();
+      const staleFormData = controls.form.data;
+      const destination = mode === 'section' ? '/about#features' : '/new';
+      const control = mode === 'section' ? controls.select : controls.input;
+      control.onChange({ target: { value: destination } });
+      renderCurrent();
+      controls.form.onChange({ ...staleFormData, label: 'Second' }, { label: 'Second' });
+      expect(item).toMatchObject({ label: 'Second', url: destination, link_type: mode, target: '_self' });
+    }
   });
 
   it('provides the same explicit choice in Polish', () => {

@@ -88,7 +88,10 @@ export default function NavbarMenuItemEditor({ item, schema, uiConfig, sectionTa
         )}
       </div>
       <DynamicForm schema={pickSchemaFields(schema, fields)} uiConfig={pickUiFields(uiConfig, order)}
-        data={item} onChange={onChange} />
+        data={item} onChange={(_nextItem, changes) => onChange({
+          ...item,
+          ...Object.fromEntries(Object.entries(changes).filter(([field]) => fields.includes(field))),
+        })} />
     </>
   );
 }
