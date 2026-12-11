@@ -95,7 +95,42 @@ Back up the original page, review the output and apply its layout using the
 authenticated page API. It refuses unrecognized additional section content so
 custom markup needs manual conversion. Other saved sections are preserved.
 
+## Live website examples
+
+The **See Benri in the wild** section follows the feature grid in both starters.
+Its two ordinary Card blocks link to `https://kotynazakrecie.pl/` and
+`https://kotosmos.pl/`. Select a card in Builder to edit its image, name or link.
+The supplied logos use SVG and PNG respectively; both keep their proportions
+with `contain` sizing and a white image background in light and dark appearance.
+Logo files live in `assets/images/`, with content hashes in the image URLs for
+browser caching. Updating a starter does not modify an existing saved homepage.
+For the local product website on port 8180, run this from the repository root:
+
+```bash
+python3 scripts/apply-benri-wild.py
+```
+
+If the generated local credentials are rejected, use the login you currently
+use at `http://benri.localhost:8180/admin/`:
+
+```bash
+python3 scripts/apply-benri-wild.py --login
+```
+
+This prompts for your email and a hidden password in your terminal, without
+saving or changing those credentials. HTTP failures include the endpoint so a
+rejected login can be distinguished from a rejected session.
+
+The updater uses the existing private local administrator credentials, saves a
+private page backup under `.local/backups/`, then adds only the missing section
+after the features. It preserves authored content and leaves an existing
+examples section unchanged. It verifies the saved layout, public section, links
+and logo URLs. Run `python3 scripts/test-apply-benri-wild.py` for its offline
+preservation and update-flow tests. Other installations can add the section in
+Builder; the updater is limited to the local website on port 8180.
+
 ## Product promises and links
+
 
 - Self-hosted BenriCMS is free forever, with all CMS features. Server and domain
   costs belong to the self-hoster.

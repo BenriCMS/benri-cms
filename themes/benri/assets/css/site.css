@@ -58,6 +58,13 @@ html[data-cms-appearance="dark"] { --benri-editor-surface: var(--theme-surface);
 .benri-anchor, #hosting, #workflow, #developers { scroll-margin-top: 110px; }
 .benri-features .feature-grid__header { max-width: 800px; margin-inline: auto; }
 .benri-features .feature-grid__item { border-radius: 18px; }
+/* Live website examples keep logos in their original colors in both appearances. */
+#benri-wild-heading p { color: var(--theme-text-muted); margin-bottom: 0; }
+.benri-wild-card { height: 100%; text-align: center; }
+.benri-wild-card .card__image-wrap { background: #fff; border-radius: 12px; }
+.benri-wild-card .card__image { object-fit: contain; }
+.benri-wild-card .card__description { color: var(--theme-text-muted); }
+.benri-wild-card:hover { border-color: var(--theme-primary); }
 .benri-features .feature-grid__icon, .benri-workflow .feature-grid__icon { font-family: var(--theme-font-mono); font-weight: 500; }
 .benri-features .feature-grid__icon-wrapper { margin-bottom: 1.25rem; }
 .benri-features .feature-grid__item-description { line-height: 1.7; color: #57695f; }

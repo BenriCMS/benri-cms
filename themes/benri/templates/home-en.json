@@ -488,6 +488,146 @@
           }
         },
         {
+          "type": "container",
+          "id": "benri-in-the-wild",
+          "flex": {
+            "display": "flex",
+            "flexDirection": "column",
+            "alignItems": "stretch",
+            "gap": "32px",
+            "width": "calc(100% - 32px)",
+            "maxWidth": "1120px",
+            "margin": "0 auto",
+            "padding": "24px 0 80px"
+          },
+          "children": [
+            {
+              "type": "block",
+              "id": "benri-wild-heading",
+              "plugin": "text-block",
+              "data": {
+                "content": "<h2>See Benri in the wild</h2><p>Real websites built with BenriCMS.</p>",
+                "align": "center",
+                "spacing_top": "none",
+                "spacing_bottom": "none",
+                "spacing_sides": "none",
+                "line_height": 1.6
+              }
+            },
+            {
+              "type": "container",
+              "id": "benri-wild-sites",
+              "flex": {
+                "display": "flex",
+                "flexDirection": "row",
+                "flexWrap": "wrap",
+                "alignItems": "stretch",
+                "gap": "24px"
+              },
+              "children": [
+                {
+                  "type": "container",
+                  "id": "benri-wild-kotynazakrecie-column",
+                  "flex": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "width": "calc(50% - 12px)",
+                    "minWidth": "min(100%, 280px)",
+                    "flexGrow": 1
+                  },
+                  "children": [
+                    {
+                      "type": "block",
+                      "id": "benri-wild-kotynazakrecie",
+                      "plugin": "card",
+                      "data": {
+                        "image": "/themes/benri/assets/images/kotynazakrecie_logo.svg?v=c09a87ec1a9f",
+                        "image_alt": "Koty na Zakręcie — logo",
+                        "show_image": true,
+                        "image_fit": "contain",
+                        "image_height": 220,
+                        "title": "Koty na Zakręcie",
+                        "description": "kotynazakrecie.pl ↗",
+                        "texts": [],
+                        "buttons": [],
+                        "button_text": "",
+                        "icon": "",
+                        "badges": [],
+                        "top_badges": [],
+                        "element_order": [
+                          "image",
+                          "title",
+                          "description"
+                        ],
+                        "link_overlay": true,
+                        "link_overlay_url": "https://kotynazakrecie.pl/",
+                        "link_overlay_new_tab": false,
+                        "padding": "lg",
+                        "border_width": "thin",
+                        "border_radius": "2xl",
+                        "image_border_radius": "none",
+                        "shadow_enabled": false,
+                        "custom_class": "benri-wild-card",
+                        "image_padding": "lg",
+                        "title_level": "h3"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "container",
+                  "id": "benri-wild-kotosmos-column",
+                  "flex": {
+                    "display": "flex",
+                    "flexDirection": "column",
+                    "width": "calc(50% - 12px)",
+                    "minWidth": "min(100%, 280px)",
+                    "flexGrow": 1
+                  },
+                  "children": [
+                    {
+                      "type": "block",
+                      "id": "benri-wild-kotosmos",
+                      "plugin": "card",
+                      "data": {
+                        "image": "/themes/benri/assets/images/kotosmos-logo.png?v=d6f851a69330",
+                        "image_alt": "Kotosmos — logo",
+                        "show_image": true,
+                        "image_fit": "contain",
+                        "image_height": 220,
+                        "title": "Kotosmos",
+                        "description": "kotosmos.pl ↗",
+                        "texts": [],
+                        "buttons": [],
+                        "button_text": "",
+                        "icon": "",
+                        "badges": [],
+                        "top_badges": [],
+                        "element_order": [
+                          "image",
+                          "title",
+                          "description"
+                        ],
+                        "link_overlay": true,
+                        "link_overlay_url": "https://kotosmos.pl/",
+                        "link_overlay_new_tab": false,
+                        "padding": "lg",
+                        "border_width": "thin",
+                        "border_radius": "2xl",
+                        "image_border_radius": "none",
+                        "shadow_enabled": false,
+                        "custom_class": "benri-wild-card",
+                        "image_padding": "lg",
+                        "title_level": "h3"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
           "type": "block",
           "id": "benri-workflow-heading",
           "plugin": "text-block",
