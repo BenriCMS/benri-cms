@@ -16,6 +16,7 @@
     "test:gallery-e2e": "node scripts/gallery-browser-e2e.mjs",
     "test:feature-grid-e2e": "node scripts/feature-grid-browser-e2e.mjs",
     "test:faq-e2e": "node scripts/faq-browser-e2e.mjs",
+    "test:faq-editor-e2e": "node scripts/layout-faq-browser-e2e.mjs",
     "test:tabs-e2e": "node scripts/tabs-browser-e2e.mjs",
     "test:data-table-e2e": "node scripts/data-table-browser-e2e.mjs",
     "test:watch": "vitest",

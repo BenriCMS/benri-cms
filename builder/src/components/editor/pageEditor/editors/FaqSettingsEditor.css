@@ -2,22 +2,18 @@
   padding: 1rem;
 }
 
-.faq-settings-editor__group {
-  padding: 0.75rem 0;
-  border-bottom: 1px solid var(--border-subtle, #e5e7eb);
+.faq-settings-editor__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin: .5rem 0;
 }
 
-.faq-settings-editor__group > summary {
-  margin-bottom: 0.5rem;
-  color: var(--text-primary, #1f2937);
-  font-size: 0.82rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.faq-settings-editor__group > summary:focus-visible {
-  outline: 2px solid var(--theme-primary, #2563eb);
-  outline-offset: 3px;
+.faq-settings-editor__items {
+  display: grid;
+  gap: .75rem;
+  margin: 1rem 0;
 }
 
 .faq-settings-editor__hint {

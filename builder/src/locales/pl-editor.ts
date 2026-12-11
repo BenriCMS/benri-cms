@@ -65,6 +65,10 @@ const translations: Record<string, string> = {
 
   "Add image or video": "Dodaj obraz lub film",
   "Click to edit this text": "Kliknij, aby edytować tekst",
+  "Edit content in the page preview or Elements tab. Use General for layout and styling.": "Edytuj treść w podglądzie strony lub na karcie Elementy. Układ i wygląd zmienisz na karcie Ogólne.",
+  "Section content": "Treść sekcji",
+  "Categories": "Kategorie",
+  "Click to edit this answer": "Kliknij, aby edytować odpowiedź",
   "Click to edit this question": "Kliknij, aby edytować pytanie",
   "Double-click to edit this answer": "Kliknij dwukrotnie, aby edytować odpowiedź",
   "Double-click to edit this tab label": "Kliknij dwukrotnie, aby edytować nazwę zakładki",
