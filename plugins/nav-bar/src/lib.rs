@@ -1054,7 +1054,7 @@ impl Guest for Component {
 
         // Open nav element
         html.push_str(&format!(
-            r#"<nav class="{}" aria-label="{}"{}{}{}">"#,
+            r#"<nav class="{}" aria-label="{}"{}{}{}>"#,
             escape_attr(&classes),
             escape_attr(aria),
             id_attr,
@@ -1600,7 +1600,7 @@ fn build_logo(nav: &NavBarData) -> String {
                 &nav.logo_image_alt
             };
             logo_content.push_str(&format!(
-                r#"<span class="navbar__logo-image-frame"><img src="{}" alt="{}" class="navbar__logo-image"></span>"#,
+                r#"<span class="navbar__logo-image-frame"><img src="{}" alt="{}" class="navbar__logo-image" loading="eager" fetchpriority="high"></span>"#,
                 escape_attr(&nav.logo_image_url),
                 escape_attr(alt)
             ));
@@ -1850,7 +1850,7 @@ fn build_logo_part(nav: &NavBarData, part: &str) -> String {
             &nav.logo_image_alt
         };
         format!(
-            r#"<span class="navbar__logo-image-frame"><img src="{}" alt="{}" class="navbar__logo-image"></span>"#,
+            r#"<span class="navbar__logo-image-frame"><img src="{}" alt="{}" class="navbar__logo-image" loading="eager" fetchpriority="high"></span>"#,
             escape_attr(&nav.logo_image_url),
             escape_attr(alt)
         )
@@ -1871,6 +1871,8 @@ fn build_logo_part(nav: &NavBarData, part: &str) -> String {
     )
 }
 
+// These are website navigation lists, not application menus. Keep native link
+// keyboard behavior; role=list preserves list semantics with list-style:none.
 #[allow(dead_code)]
 fn build_navigation(nav: &NavBarData) -> String {
     if nav.menu_items.is_empty() {
@@ -1920,7 +1922,7 @@ fn build_navigation(nav: &NavBarData) -> String {
     }
 
     format!(
-        r#"<ul class="{}" role="menubar">{}</ul>"#,
+        r#"<ul class="{}" role="list">{}</ul>"#,
         escape_attr(&menu_classes),
         items_html
     )
@@ -1999,7 +2001,7 @@ fn build_navigation_group(nav: &NavBarData, keys: &[&str]) -> String {
     }
 
     format!(
-        r#"<ul class="{}" role="menubar">{}</ul>"#,
+        r#"<ul class="{}" role="list">{}</ul>"#,
         escape_attr(&menu_classes),
         items_html
     )
@@ -2122,7 +2124,7 @@ fn build_submenu(items: &[SubMenuItem], nav: &NavBarData) -> String {
     }
 
     format!(
-        r#"<ul class="{}" role="menu">{}</ul>"#,
+        r#"<ul class="{}" role="list">{}</ul>"#,
         escape_attr(&submenu_classes),
         items_html
     )
@@ -3353,6 +3355,7 @@ mod image_position_tests {
             "background_type": "image", "background_image": "/bg.jpg",
             "background_focus_x": 0, "background_focus_y": 120
         }).to_string(), "{}".into());
+        assert!(!html.contains("\"\">"), "navigation attributes must not end with a stray quote");
         assert!(html.contains("class=\"navbar__logo-image-frame\""));
         assert!(html.contains("--navbar-logo-image-scale: 4"));
         assert!(html.contains("--navbar-logo-image-position-x: 0%"));
@@ -3361,6 +3364,44 @@ mod image_position_tests {
         assert!(html.contains("href=\"/home\""));
         assert!(html.contains("alt=\"Our logo\""));
 
+    }
+
+    #[test]
+    fn navigation_logo_is_eager_and_high_priority_in_both_render_paths() {
+        let nav: NavBarData = serde_json::from_value(serde_json::json!({
+            "logo_type": "image", "logo_image_url": "/uploads/logo.png",
+            "logo_image_alt": "Foundation logo", "logo_url": "/home"
+        })).unwrap();
+        for html in [build_logo(&nav), build_logo_part(&nav, "image")] {
+            assert!(html.contains("loading=\"eager\" fetchpriority=\"high\""));
+            assert!(html.contains("src=\"/uploads/logo.png\""));
+            assert!(html.contains("alt=\"Foundation logo\""));
+            assert!(html.contains("href=\"/home\""));
+        }
+    }
+
+    #[test]
+    fn website_navigation_uses_list_semantics_and_keeps_nested_links() {
+        let nav: NavBarData = serde_json::from_value(serde_json::json!({
+            "menu_items": [
+                {"label": "About us", "url": "/about", "submenu": [
+                    {"label": "Our team", "url": "/team"}
+                ]},
+                {"label": "Donate", "url": "/donate"}
+            ],
+            "element_order": ["menu:0", "menu:1"]
+        })).unwrap();
+        for html in [build_navigation(&nav), build_ordered_navbar_elements(&nav)] {
+            assert!(!html.contains("role=\"menubar\""));
+            assert!(!html.contains("role=\"menu\""));
+            assert_eq!(html.matches("role=\"list\"").count(), 2);
+            assert_eq!(html.matches("<li ").count(), 3);
+            for url in ["/about", "/team", "/donate"] {
+                assert!(html.contains(&format!("href=\"{}\"", url)));
+            }
+            assert!(html.contains("data-navbar-element-key=\"menu:0\""));
+            assert!(html.contains("navbar__submenu"));
+        }
     }
 
     #[test]

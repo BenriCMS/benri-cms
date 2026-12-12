@@ -368,13 +368,18 @@ pub async fn delete_media(
         tracing::error!("Failed to delete uploaded image: {}", error);
         upload_error(StatusCode::INTERNAL_SERVER_ERROR, "Could not delete the image")
     })?;
+    crate::responsive_media::delete_variants(&state.uploads_dir, &filename).await;
     Ok(StatusCode::NO_CONTENT)
 }
 
 pub async fn serve_uploaded_media(
     State(state): State<AppState>,
     Path(filename): Path<String>,
+    Query(query): Query<crate::responsive_media::ImageQuery>,
 ) -> Result<Response, StatusCode> {
+    if let Some(response) = crate::responsive_media::response(&state.uploads_dir, &filename, &query).await? {
+        return Ok(response);
+    }
     if filename.is_empty()
         || !filename
             .bytes()
@@ -2700,7 +2705,9 @@ pub async fn create_page(
         return Err(StatusCode::FORBIDDEN);
     }
 
-    match state.content_db.create_page(id, path, layout) {
+    let mut enriched_layout = layout.clone();
+    crate::iframe_accessibility::enrich_layout(&mut enriched_layout).await;
+    match state.content_db.create_page(id, path, &enriched_layout) {
         Ok(_) => {
             // Invalidate route cache and page render cache
             state.route_matcher.invalidate().await;
@@ -2743,7 +2750,9 @@ pub async fn update_page(
         return Err(StatusCode::FORBIDDEN);
     }
 
-    match state.content_db.update_page_full(&id, path, layout) {
+    let mut enriched_layout = layout.clone();
+    crate::iframe_accessibility::enrich_layout(&mut enriched_layout).await;
+    match state.content_db.update_page_full(&id, path, &enriched_layout) {
         Ok(_) => {
             // Invalidate route cache (path might have changed)
             if path.is_some() {

@@ -62,6 +62,7 @@ RUN python3 scripts/build-docs-site.py --output /app/docs-site
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y \
     ca-certificates \
+    imagemagick \
     curl \
     && rm -rf /var/lib/apt/lists/*
 

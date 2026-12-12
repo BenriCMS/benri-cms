@@ -637,3 +637,37 @@ async fn supplied_navigation_skips_unavailable_global_navigation_setting() {
             .is_err()
     );
 }
+
+#[tokio::test]
+async fn public_font_loading_follows_site_choice_and_rendered_rich_text() {
+    let fixture = Fixture::new(json!({
+        "title":"Font fixture", "hideNavigation":true, "hideFooter":true,
+        "language":"pl",
+        "root":{"type":"container", "id":"root", "flex":{}, "children":[
+            {"type":"block", "id":"text", "plugin":"raw-html", "data":{
+                "html":"<p class=\"ql-font-lato\">Zażółć gęślą jaźń</p><p style=\"--faq-heading-font:'Montserrat',sans-serif\">Test</p>"
+            }}
+        ]}
+    })).await;
+    fixture
+        .settings
+        .set_setting(crate::api::THEME_SITE_FONT_SETTING, "\"inter\"")
+        .unwrap();
+    for preview in [false, true] {
+        let html = fixture
+            .renderer
+            .render_page("fixture", HashMap::new(), HashMap::new(), preview)
+            .await
+            .unwrap();
+        let head = html.split_once("</head>").unwrap().0;
+        assert!(head.contains("rel=\"preload\" as=\"style\""));
+        assert!(!head.contains("@import"));
+        assert!(head.contains("family=Inter"));
+        assert!(head.contains("family=Lato"));
+        assert!(head.contains("family=Montserrat"));
+        assert!(!head.contains("family=Roboto"));
+        assert!(!head.contains("family=Outfit"));
+        assert!(!head.contains("family=JetBrains"));
+        assert!(html.contains("Zażółć gęślą jaźń"));
+    }
+}

@@ -215,6 +215,10 @@ for plugin-owned records.
 Image upload accepts detected PNG, JPEG, WebP, GIF, SVG or ICO content up to
 20 MiB; the multipart route allows 21 MiB total. Upload errors may return JSON
 messages. Public media URLs use `/uploads/:filename`.
+Responsive raster variants accept `?width=160|320|480|640|960|1280|1920|2560`
+(one integer value). Original URLs keep their original bytes; successful variants
+return WebP. See [public performance](public-performance.md) for caching, limits
+and non-cacheable fallback redirects.
 
 ### Site settings, themes and templates
 

@@ -38,6 +38,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: core
+      - name: Install image delivery runtime
+        run: sudo apt-get update && sudo apt-get install -y imagemagick
       - name: Unit tests
         working-directory: core
         run: cargo test

@@ -1,3 +1,5 @@
+mod fonts;
+
 use anyhow::Result;
 use futures::future::join_all;
 use serde_json::Value;
@@ -467,6 +469,7 @@ impl Renderer {
         // choices are appended below so they can intentionally override it.
         let page_style_theme = self.theme_registry.get_active_theme().await;
 
+        let mut public_fonts = fonts::PublicFonts::new();
         if let Some(theme) = page_style_theme {
             let site_font = self
                 .settings_db
@@ -476,29 +479,20 @@ impl Renderer {
                 .settings_db
                 .get_setting(crate::api::THEME_CUSTOM_FONT_SETTING)?
                 .and_then(|raw| serde_json::from_str::<Value>(&raw).ok());
-            html.push_str("<link rel=\"stylesheet\" href=\"");
-            html.push_str(crate::api::GOOGLE_FONTS_URL);
-            html.push_str("\">\n");
-            if let Some(custom) = custom_font.as_ref().and_then(Value::as_object) {
-                if custom.get("source").and_then(Value::as_str) == Some("google") {
-                    if let Some(family) = custom.get("family").and_then(Value::as_str) {
-                        let query = family.replace(' ', "+");
-                        html.push_str("<link rel=\"stylesheet\" href=\"https://fonts.googleapis.com/css2?family=");
-                        html.push_str(&query);
-                        html.push_str("&display=swap\">\n");
-                    }
-                }
-            }
-            html.push_str("<style>\n");
-            html.push_str(PAGE_BASE_CSS);
-            html.push_str(&theme.get_full_css(&plugin_ids));
             let color_overrides = self
                 .settings_db
                 .get_setting(crate::api::THEME_COLOR_OVERRIDES_SETTING)?
                 .and_then(|raw| serde_json::from_str::<Value>(&raw).ok());
-            html.push_str(&crate::api::site_appearance_css(
+            let appearance_css = crate::api::site_appearance_css(
                 color_overrides.as_ref(),
                 site_font.as_deref(),
+                custom_font.as_ref(),
+            );
+            html.push_str("<style>\n");
+            html.push_str(PAGE_BASE_CSS);
+            html.push_str(&public_fonts.prepare_css(
+                &theme.get_full_css(&plugin_ids),
+                &appearance_css,
                 custom_font.as_ref(),
             ));
             html.push_str("\n</style>\n");
@@ -583,8 +577,16 @@ impl Renderer {
             }
         }
 
+        // Include font choices in rendered dynamic content and global elements.
+        let font_links = public_fonts.render_links(&html);
+        if let Some(head_end) = html.find("</head>") {
+            html.insert_str(head_end, &font_links);
+        }
         html.push_str(crate::site_navigation::NAVIGATION_RUNTIME);
         html.push_str("\n</body>\n</html>");
+        if let Ok(uploads) = crate::resolve_uploads_dir() {
+            html = crate::responsive_media::enhance_html(&html, &uploads).await;
+        }
         Ok(html)
     }
 

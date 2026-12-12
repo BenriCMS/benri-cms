@@ -44,6 +44,19 @@ GPL-licensed files bundled here. The Video Embed plugin can request Mux Player
 from an external CDN. These runtime dependencies need a separate version/content
 review if they are bundled into an offline or binary distribution.
 
+The wasm-only `web-time` 1.1.0 dependency's license declaration was verified
+against its [versioned manifest](https://docs.rs/crate/web-time/1.1.0/source/Cargo.toml).
+Its same-version MIT license is preserved through the supplemental inventory;
+the crate archive was unavailable in the local offline cache.
+
+## Image processing in runtime containers
+
+The standard Debian-based runtime installs the distribution's `imagemagick`
+package (ImageMagick License) and its WebP codec dependencies. Debian packages
+retain their copyright and license notices under `/usr/share/doc/`; use Debian's
+corresponding source packages for the installed versions. Core invokes the
+system tools rather than bundling encoder source or replacing original uploads.
+
 ## Locked dependency inventory
 
 [licenses/dependencies.json](licenses/dependencies.json) records the package
