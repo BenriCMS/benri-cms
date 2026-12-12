@@ -81,11 +81,28 @@ impl PublicFonts {
         result
     }
 
-    fn register_family(&mut self, spec: &str) {
+    fn register_family(&mut self, spec: &str) -> bool {
         let family = spec.split(':').next().unwrap_or(spec).trim();
-        if !family.is_empty() {
-            self.available.insert(family.to_string(), spec.to_string());
+        if family.is_empty() {
+            return false;
         }
+        let name = self
+            .available
+            .keys()
+            .find(|name| name.eq_ignore_ascii_case(family))
+            .cloned()
+            .unwrap_or_else(|| family.to_string());
+        let merged = match self.available.get(&name) {
+            Some(existing) => match merge_font_specs(existing, spec) {
+                Some(merged) => merged,
+                // Preserve an unusual, incompatible import verbatim instead of
+                // dropping its styles or constructing an invalid CSS2 request.
+                None => return false,
+            },
+            None => spec.to_string(),
+        };
+        self.available.insert(name, merged);
+        true
     }
 
     fn register_url(&mut self, url: &str) -> bool {
@@ -100,7 +117,9 @@ impl PublicFonts {
         }
         for (key, value) in url.query_pairs() {
             if key == "family" {
-                self.register_family(&value);
+                if !self.register_family(&value) {
+                    return false;
+                }
             }
         }
         true
@@ -144,22 +163,15 @@ impl PublicFonts {
         for stack in declaration_values(&decoded_body, "font-family") {
             self.select_stack(stack);
         }
+        for value in declaration_values(&decoded_body, "font") {
+            if let Some(stack) = shorthand_family(value) {
+                self.select_stack(stack);
+            }
+        }
         // Component typography controls also use CSS variables such as
         // --faq-heading-font and --card-title-font-family.
-        for (colon, _) in decoded_body.match_indices(':') {
-            let property = decoded_body[..colon]
-                .rsplit([';', '{', '}', '"', '\'', '>'])
-                .next()
-                .unwrap_or("")
-                .trim();
-            if property.starts_with("--") && property.contains("font") {
-                self.select_stack(
-                    decoded_body[colon + 1..]
-                        .split([';', '}', '<', '>'])
-                        .next()
-                        .unwrap_or(""),
-                );
-            }
+        for stack in component_font_values(&decoded_body) {
+            self.select_stack(stack);
         }
         for after in body.split("ql-font-").skip(1) {
             let slug: String = after
@@ -229,7 +241,10 @@ fn declarations<'a>(css: &'a str, property: &'a str) -> impl Iterator<Item = (us
 }
 
 fn theme_font_families(css: &str) -> impl Iterator<Item = &str> {
-    declarations(css, "font-family").filter_map(move |(start, value)| {
+    let families = declarations(css, "font-family");
+    let shorthand = declarations(css, "font")
+        .filter_map(|(start, value)| shorthand_family(value).map(|family| (start, family)));
+    families.chain(shorthand).filter_map(move |(start, value)| {
         let open = css[..start].rfind('{')?;
         let selectors = css[..open].rsplit(['{', '}', ';']).next()?.trim();
         if selectors
@@ -241,6 +256,237 @@ fn theme_font_families(css: &str) -> impl Iterator<Item = &str> {
         }
         Some(value)
     })
+}
+
+/// Move the property boundary forward at every colon as well as at delimiters.
+/// Colons in long prose, scripts or URLs therefore never rescan growing prefixes.
+fn component_font_values(css: &str) -> impl Iterator<Item = &str> {
+    let mut property_start = 0;
+    css.char_indices().filter_map(move |(offset, ch)| {
+        if matches!(ch, ';' | '{' | '}' | '"' | '\'' | '>') {
+            property_start = offset + ch.len_utf8();
+        } else if ch == ':' {
+            let property = css[property_start..offset].trim();
+            property_start = offset + 1;
+            if property.starts_with("--") && property.contains("font") {
+                return css[offset + 1..].split([';', '}', '<', '>']).next();
+            }
+        }
+        None
+    })
+}
+
+/// The family follows the font-size and optional /line-height components.
+/// Parenthesized calculations and quoted multi-word families remain intact.
+fn shorthand_family(value: &str) -> Option<&str> {
+    let mut rest = value;
+    while let Some((component, after)) = css_component(rest) {
+        let lower = component.to_ascii_lowercase();
+        if font_size(&lower) {
+            // A percentage may be font-stretch, and var() may hold a weight.
+            // An explicit size following either one resolves that ambiguity.
+            if (lower.ends_with('%') || lower.starts_with("var("))
+                && css_component(after)
+                    .is_some_and(|(next, _)| font_size(&next.to_ascii_lowercase()))
+            {
+                rest = after;
+                continue;
+            }
+            rest = after.trim_start();
+            if let Some(line_height) = rest.strip_prefix('/') {
+                rest = css_component(line_height)?.1.trim_start();
+            }
+            return (!rest.is_empty()).then_some(rest);
+        }
+        if after == rest {
+            return None;
+        }
+        rest = after;
+    }
+    None
+}
+
+fn font_size(value: &str) -> bool {
+    matches!(
+        value,
+        "xx-small"
+            | "x-small"
+            | "small"
+            | "medium"
+            | "large"
+            | "x-large"
+            | "xx-large"
+            | "xxx-large"
+            | "smaller"
+            | "larger"
+            | "0"
+    ) || ["calc(", "min(", "max(", "clamp(", "var("]
+        .iter()
+        .any(|prefix| value.starts_with(prefix))
+        || [
+            "px", "em", "rem", "ex", "rex", "ch", "rch", "cap", "rcap", "ic", "ric", "lh", "rlh",
+            "vw", "vh", "vi", "vb", "vmin", "vmax", "svw", "svh", "svi", "svb", "svmin", "svmax",
+            "lvw", "lvh", "lvi", "lvb", "lvmin", "lvmax", "dvw", "dvh", "dvi", "dvb", "dvmin",
+            "dvmax", "cqw", "cqh", "cqi", "cqb", "cqmin", "cqmax", "cm", "mm", "q", "in", "pt",
+            "pc", "%",
+        ]
+        .iter()
+        .any(|unit| {
+            value
+                .strip_suffix(unit)
+                .and_then(|number| number.parse::<f64>().ok())
+                .is_some_and(|number| number.is_finite() && number >= 0.0)
+        })
+}
+
+fn css_component(value: &str) -> Option<(&str, &str)> {
+    let value = value.trim_start();
+    if value.is_empty() {
+        return None;
+    }
+    let mut quote = None;
+    let mut escaped = false;
+    let mut parentheses = 0usize;
+    for (offset, ch) in value.char_indices() {
+        if escaped {
+            escaped = false;
+            continue;
+        }
+        if ch == '\\' {
+            escaped = true;
+            continue;
+        }
+        if let Some(delimiter) = quote {
+            if ch == delimiter {
+                quote = None;
+            }
+        } else {
+            match ch {
+                '\'' | '"' => quote = Some(ch),
+                '(' => parentheses += 1,
+                ')' => parentheses = parentheses.saturating_sub(1),
+                '/' if parentheses == 0 => return Some((&value[..offset], &value[offset..])),
+                _ if parentheses == 0 && ch.is_whitespace() => {
+                    return Some((&value[..offset], &value[offset..]));
+                }
+                _ => {}
+            }
+        }
+    }
+    Some((value, ""))
+}
+
+type AxisRange = (f64, f64);
+
+struct FontStyles {
+    italic: bool,
+    weight: bool,
+    positions: BTreeMap<u8, Vec<AxisRange>>,
+}
+
+fn font_styles(spec: &str) -> Option<FontStyles> {
+    let mut result = FontStyles {
+        italic: false,
+        weight: false,
+        positions: BTreeMap::new(),
+    };
+    let Some((_, style)) = spec.split_once(':') else {
+        result.positions.insert(0, vec![(400.0, 400.0)]);
+        return Some(result);
+    };
+    let (axes, positions) = style.split_once('@')?;
+    let axes: Vec<_> = axes.split(',').collect();
+    // These are the standard axes used by the catalogue. Unknown axes retain
+    // their original import instead of guessing family-specific defaults.
+    if axes.is_empty()
+        || axes.len() > 2
+        || axes.iter().any(|axis| !matches!(*axis, "ital" | "wght"))
+    {
+        return None;
+    }
+    result.italic = axes.contains(&"ital");
+    result.weight = axes.contains(&"wght");
+    if axes.len() != usize::from(result.italic) + usize::from(result.weight) {
+        return None;
+    }
+    for tuple in positions.split(';') {
+        let values: Vec<_> = tuple.split(',').collect();
+        if values.len() != axes.len() {
+            return None;
+        }
+        let italic = match axes.iter().position(|axis| *axis == "ital") {
+            Some(index) => values[index]
+                .parse::<u8>()
+                .ok()
+                .filter(|value| *value <= 1)?,
+            None => 0,
+        };
+        let range = match axes.iter().position(|axis| *axis == "wght") {
+            Some(index) => {
+                let (low, high) = values[index]
+                    .split_once("..")
+                    .unwrap_or((values[index], values[index]));
+                let low: f64 = low.parse().ok()?;
+                let high: f64 = high.parse().ok()?;
+                if !low.is_finite() || !high.is_finite() || low > high {
+                    return None;
+                }
+                (low, high)
+            }
+            None => (400.0, 400.0),
+        };
+        result.positions.entry(italic).or_default().push(range);
+    }
+    Some(result)
+}
+
+/// Union weights per normal/italic style. CSS2 requires sorted, nonoverlapping
+/// ranges, and the omitted standard axes default to normal and weight 400.
+fn merge_font_specs(existing: &str, incoming: &str) -> Option<String> {
+    if existing == incoming {
+        return Some(existing.to_string());
+    }
+    let mut merged = font_styles(existing)?;
+    let added = font_styles(incoming)?;
+    merged.italic |= added.italic;
+    merged.weight |= added.weight;
+    for (italic, weights) in added.positions {
+        merged.positions.entry(italic).or_default().extend(weights);
+    }
+    let name = existing.split(':').next()?;
+    if !merged.italic && !merged.weight {
+        return Some(name.to_string());
+    }
+    let mut tuples = Vec::new();
+    for (italic, mut weights) in merged.positions {
+        weights.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.total_cmp(&b.1)));
+        let mut ranges: Vec<AxisRange> = Vec::new();
+        for (low, high) in weights {
+            if let Some(last) = ranges.last_mut().filter(|last| low <= last.1) {
+                last.1 = last.1.max(high);
+            } else {
+                ranges.push((low, high));
+            }
+        }
+        for (low, high) in ranges {
+            let weight = if low == high {
+                low.to_string()
+            } else {
+                format!("{low}..{high}")
+            };
+            tuples.push(match (merged.italic, merged.weight) {
+                (true, true) => format!("{italic},{weight}"),
+                (true, false) => italic.to_string(),
+                _ => weight,
+            });
+        }
+    }
+    let axes = match (merged.italic, merged.weight) {
+        (true, true) => "ital,wght",
+        (true, false) => "ital",
+        _ => "wght",
+    };
+    Some(format!("{name}:{axes}@{}", tuples.join(";")))
 }
 
 fn find_import(css: &str, from: usize) -> Option<usize> {
@@ -426,7 +672,81 @@ mod tests {
             format!("{original}--theme-font-body:'Outfit',sans-serif;")
         );
         let links = fonts.render_links("<body>Text</body>");
-        assert!(links.contains("Outfit%3Awght%40400%3B700"));
+        // The narrow import must not replace the registered theme variants.
+        assert!(links.contains("Outfit%3Awght%40300%3B400%3B500%3B600%3B700%3B800"));
         assert!(!links.contains("Unused"));
+    }
+
+    #[test]
+    fn font_shorthand_in_theme_and_body_keeps_used_families() {
+        let mut fonts = PublicFonts::new();
+        fonts.prepare_css(
+            "@import url('https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap');.special{font:italic small-caps 700 16px / 1.4 Lato,sans-serif}.ql-font-roboto{font:16px Roboto,sans-serif}",
+            "", None,
+        );
+        let links = fonts.render_links(r#"<body><p class="special">Theme</p><p style="font:oblique 10deg 600 calc(1rem + 2px)/1.2 'Open Sans',sans-serif">Text</p><p style="font:75% 16px 'Fira Code',monospace">Code</p><p style="font:var(--weight) 1rem 'Source Code Pro',monospace">Code</p><p style="font-family:Inter,sans-serif">Family</p></body>"#);
+        for family in ["Lato", "Open+Sans", "Fira+Code", "Source+Code+Pro", "Inter"] {
+            assert!(
+                links.contains(&format!("family={family}")),
+                "Missing {family}: {links}"
+            );
+        }
+        assert!(!links.contains("family=Roboto"));
+    }
+
+    #[test]
+    fn component_font_scan_handles_long_colon_sequences_without_losing_properties() {
+        let html = format!(
+            r#"<body>{}<p style="--faq-heading-font:'Montserrat',sans-serif;--card-title-font-family:'Inter',sans-serif">Text</p></body>"#,
+            ":".repeat(100_000)
+        );
+        let values = component_font_values(&html).collect::<Vec<_>>();
+        assert_eq!(values, ["'Montserrat',sans-serif", "'Inter',sans-serif\""]);
+        let links = PublicFonts::new().render_links(&html);
+        assert!(links.contains("family=Montserrat"));
+        assert!(links.contains("family=Inter"));
+    }
+
+    #[test]
+    fn imported_variants_merge_with_registered_regular_and_italic_styles() {
+        let mut fonts = PublicFonts::new();
+        fonts.prepare_css(
+            "@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300&display=swap');",
+            "--theme-font-body:Inter,sans-serif;",
+            None,
+        );
+        assert_eq!(fonts.available["Inter"], "Inter:wght@300;400;600;700");
+        assert!(fonts.register_family("Inter:ital,wght@1,400;1,700"));
+        assert_eq!(
+            fonts.available["Inter"],
+            "Inter:ital,wght@0,300;0,400;0,600;0,700;1,400;1,700"
+        );
+        let links = fonts.render_links("<body>Regular and italic</body>");
+        assert!(links.contains(
+            "family=Inter%3Aital%2Cwght%400%2C300%3B0%2C400%3B0%2C600%3B0%2C700%3B1%2C400%3B1%2C700"
+        ));
+    }
+
+    #[test]
+    fn overlapping_font_ranges_merge_without_duplicate_or_overlapping_tuples() {
+        let mut fonts = PublicFonts::default();
+        assert!(fonts.register_family("Variable:wght@300..500"));
+        assert!(fonts.register_family("Variable:wght@400..700;900"));
+        assert!(fonts.register_family("Variable:wght@400;700"));
+        assert_eq!(fonts.available["Variable"], "Variable:wght@300..700;900");
+        assert!(fonts.register_family("Variable:ital,wght@1,400..700"));
+        assert_eq!(
+            fonts.available["Variable"],
+            "Variable:ital,wght@0,300..700;0,900;1,400..700"
+        );
+    }
+
+    #[test]
+    fn incompatible_axes_keep_original_import_and_registered_variants() {
+        let mut fonts = PublicFonts::new();
+        let import = "@import url('https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14,300&display=swap');";
+        let css = fonts.prepare_css(import, "", None);
+        assert!(css.contains(import));
+        assert_eq!(fonts.available["Inter"], "Inter:wght@400;600;700");
     }
 }

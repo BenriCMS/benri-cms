@@ -341,17 +341,17 @@ pub async fn delete_media(
     {
         return Err(upload_error(StatusCode::BAD_REQUEST, "Invalid image filename"));
     }
+    let _publication_guard = crate::responsive_media::lock_original(&state.uploads_dir, &filename)
+        .await.map_err(|_| upload_error(StatusCode::INTERNAL_SERVER_ERROR, "Could not lock image cleanup"))?;
     let path = state.uploads_dir.join(&filename);
-    // Do not follow symlinks or remove directories, even if they have an image extension.
-    let metadata = tokio::fs::symlink_metadata(&path).await.map_err(|error| {
-        if error.kind() == std::io::ErrorKind::NotFound {
-            upload_error(StatusCode::NOT_FOUND, "Image not found")
-        } else {
-            upload_error(StatusCode::INTERNAL_SERVER_ERROR, "Could not read the image")
+    // Retry derivative cleanup even when an earlier request removed the original.
+    match tokio::fs::symlink_metadata(&path).await {
+        Ok(metadata) if !metadata.file_type().is_file() => {
+            return Err(upload_error(StatusCode::BAD_REQUEST, "Invalid image file"));
         }
-    })?;
-    if !metadata.file_type().is_file() {
-        return Err(upload_error(StatusCode::BAD_REQUEST, "Invalid image file"));
+        Ok(_) => {},
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {},
+        Err(_) => return Err(upload_error(StatusCode::INTERNAL_SERVER_ERROR, "Could not read the image")),
     }
     let sources = crate::media::load_sources(&*state.content_db, &*state.settings_db).map_err(|error| {
         tracing::error!("Failed to check image references: {}", error);
@@ -364,11 +364,23 @@ pub async fn delete_media(
             "usage": usage,
         }))));
     }
-    tokio::fs::remove_file(path).await.map_err(|error| {
-        tracing::error!("Failed to delete uploaded image: {}", error);
-        upload_error(StatusCode::INTERNAL_SERVER_ERROR, "Could not delete the image")
-    })?;
-    crate::responsive_media::delete_variants(&state.uploads_dir, &filename).await;
+    let uploads = state.uploads_dir.clone();
+    // The task retains the publication lock if the HTTP caller disconnects.
+    // Clean variants first so a failure leaves the original available to retry.
+    tokio::spawn(async move {
+        let _publication_guard = _publication_guard;
+        crate::responsive_media::delete_variants(&uploads, &filename).await?;
+        match tokio::fs::remove_file(path).await {
+            Ok(()) => Ok(()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(error) => Err(error),
+        }
+    }).await
+        .map_err(|_| upload_error(StatusCode::INTERNAL_SERVER_ERROR, "Could not finish image cleanup"))?
+        .map_err(|error| {
+            tracing::error!("Could not delete image and variants: {}", error);
+            upload_error(StatusCode::INTERNAL_SERVER_ERROR, "Could not remove image variants; retry deletion")
+        })?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -2679,6 +2691,15 @@ fn can_write_page_site_elements(role: &str, layout: &Value, saved: Option<&Value
     role == "admin" || elements(layout) == saved.and_then(elements)
 }
 
+fn page_write_result(result: anyhow::Result<u64>) -> Result<(), StatusCode> {
+    match result {
+        Ok(0) => Err(StatusCode::NOT_FOUND),
+        Ok(_) => Ok(()),
+        Err(error) if error.is::<crate::content_repository::ProtectedSiteElementsChanged>() => Err(StatusCode::CONFLICT),
+        Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
+    }
+}
+
 pub async fn create_page(
     State(state): State<AppState>,
     axum::extract::Extension(user): axum::extract::Extension<crate::auth::AuthUser>,
@@ -2706,7 +2727,10 @@ pub async fn create_page(
     }
 
     let mut enriched_layout = layout.clone();
-    crate::iframe_accessibility::enrich_layout(&mut enriched_layout).await;
+    crate::iframe_accessibility::enrich_layout(&mut enriched_layout, None, user.role == "admin").await;
+    if !can_write_page_site_elements(&user.role, &enriched_layout, None) {
+        return Err(StatusCode::FORBIDDEN);
+    }
     match state.content_db.create_page(id, path, &enriched_layout) {
         Ok(_) => {
             // Invalidate route cache and page render cache
@@ -2751,26 +2775,32 @@ pub async fn update_page(
     }
 
     let mut enriched_layout = layout.clone();
-    crate::iframe_accessibility::enrich_layout(&mut enriched_layout).await;
-    match state.content_db.update_page_full(&id, path, &enriched_layout) {
-        Ok(_) => {
-            // Invalidate route cache (path might have changed)
-            if path.is_some() {
-                state.route_matcher.invalidate().await;
-            }
-
-            // Invalidate page render cache
-            state.renderer.invalidate_page(&id);
-            state.global_extensions.invalidate_public_route_cache();
-
-            // Refresh active plugins (lazy load/unload based on new configuration)
-            if let Err(e) = state.plugin_registry.refresh_active_plugins().await {
-                tracing::warn!("Failed to refresh plugins after page update: {}", e);
-            }
-            Ok(Json(json!({ "id": id })))
-        }
-        Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
+    crate::iframe_accessibility::enrich_layout(&mut enriched_layout, Some(&saved.1), user.role == "admin").await;
+    // Check the final enriched value, not just the submitted document.
+    if !can_write_page_site_elements(&user.role, &enriched_layout, Some(&saved.1)) {
+        return Err(StatusCode::FORBIDDEN);
     }
+    let write = if user.role == "admin" {
+        state.content_db.update_page_full(&id, path, &enriched_layout)
+    } else {
+        let expected = saved.1.get("localization").and_then(|value| value.get("site_elements"));
+        state.content_db.update_page_preserving_site_elements(&id, path, &enriched_layout, expected)
+    };
+    page_write_result(write)?;
+    // Invalidate route cache (path might have changed)
+    if path.is_some() {
+        state.route_matcher.invalidate().await;
+    }
+
+    // Invalidate page render cache
+    state.renderer.invalidate_page(&id);
+    state.global_extensions.invalidate_public_route_cache();
+
+    // Refresh active plugins (lazy load/unload based on new configuration)
+    if let Err(e) = state.plugin_registry.refresh_active_plugins().await {
+        tracing::warn!("Failed to refresh plugins after page update: {}", e);
+    }
+    Ok(Json(json!({ "id": id })))
 }
 
 pub async fn delete_page(
@@ -3545,5 +3575,18 @@ mod page_site_elements_tests {
             &changed,
             Some(&original)
         ));
+    }
+}
+
+#[cfg(test)]
+mod page_write_result_tests {
+    use super::*;
+
+    #[test]
+    fn save_success_requires_an_affected_row_and_conflicts_are_distinct() {
+        assert_eq!(page_write_result(Ok(1)), Ok(()));
+        assert_eq!(page_write_result(Ok(0)), Err(StatusCode::NOT_FOUND));
+        assert_eq!(page_write_result(Err(crate::content_repository::ProtectedSiteElementsChanged.into())), Err(StatusCode::CONFLICT));
+        assert_eq!(page_write_result(Err(anyhow::anyhow!("database unavailable"))), Err(StatusCode::INTERNAL_SERVER_ERROR));
     }
 }

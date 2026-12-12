@@ -69,6 +69,7 @@ struct PageCacheEntry {
 /// Page render cache with TTL-based expiration and size limit
 pub struct PageCache {
     entries: RwLock<HashMap<u64, PageCacheEntry>>,
+    generation: std::sync::atomic::AtomicU64,
     ttl: Duration,
     max_entries: usize,
 }
@@ -77,9 +78,14 @@ impl PageCache {
     pub fn new(ttl_secs: u64) -> Self {
         Self {
             entries: RwLock::new(HashMap::new()),
+            generation: std::sync::atomic::AtomicU64::new(0),
             ttl: Duration::from_secs(ttl_secs),
             max_entries: 1000, // Limit cache to 1000 pages
         }
+    }
+
+    fn generation(&self) -> u64 {
+        self.generation.load(std::sync::atomic::Ordering::Acquire)
     }
 
     /// Generate cache key from page_id, route params, and query params
@@ -134,9 +140,13 @@ impl PageCache {
         route_params: &HashMap<String, String>,
         query_params: &HashMap<String, String>,
         html: String,
+        generation: u64,
     ) {
         let key = Self::cache_key(page_id, route_params, query_params);
         if let Ok(mut entries) = self.entries.write() {
+            // Invalidation and publication share this lock. A render paused at
+            // any await cannot publish an older document after a page save.
+            if self.generation() != generation { return; }
             // Evict expired entries if cache is getting full
             if entries.len() >= self.max_entries {
                 self.evict_expired_entries(&mut entries);
@@ -184,6 +194,7 @@ impl PageCache {
     /// Invalidate all cache entries (call when pages are modified)
     pub fn invalidate_all(&self) {
         if let Ok(mut entries) = self.entries.write() {
+            self.generation.fetch_add(1, std::sync::atomic::Ordering::Release);
             entries.clear();
         }
     }
@@ -269,7 +280,8 @@ impl Renderer {
 
         // A render started before a theme reload may finish afterwards. Keep its
         // result in the old revision so it cannot repopulate the current cache.
-        let cache_id = format!("{}:{page_id}", self.theme_registry.revision());
+        let generation = self.page_cache.generation();
+        let cache_id = format!("{}:{generation}:{page_id}", self.theme_registry.revision());
 
         // Try cache first (only for non-preview requests)
         if !preview_mode {
@@ -308,7 +320,7 @@ impl Renderer {
         // Cache the result (only for non-preview requests)
         if !preview_mode {
             self.page_cache
-                .set(&cache_id, &route_params, &query_params, html.clone());
+                .set(&cache_id, &route_params, &query_params, html.clone(), generation);
         }
 
         Ok(html)
@@ -1817,5 +1829,28 @@ mod consent_script_policy_tests {
         assert!(html.contains("gtag('config','G-ABC12345'"));
         assert!(render_google_analytics("UA-12345-1").is_empty());
         assert!(render_google_analytics("G-ABC123\"><script>").is_empty());
+    }
+}
+
+#[cfg(test)]
+mod cache_save_regressions {
+    use super::*;
+
+    #[test]
+    fn pre_save_render_cannot_publish_after_invalidation_and_fresh_render_can() {
+        let cache = PageCache::new(60);
+        let params = HashMap::new();
+        let before_save = cache.generation();
+        cache.invalidate_all();
+        let after_save = cache.generation();
+        cache.set("page", &params, &params, "new content".into(), after_save);
+        // Simulates the older render finishing its async media work last.
+        cache.set("page", &params, &params, "old content".into(), before_save);
+        assert_eq!(cache.get("page", &params, &params).as_deref(), Some("new content"));
+        cache.invalidate_all();
+        cache.set("page", &params, &params, "stale".into(), after_save);
+        assert!(cache.get("page", &params, &params).is_none());
+        cache.set("page", &params, &params, "fresh".into(), cache.generation());
+        assert_eq!(cache.get("page", &params, &params).as_deref(), Some("fresh"));
     }
 }

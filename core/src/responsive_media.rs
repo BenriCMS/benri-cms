@@ -1,5 +1,7 @@
 //! Non-destructive responsive delivery for local uploaded raster images.
-//! ImageMagick is isolated to explicit JPEG/PNG/WebP coders with bounded resources.
+//! Decoders have a process privilege boundary: root Core drops decoder identity
+//! and capabilities, non-root Core requires namespace isolation. No same-identity
+//! fallback decodes untrusted images with Core's ambient credentials.
 use axum::{
     body::Body,
     http::{StatusCode, header},
@@ -7,18 +9,28 @@ use axum::{
 };
 use serde::Deserialize;
 use std::{
+    io,
     path::{Path, PathBuf},
-    sync::LazyLock,
+    sync::{Arc, LazyLock, Mutex, Weak},
     time::Duration,
 };
 use tokio::{
-    io::{AsyncReadExt, AsyncSeekExt},
+    io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt},
     process::Command,
-    sync::Semaphore,
+    sync::{OwnedMutexGuard, Semaphore},
+    time::{Instant, timeout, timeout_at},
 };
 
 pub const WIDTHS: &[u32] = &[160, 320, 480, 640, 960, 1280, 1920, 2560];
 static WORKERS: LazyLock<Semaphore> = LazyLock::new(|| Semaphore::new(2));
+// Metadata inspection has its own capacity: long-running encoders do not occupy it.
+static PROBES: LazyLock<Semaphore> = LazyLock::new(|| Semaphore::new(1));
+const ENHANCEMENT_BUDGET: Duration = Duration::from_millis(150);
+const HEADER_SCAN_BUDGET: Duration = Duration::from_millis(50);
+const MAX_PNG_CHUNKS: usize = 128;
+type OriginalMutex = tokio::sync::Mutex<()>;
+static ORIGINALS: LazyLock<Mutex<std::collections::HashMap<PathBuf, Weak<OriginalMutex>>>> =
+    LazyLock::new(|| Mutex::new(std::collections::HashMap::new()));
 static DIMENSIONS: LazyLock<quick_cache::sync::Cache<PathBuf, Option<(u32, u32)>>> =
     LazyLock::new(|| quick_cache::sync::Cache::new(1024));
 
@@ -48,6 +60,126 @@ async fn source(root: &Path, filename: &str) -> Option<PathBuf> {
     tokio::fs::canonicalize(path).await.ok()
 }
 
+/// Serialises publication and deletion for one original. Hold the returned guard
+/// across original removal AND delete_variants, including cleanup-only retries.
+pub async fn lock_original(root: &Path, filename: &str) -> io::Result<OwnedMutexGuard<()>> {
+    if !crate::media::valid_image_filename(filename) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "Invalid image filename",
+        ));
+    }
+    let key = tokio::fs::canonicalize(root).await?.join(filename);
+    let mutex = {
+        let mut locks = ORIGINALS.lock().unwrap_or_else(|error| error.into_inner());
+        if let Some(lock) = locks.get(&key).and_then(Weak::upgrade) {
+            lock
+        } else {
+            // Weak slots never evict a live guard, so distinct locks for the same
+            // original cannot arise under cache pressure.
+            locks.retain(|_, value| value.strong_count() > 0);
+            let lock = Arc::new(OriginalMutex::new(()));
+            locks.insert(key, Arc::downgrade(&lock));
+            lock
+        }
+    };
+    Ok(mutex.lock_owned().await)
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum DecoderBoundary {
+    SeparateUid,
+    Namespaces,
+}
+
+// Read kernel-reported credentials, never USER/HOME or another caller-controlled
+// environment variable. Missing /proc means the stricter namespace path.
+fn decoder_boundary() -> DecoderBoundary {
+    static BOUNDARY: LazyLock<DecoderBoundary> = LazyLock::new(|| {
+        let root = std::fs::read_to_string("/proc/self/status")
+            .ok()
+            .is_some_and(|status| {
+                status
+                    .lines()
+                    .find(|line| line.starts_with("Uid:"))
+                    .and_then(|line| line.split_whitespace().nth(2))
+                    == Some("0")
+            });
+        if root {
+            DecoderBoundary::SeparateUid
+        } else {
+            DecoderBoundary::Namespaces
+        }
+    });
+    *BOUNDARY
+}
+
+fn decoder_input(path: &Path) -> PathBuf {
+    match decoder_boundary() {
+        DecoderBoundary::SeparateUid => path.to_path_buf(),
+        DecoderBoundary::Namespaces => PathBuf::from("/input"),
+    }
+}
+
+fn isolated_decoder(tool: &str, path: &Path) -> Command {
+    decoder_command(tool, path, decoder_boundary())
+}
+
+fn decoder_command(tool: &str, path: &Path, boundary: DecoderBoundary) -> Command {
+    if boundary == DecoderBoundary::SeparateUid {
+        // Stock Docker runs Core as root. The decoder gets a distinct UID/GID,
+        // no supplementary groups/capabilities and no environment credentials.
+        // This is a process-credential boundary, NOT filesystem/network isolation.
+        let mut command = Command::new("/usr/bin/setpriv");
+        command.env_clear();
+        command.args([
+            "--reuid=65534",
+            "--regid=65534",
+            "--clear-groups",
+            "--no-new-privs",
+            "--bounding-set=-all",
+            "--inh-caps=-all",
+            "--ambient-caps=-all",
+        ]);
+        command.arg(format!("/usr/bin/{tool}"));
+        command.kill_on_drop(true);
+        return command;
+    }
+    // An unprivileged Core cannot create a separate UID. Require namespaces:
+    // private process/network trees, system libraries, one read-only input and
+    // private scratch space; no CMS application directory or upload volume.
+    let mut command = Command::new("/usr/bin/bwrap");
+    command.env_clear();
+    command.args([
+        "--unshare-all",
+        "--die-with-parent",
+        "--new-session",
+        "--cap-drop",
+        "ALL",
+        "--clearenv",
+        "--setenv",
+        "PATH",
+        "/usr/bin:/bin",
+        "--ro-bind",
+        "/usr",
+        "/usr",
+    ]);
+    for directory in ["/lib", "/lib64", "/etc/ImageMagick-6"] {
+        if Path::new(directory).exists() {
+            command.args(["--ro-bind", directory, directory]);
+        }
+    }
+    if Path::new("/etc/ld.so.cache").exists() {
+        command.args(["--ro-bind", "/etc/ld.so.cache", "/etc/ld.so.cache"]);
+    }
+    command.args(["--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp"]);
+    command.arg("--ro-bind").arg(path).arg("/input");
+    command.arg("--chdir").arg("/tmp");
+    command.arg(format!("/usr/bin/{tool}"));
+    command.kill_on_drop(true);
+    command
+}
+
 fn limits(command: &mut Command) {
     command.args([
         "-limit", "thread", "1", "-limit", "memory", "256MiB", "-limit", "map", "0", "-limit",
@@ -59,49 +191,62 @@ fn limits(command: &mut Command) {
 /// APNG's animation control is before IDAT; WebP's VP8X flag marks animation.
 /// Inspect headers without decoding or trusting a file extension alone.
 async fn animated(path: &Path) -> Option<bool> {
-    let mut file = tokio::fs::File::open(path).await.ok()?;
-    let mut header = [0u8; 21];
-    let read = file.read(&mut header).await.ok()?;
-    if read >= 21 && &header[..4] == b"RIFF" && &header[8..16] == b"WEBPVP8X" {
-        return Some(header[20] & 2 != 0);
-    }
-    if read >= 8 && &header[..8] == b"\x89PNG\r\n\x1a\n" {
-        file.seek(std::io::SeekFrom::Start(8)).await.ok()?;
-        let mut offset = 8u64;
-        loop {
-            let mut chunk = [0u8; 8];
-            file.read_exact(&mut chunk).await.ok()?;
-            if &chunk[4..] == b"acTL" {
-                return Some(true);
-            }
-            if &chunk[4..] == b"IDAT" || &chunk[4..] == b"IEND" {
-                break;
-            }
-            offset += 12 + u64::from(u32::from_be_bytes(chunk[..4].try_into().ok()?));
-            if offset > 20 * 1024 * 1024 {
-                return None;
-            }
-            file.seek(std::io::SeekFrom::Start(offset)).await.ok()?;
+    // Start the deadline before the first open/read, not just inside the loop.
+    let deadline = Instant::now() + HEADER_SCAN_BUDGET;
+    timeout_at(deadline, async {
+        let mut file = tokio::fs::File::open(path).await.ok()?;
+        let mut header = [0u8; 21];
+        let read = file.read(&mut header).await.ok()?;
+        if read >= 21 && &header[..4] == b"RIFF" && &header[8..16] == b"WEBPVP8X" {
+            return Some(header[20] & 2 != 0);
         }
-    }
-    Some(false)
+        if read >= 8 && &header[..8] == b"\x89PNG\r\n\x1a\n" {
+            file.seek(std::io::SeekFrom::Start(8)).await.ok()?;
+            let mut offset = 8u64;
+            for _ in 0..MAX_PNG_CHUNKS {
+                let mut chunk = [0u8; 8];
+                file.read_exact(&mut chunk).await.ok()?;
+                if &chunk[4..] == b"acTL" {
+                    return Some(true);
+                }
+                if &chunk[4..] == b"IDAT" || &chunk[4..] == b"IEND" {
+                    return Some(false);
+                }
+                offset += 12 + u64::from(u32::from_be_bytes(chunk[..4].try_into().ok()?));
+                if offset > 20 * 1024 * 1024 {
+                    return None;
+                }
+                file.seek(std::io::SeekFrom::Start(offset)).await.ok()?;
+            }
+            // Excessive ancillary chunks are left unoptimised, never guessed static.
+            return None;
+        }
+        Some(false)
+    })
+    .await
+    .ok()
+    .flatten()
 }
 
 async fn probe(path: &Path) -> Option<(u32, u32)> {
     if let Some(value) = DIMENSIONS.get(path) {
         return value;
     }
+    let _permit = timeout(Duration::from_secs(3), PROBES.acquire())
+        .await
+        .ok()?
+        .ok()?;
     if animated(path).await? {
         DIMENSIONS.insert(path.to_path_buf(), None);
         return None;
     }
-    let _permit = tokio::time::timeout(Duration::from_secs(3), WORKERS.acquire())
-        .await
-        .ok()?
-        .ok()?;
-    let mut command = Command::new("identify");
+    let mut command = isolated_decoder("identify", path);
     limits(&mut command);
-    let input = format!("{}:{}[0]", coder(path.to_str()?)?, path.display());
+    let input = format!(
+        "{}:{}[0]",
+        coder(path.to_str()?)?,
+        decoder_input(path).display()
+    );
     command.args(["-ping", "-format", "%w %h %[orientation]", &input]);
     let output = tokio::time::timeout(Duration::from_secs(4), command.output())
         .await
@@ -138,6 +283,10 @@ pub async fn variant(root: &Path, filename: &str, width: u32) -> Option<Vec<u8>>
     if !WIDTHS.contains(&width) {
         return None;
     }
+    let _original = timeout(Duration::from_secs(3), lock_original(root, filename))
+        .await
+        .ok()?
+        .ok()?;
     let path = source(root, filename).await?;
     probe(&path).await?;
     let cache_dir = root.join(".variants-v1");
@@ -161,9 +310,9 @@ pub async fn variant(root: &Path, filename: &str, width: u32) -> Option<Vec<u8>>
     if let Ok(bytes) = tokio::fs::read(&cached).await {
         return Some(bytes);
     }
-    let mut command = Command::new("convert");
+    let mut command = isolated_decoder("convert", &path);
     limits(&mut command);
-    let input = format!("{}:{}[0]", coder(filename)?, path.display());
+    let input = format!("{}:{}[0]", coder(filename)?, decoder_input(&path).display());
     command.args([
         &input,
         "-auto-orient",
@@ -182,12 +331,13 @@ pub async fn variant(root: &Path, filename: &str, width: u32) -> Option<Vec<u8>>
     if !output.status.success() || !output.stdout.starts_with(b"RIFF") {
         return None;
     }
-    let temp = cache_dir.join(format!("{}.tmp", uuid::Uuid::new_v4()));
-    if tokio::fs::write(&temp, &output.stdout).await.is_ok() {
-        if tokio::fs::rename(&temp, &cached).await.is_err() {
-            let _ = tokio::fs::remove_file(temp).await;
-        }
+    // Deletion holds the same per-original guard. Recheck for external removals
+    // before publication as well; an encoder must not resurrect deleted media.
+    if source(root, filename).await.as_ref() != Some(&path) {
+        return None;
     }
+    publish(&cache_dir, &cached, &output.stdout).await;
+
     Some(output.stdout)
 }
 
@@ -227,15 +377,71 @@ pub async fn response(
     Ok(Some(fallback))
 }
 
-pub async fn delete_variants(root: &Path, filename: &str) {
-    DIMENSIONS.remove(&root.join(filename));
+/// The caller must hold lock_original across original removal and this cleanup.
+/// Missing originals/variants are successful; other failures propagate for retry.
+pub async fn delete_variants(root: &Path, filename: &str) -> io::Result<()> {
+    if !crate::media::valid_image_filename(filename) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "Invalid image filename",
+        ));
+    }
+    let canonical_root = tokio::fs::canonicalize(root).await?;
+    DIMENSIONS.remove(&canonical_root.join(filename));
+    let mut failure = None;
     for width in WIDTHS {
-        let _ = tokio::fs::remove_file(
-            root.join(".variants-v1")
+        if let Err(error) = tokio::fs::remove_file(
+            canonical_root
+                .join(".variants-v1")
                 .join(format!("{filename}-{width}.webp")),
         )
-        .await;
+        .await
+        {
+            if error.kind() != io::ErrorKind::NotFound && failure.is_none() {
+                failure = Some(error);
+            }
+        }
     }
+    match failure {
+        Some(error) => Err(error),
+        None => Ok(()),
+    }
+}
+
+/// Drop also runs when the request is cancelled while writing. Open synchronously
+/// first: a cancelled background create must not leave a file after guard cleanup.
+struct TemporaryVariant(PathBuf);
+impl Drop for TemporaryVariant {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+async fn publish(directory: &Path, destination: &Path, bytes: &[u8]) {
+    let temp = TemporaryVariant(directory.join(format!("{}.tmp", uuid::Uuid::new_v4())));
+    let Ok(file) = std::fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(&temp.0)
+    else {
+        return;
+    };
+    write_and_publish(temp, tokio::fs::File::from_std(file), destination, bytes).await;
+}
+
+async fn write_and_publish(
+    temp: TemporaryVariant,
+    mut file: impl tokio::io::AsyncWrite + Unpin,
+    destination: &Path,
+    bytes: &[u8],
+) {
+    if file.write_all(bytes).await.is_err() || file.flush().await.is_err() {
+        return;
+    }
+    drop(file);
+    // Complete publication before dropping the per-original guard. A detached
+    // async rename could otherwise finish after deletion has cleaned the cache.
+    let _ = std::fs::rename(&temp.0, destination);
 }
 
 fn css_length(style: &str, variable: &str) -> Option<String> {
@@ -275,6 +481,10 @@ fn logo_sizes(style: &str, width: u32, height: u32) -> String {
 /// Enhance rendered output rather than saved content, covering native/WASM blocks,
 /// rich text, raw HTML and already-published pages through the same pipeline.
 pub async fn enhance_html(html: &str, root: &Path) -> String {
+    let deadline = Instant::now() + ENHANCEMENT_BUDGET;
+    let Ok(Ok(root)) = timeout_at(deadline, tokio::fs::canonicalize(root)).await else {
+        return html.to_string();
+    };
     let mut edits = Vec::new();
     let mut known = std::collections::HashMap::new();
     let mut logo_style = "";
@@ -319,7 +529,18 @@ pub async fn enhance_html(html: &str, root: &Path) -> String {
         let dimensions = if let Some(value) = known.get(&filename) {
             *value
         } else {
-            let value = dimensions(root, &filename).await;
+            let value =
+                if !crate::media::valid_image_filename(&filename) || coder(&filename).is_none() {
+                    None
+                } else if let Some(cached) = DIMENSIONS.get(&root.join(&filename)) {
+                    // Complete warm hits even after cold work exhausts the page budget.
+                    cached
+                } else {
+                    timeout_at(deadline, dimensions(&root, &filename))
+                        .await
+                        .ok()
+                        .flatten()
+                };
             known.insert(filename.clone(), value);
             value
         };
@@ -396,8 +617,34 @@ pub async fn enhance_html(html: &str, root: &Path) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    async fn sandbox_available() -> bool {
+        let mut command = isolated_decoder("identify", Path::new("/dev/null"));
+        command.arg("-version");
+        let available = timeout(Duration::from_secs(2), command.output())
+            .await
+            .is_ok_and(|result| result.is_ok_and(|output| output.status.success()));
+        if decoder_boundary() == DecoderBoundary::SeparateUid {
+            assert!(
+                available,
+                "root acceptance requires working setpriv AND ImageMagick; real conversion tests must not be skipped"
+            );
+        }
+        available
+    }
+
+    fn root() -> PathBuf {
+        std::env::temp_dir().join(format!("benri-media-{}", uuid::Uuid::new_v4()))
+    }
+
     #[tokio::test]
     async fn converts_real_upload_to_smaller_webp_and_preserves_original() {
+        if !sandbox_available().await {
+            eprintln!(
+                "SKIP real conversion: decoder privilege isolation is unavailable; production correctly falls back to original images"
+            );
+            return;
+        }
         let root = std::env::temp_dir().join(format!("benri-media-{}", uuid::Uuid::new_v4()));
         tokio::fs::create_dir_all(&root).await.unwrap();
         // A non-square PNG fixture exposes accidental stretching or width descriptor errors.
@@ -426,12 +673,17 @@ mod tests {
         assert!(variant(&root, "../photo.png", 640).await.is_none());
         assert!(variant(&root, "photo.png", 641).await.is_none());
         assert!(variant(&root, "photo.svg", 640).await.is_none());
-        delete_variants(&root, "photo.png").await;
+        let _guard = lock_original(&root, "photo.png").await.unwrap();
+        delete_variants(&root, "photo.png").await.unwrap();
         assert!(!root.join(".variants-v1/photo.png-640.webp").exists());
         tokio::fs::remove_dir_all(root).await.unwrap();
     }
     #[tokio::test]
     async fn rewrites_existing_content_without_touching_scripts_or_authored_sources() {
+        if !sandbox_available().await {
+            eprintln!("SKIP real metadata inspection: decoder privilege isolation is unavailable");
+            return;
+        }
         let root = std::env::temp_dir().join(format!("benri-media-{}", uuid::Uuid::new_v4()));
         tokio::fs::create_dir_all(&root).await.unwrap();
         let path = root.join("photo.png");
@@ -518,6 +770,301 @@ mod tests {
             "min(calc(80px * 2.000000), 160px)"
         );
         assert_eq!(logo_sizes("", 540, 540), "calc(2.5rem * 1.000000)");
+    }
+
+    #[test]
+    fn decoder_command_enforces_isolation_and_never_inherits_secrets() {
+        let command = decoder_command(
+            "convert",
+            Path::new("/private/photo.png"),
+            DecoderBoundary::Namespaces,
+        );
+        let std = command.as_std();
+        assert_eq!(std.get_program(), "/usr/bin/bwrap");
+        let args = std
+            .get_args()
+            .map(|arg| arg.to_string_lossy())
+            .collect::<Vec<_>>();
+        for required in [
+            "--unshare-all",
+            "--clearenv",
+            "--die-with-parent",
+            "--cap-drop",
+        ] {
+            assert!(args.contains(&required.into()));
+        }
+        assert!(
+            args.windows(3)
+                .any(|window| window == ["--ro-bind", "/private/photo.png", "/input"])
+        );
+        assert!(
+            !args
+                .iter()
+                .any(|arg| arg.as_ref() == "/app" || arg.as_ref() == "/home")
+        );
+        assert_eq!(std.get_envs().count(), 0);
+    }
+
+    #[test]
+    fn root_decoder_drops_identity_groups_capabilities_and_inherited_environment() {
+        let command = decoder_command(
+            "identify",
+            Path::new("/input.png"),
+            DecoderBoundary::SeparateUid,
+        );
+        let std = command.as_std();
+        assert_eq!(std.get_program(), "/usr/bin/setpriv");
+        let args = std
+            .get_args()
+            .map(|arg| arg.to_string_lossy())
+            .collect::<Vec<_>>();
+        for required in [
+            "--reuid=65534",
+            "--regid=65534",
+            "--clear-groups",
+            "--no-new-privs",
+            "--bounding-set=-all",
+            "--inh-caps=-all",
+            "--ambient-caps=-all",
+            "/usr/bin/identify",
+        ] {
+            assert!(args.contains(&required.into()));
+        }
+        assert_eq!(std.get_envs().count(), 0);
+        // Command's Debug marks an explicitly cleared environment; no actual
+        // environment secrets are printed or copied into a fixture.
+        assert!(format!("{std:?}").contains("env -i"));
+    }
+
+    #[tokio::test]
+    #[ignore = "requires root with setpriv; exercised explicitly by CI"]
+    async fn root_decoder_runtime_has_distinct_uid_and_no_environment() {
+        assert!(
+            decoder_boundary() == DecoderBoundary::SeparateUid,
+            "run this acceptance check as root"
+        );
+        let mut identity = isolated_decoder("id", Path::new("/dev/null"));
+        identity.arg("-u");
+        let output = identity.output().await.unwrap();
+        assert!(
+            output.status.success(),
+            "setpriv must enforce the decoder boundary"
+        );
+        assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "65534");
+        let mut status = isolated_decoder("cat", Path::new("/dev/null"));
+        status.arg("/proc/self/status");
+        let output = status.output().await.unwrap();
+        assert!(output.status.success());
+        let status = String::from_utf8(output.stdout).unwrap();
+        for field in ["CapInh:", "CapPrm:", "CapEff:", "CapBnd:", "CapAmb:"] {
+            let value = status
+                .lines()
+                .find(|line| line.starts_with(field))
+                .and_then(|line| line.split_whitespace().nth(1))
+                .unwrap();
+            assert!(
+                value.bytes().all(|byte| byte == b'0'),
+                "decoder capability field {field} must be empty"
+            );
+        }
+        assert_eq!(
+            status
+                .lines()
+                .find(|line| line.starts_with("NoNewPrivs:"))
+                .and_then(|line| line.split_whitespace().nth(1)),
+            Some("1")
+        );
+        assert!(
+            status
+                .lines()
+                .find(|line| line.starts_with("Groups:"))
+                .unwrap()
+                .trim()
+                == "Groups:"
+        );
+        let output = isolated_decoder("env", Path::new("/dev/null"))
+            .output()
+            .await
+            .unwrap();
+        assert!(output.status.success());
+        assert!(
+            output.stdout.is_empty(),
+            "decoder must not inherit Core environment credentials"
+        );
+    }
+
+    #[tokio::test]
+    async fn unavailable_decoder_boundary_fails_back_to_original_without_decoding() {
+        if sandbox_available().await {
+            return;
+        }
+        let root = root();
+        tokio::fs::create_dir_all(&root).await.unwrap();
+        tokio::fs::write(root.join("photo.png"), b"not an executable decoder fixture")
+            .await
+            .unwrap();
+        let original = tokio::fs::read(root.join("photo.png")).await.unwrap();
+        assert!(dimensions(&root, "photo.png").await.is_none());
+        assert!(variant(&root, "photo.png", 640).await.is_none());
+        let fallback = response(&root, "photo.png", &ImageQuery { width: Some(640) })
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(fallback.status(), StatusCode::TEMPORARY_REDIRECT);
+        assert_eq!(fallback.headers()[header::CACHE_CONTROL], "no-store");
+        assert_eq!(
+            tokio::fs::read(root.join("photo.png")).await.unwrap(),
+            original
+        );
+        tokio::fs::remove_dir_all(root).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn png_header_scan_has_a_chunk_work_limit() {
+        let root = root();
+        tokio::fs::create_dir_all(&root).await.unwrap();
+        let path = root.join("chunks.png");
+        let mut bytes = b"\x89PNG\r\n\x1a\n".to_vec();
+        for _ in 0..MAX_PNG_CHUNKS + 1 {
+            bytes.extend_from_slice(b"\0\0\0\0tEXt\0\0\0\0");
+        }
+        bytes.extend_from_slice(b"\0\0\0\0IDAT\0\0\0\0");
+        tokio::fs::write(&path, bytes).await.unwrap();
+        assert_eq!(animated(&path).await, None);
+        tokio::fs::remove_dir_all(root).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn page_probe_budget_keeps_warm_images_after_distinct_cold_misses() {
+        let root = root();
+        tokio::fs::create_dir_all(&root).await.unwrap();
+        let root = tokio::fs::canonicalize(root).await.unwrap();
+        tokio::fs::write(root.join("warm.png"), b"not decoded because cached")
+            .await
+            .unwrap();
+        DIMENSIONS.insert(root.join("warm.png"), Some((640, 480)));
+        let html = format!(
+            "{}<img src='/uploads/warm.png'>",
+            (0..100)
+                .map(|index| format!("<img src='/uploads/cold-{index}.png'>"))
+                .collect::<String>()
+        );
+        let start = Instant::now();
+        // Force cold probes to wait. The shared page deadline must stop waiting
+        // for distinct names, but a later warm cached image must still be enhanced.
+        let permit = PROBES.acquire().await.unwrap();
+        for index in 0..100 {
+            tokio::fs::write(root.join(format!("cold-{index}.png")), b"fake")
+                .await
+                .unwrap();
+        }
+        let result = enhance_html(&html, &root).await;
+        assert!(
+            start.elapsed() < Duration::from_secs(1),
+            "a page must not pay one probe timeout per image"
+        );
+        assert!(result.contains("src=\"/uploads/warm.png?width=640\""));
+        assert!(!result.contains("cold-0.png?width"));
+        drop(permit);
+        DIMENSIONS.remove(&root.join("warm.png"));
+        tokio::fs::remove_dir_all(root).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn publication_cleans_failed_rename_and_delete_cleanup_is_retryable() {
+        let root = root();
+        tokio::fs::create_dir_all(root.join(".variants-v1"))
+            .await
+            .unwrap();
+        let cache = root.join(".variants-v1");
+        let destination = cache.join("photo.png-640.webp");
+        tokio::fs::create_dir(&destination).await.unwrap();
+        publish(&cache, &destination, b"variant").await;
+        let mut entries = tokio::fs::read_dir(&cache).await.unwrap();
+        while let Some(entry) = entries.next_entry().await.unwrap() {
+            assert!(!entry.file_name().to_string_lossy().ends_with(".tmp"));
+        }
+        let _guard = lock_original(&root, "photo.png").await.unwrap();
+        // Original is already absent; cleanup errors must be visible to the API.
+        assert!(delete_variants(&root, "photo.png").await.is_err());
+        tokio::fs::remove_dir(&destination).await.unwrap();
+        tokio::fs::write(&destination, b"variant").await.unwrap();
+        delete_variants(&root, "photo.png").await.unwrap();
+        assert!(!destination.exists());
+        tokio::fs::remove_dir_all(root).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn failed_write_and_cancelled_write_remove_temporary_files() {
+        use std::{
+            pin::Pin,
+            task::{Context, Poll},
+        };
+        struct TestWriter {
+            fail: bool,
+        }
+        impl tokio::io::AsyncWrite for TestWriter {
+            fn poll_write(
+                self: Pin<&mut Self>,
+                _: &mut Context<'_>,
+                _: &[u8],
+            ) -> Poll<io::Result<usize>> {
+                if self.fail {
+                    Poll::Ready(Err(io::Error::other("fixture write failed")))
+                } else {
+                    Poll::Pending
+                }
+            }
+            fn poll_flush(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<io::Result<()>> {
+                Poll::Ready(Ok(()))
+            }
+            fn poll_shutdown(self: Pin<&mut Self>, _: &mut Context<'_>) -> Poll<io::Result<()>> {
+                Poll::Ready(Ok(()))
+            }
+        }
+        let root = root();
+        tokio::fs::create_dir_all(&root).await.unwrap();
+        let destination = root.join("target.webp");
+        for fail in [true, false] {
+            let path = root.join(if fail { "failed.tmp" } else { "cancelled.tmp" });
+            tokio::fs::write(&path, b"partial output").await.unwrap();
+            let future = write_and_publish(
+                TemporaryVariant(path.clone()),
+                TestWriter { fail },
+                &destination,
+                b"content",
+            );
+            let _ = timeout(Duration::from_millis(10), future).await;
+            assert!(!path.exists());
+            assert!(!root.join("target.webp").exists());
+        }
+        tokio::fs::remove_dir_all(root).await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn per_original_guard_prevents_deletion_publication_overlap() {
+        let root = root();
+        tokio::fs::create_dir_all(&root).await.unwrap();
+        let guard = lock_original(&root, "photo.png").await.unwrap();
+        assert!(
+            timeout(Duration::from_millis(20), lock_original(&root, "photo.png"))
+                .await
+                .is_err()
+        );
+        // Other images remain independent.
+        let other = lock_original(&root, "other.png").await.unwrap();
+        drop(other);
+        drop(guard);
+        assert!(
+            timeout(
+                Duration::from_millis(100),
+                lock_original(&root, "photo.png")
+            )
+            .await
+            .unwrap()
+            .is_ok()
+        );
+        tokio::fs::remove_dir_all(root).await.unwrap();
     }
 
     #[tokio::test]

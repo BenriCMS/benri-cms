@@ -89,7 +89,8 @@ impl ContentRepository for Content {
         fn count_pages() -> Result<u64>;
         fn list_sitemap_pages(limit: u32, offset: u32) -> Result<Vec<SitemapPageRecord>>;
         fn update_page(id: &str, layout: &Value) -> Result<()>;
-        fn update_page_full(id: &str, path: Option<&str>, layout: &Value) -> Result<()>;
+        fn update_page_full(id: &str, path: Option<&str>, layout: &Value) -> Result<u64>;
+        fn update_page_preserving_site_elements(id: &str, path: Option<&str>, layout: &Value, expected: Option<&Value>) -> Result<u64>;
         fn delete_page(id: &str) -> Result<()>;
         fn create_collection(name: &str, schema: &Value) -> Result<()>;
         fn get_collection(name: &str) -> Result<Option<Value>>;

@@ -148,6 +148,12 @@ exist; use catalog schemas and [`PageLayout`/`BlockNode` types](../builder/src/a
 for field details. The client type and registry retain historical `layout.blocks`
 references, but the current page renderer renders page content only from `root`.
 Do not send flat `blocks` as a replacement for the tree.
+Page updates return 404 if the target disappeared before persistence. Editor
+writes atomically compare preserved legacy `localization.site_elements` with the
+saved snapshot and return 409 if an administrator changed it during enrichment.
+The final enriched document is also checked; editor enrichment never touches
+that protected subtree.
+
 Page paths support named dynamic segments such as `/posts/:slug`. A path claimed
 by a global extension is rejected with 409. Save handlers check selected metadata
 fields; they do not provide universal schema validation of every nested block.

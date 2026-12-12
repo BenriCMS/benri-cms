@@ -16,6 +16,7 @@ pub(crate) struct Tag<'a> {
     pub name: &'a str,
     pub range: Range<usize>,
     pub attributes: Vec<Attribute<'a>>,
+    self_closing: bool,
 }
 
 impl<'a> Tag<'a> {
@@ -26,13 +27,9 @@ impl<'a> Tag<'a> {
     }
 
     /// Offset immediately before the closing `>` (or `/>`).
-    pub fn insertion_point(&self, html: &str) -> usize {
+    pub fn insertion_point(&self, _html: &str) -> usize {
         let end = self.range.end - 1;
-        if html.as_bytes().get(end.wrapping_sub(1)) == Some(&b'/') {
-            end - 1
-        } else {
-            end
-        }
+        if self.self_closing { end - 1 } else { end }
     }
 }
 
@@ -68,6 +65,7 @@ pub(crate) fn start_tags(html: &str) -> Vec<Tag<'_>> {
         let name = &html[start + 1..cursor];
         let mut attributes = Vec::new();
         let mut complete = false;
+        let mut self_closing = false;
         while cursor < bytes.len() {
             while bytes.get(cursor).is_some_and(u8::is_ascii_whitespace) {
                 cursor += 1;
@@ -80,6 +78,7 @@ pub(crate) fn start_tags(html: &str) -> Vec<Tag<'_>> {
             if bytes.get(cursor) == Some(&b'/') && bytes.get(cursor + 1) == Some(&b'>') {
                 cursor += 2;
                 complete = true;
+                self_closing = true;
                 break;
             }
             let attr_start = cursor;
@@ -137,6 +136,7 @@ pub(crate) fn start_tags(html: &str) -> Vec<Tag<'_>> {
             name,
             range: start..cursor,
             attributes,
+            self_closing,
         });
         position = cursor;
         if [
@@ -155,7 +155,9 @@ pub(crate) fn start_tags(html: &str) -> Vec<Tag<'_>> {
                     lower
                         .as_bytes()
                         .get(offset + closing.len())
-                        .is_some_and(|byte| byte.is_ascii_whitespace() || *byte == b'>')
+                        .is_some_and(|byte| {
+                            byte.is_ascii_whitespace() || matches!(*byte, b'>' | b'/')
+                        })
                 })
                 .and_then(|(offset, _)| {
                     remainder[offset..]
@@ -210,5 +212,23 @@ mod tests {
             "/>"
         );
         assert_eq!(tags[1].attribute("title").unwrap().value, "");
+    }
+
+    #[test]
+    fn slash_closes_raw_text_and_unquoted_attribute_slash_is_preserved() {
+        let html =
+            "<style>.x{color:red}</style/><img src=/uploads/a.png/><img src='/uploads/b.png'/>";
+        let tags = start_tags(html);
+        assert_eq!(tags.len(), 3);
+        assert_eq!(tags[1].attribute("src").unwrap().value, "/uploads/a.png/");
+        assert_eq!(&html[tags[1].insertion_point(html)..tags[1].range.end], ">");
+        assert_eq!(
+            &html[tags[2].insertion_point(html)..tags[2].range.end],
+            "/>"
+        );
+        for raw in ["script", "textarea", "title", "iframe"] {
+            let html = format!("<{raw}>ignored</{raw}/><img src='/real.png'>");
+            assert!(start_tags(&html).iter().any(|tag| tag.name == "img"));
+        }
     }
 }

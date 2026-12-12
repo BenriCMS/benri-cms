@@ -106,12 +106,12 @@ impl ContentRepository for PostgresDatabase {
     }
 
     fn update_page(&self, id: &str, layout: &Value) -> Result<()> {
-        self.update_page_full(id, None, layout)
+        self.update_page_full(id, None, layout).map(|_| ())
     }
 
-    fn update_page_full(&self, id: &str, path: Option<&str>, layout: &Value) -> Result<()> {
+    fn update_page_full(&self, id: &str, path: Option<&str>, layout: &Value) -> Result<u64> {
         self.block_on(async {
-            sqlx::query(
+            Ok(sqlx::query(
                 "UPDATE pages
                  SET path = COALESCE($2, path), layout = $3, updated_at = $4
                  WHERE id = $1",
@@ -121,8 +121,42 @@ impl ContentRepository for PostgresDatabase {
             .bind(layout)
             .bind(chrono::Utc::now().timestamp())
             .execute(self.pool())
-            .await?;
-            Ok(())
+            .await?.rows_affected())
+        })
+    }
+
+    fn update_page_preserving_site_elements(
+        &self, id: &str, path: Option<&str>, layout: &Value, expected: Option<&Value>,
+    ) -> Result<u64> {
+        self.block_on(async {
+            // Lock and compare inside the same statement as the write. A prior
+            // Rust permission check is not sufficient across asynchronous work.
+            let row = sqlx::query(
+                "WITH current AS MATERIALIZED (
+                     SELECT id, layout FROM pages WHERE id = $1 FOR UPDATE
+                 ), updated AS (
+                     UPDATE pages SET path = COALESCE($2, pages.path),
+                         layout = $3, updated_at = $4
+                     FROM current
+                     WHERE pages.id = current.id
+                       AND (current.layout #> '{localization,site_elements}')
+                           IS NOT DISTINCT FROM $5::jsonb
+                     RETURNING pages.id
+                 )
+                 SELECT (SELECT count(*) FROM updated) AS affected,
+                        EXISTS (SELECT 1 FROM current) AS present",
+            )
+            .bind(id)
+            .bind(path)
+            .bind(layout)
+            .bind(chrono::Utc::now().timestamp())
+            .bind(expected)
+            .fetch_one(self.pool()).await?;
+            let affected: i64 = row.get("affected");
+            if affected == 0 && row.get::<bool, _>("present") {
+                return Err(crate::content_repository::ProtectedSiteElementsChanged.into());
+            }
+            Ok(affected as u64)
         })
     }
 
@@ -353,6 +387,29 @@ mod integration_tests {
                 &json!({ "type": "object", "properties": {} }),
             )
             .unwrap();
+        // A save with unchanged protected settings succeeds. A newer administrator
+        // write during enrichment must never be restored by the older editor.
+        let saved = json!({"title":"Saved", "localization":{"site_elements":{"navigation":{"logo_text":"Old"},"footer":{"copyright":"Old"}}}});
+        database.create_page("guarded", "/guarded", &saved).unwrap();
+        let expected = saved.pointer("/localization/site_elements");
+        let mut editor = saved.clone();
+        editor["title"] = json!("Edited");
+        assert_eq!(database.update_page_preserving_site_elements("guarded", None, &editor, expected).unwrap(), 1);
+        let mut admin = saved.clone();
+        admin["localization"]["site_elements"]["navigation"]["logo_text"] = json!("New");
+        database.update_page_full("guarded", None, &admin).unwrap();
+        let conflict = database.update_page_preserving_site_elements("guarded", None, &editor, expected).unwrap_err();
+        assert!(conflict.is::<crate::content_repository::ProtectedSiteElementsChanged>());
+        assert_eq!(database.get_page("guarded").unwrap().unwrap().1, admin);
+        database.delete_page("guarded").unwrap();
+        assert_eq!(database.update_page_preserving_site_elements("guarded", None, &editor, expected).unwrap(), 0);
+        assert_eq!(database.update_page_full("guarded", None, &editor).unwrap(), 0);
+
+        let plain = json!({"title":"Without legacy settings"});
+        database.create_page("plain-guarded", "/plain-guarded", &plain).unwrap();
+        assert_eq!(database.update_page_preserving_site_elements("plain-guarded", None, &plain, None).unwrap(), 1);
+        database.delete_page("plain-guarded").unwrap();
+
         for (id, title) in [("article-one", "One"), ("article-two", "Two")] {
             database
                 .create_collection_item(id, "articles", &json!({ "title": title }))

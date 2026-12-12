@@ -52,7 +52,8 @@ the crate archive was unavailable in the local offline cache.
 ## Image processing in runtime containers
 
 The standard Debian-based runtime installs the distribution's `imagemagick`
-package (ImageMagick License) and its WebP codec dependencies. Debian packages
+package (ImageMagick License), its WebP codec dependencies, `bubblewrap` and
+`util-linux` for decoder privilege separation. Debian packages
 retain their copyright and license notices under `/usr/share/doc/`; use Debian's
 corresponding source packages for the installed versions. Core invokes the
 system tools rather than bundling encoder source or replacing original uploads.
