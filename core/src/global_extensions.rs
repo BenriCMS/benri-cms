@@ -1325,7 +1325,8 @@ mod tests {
             Ok(self.sitemap_pages.iter().skip(offset as usize).take(limit as usize).cloned().collect())
         }
         fn update_page(&self, _: &str, _: &Value) -> Result<()> { anyhow::bail!("unused") }
-        fn update_page_full(&self, _: &str, _: Option<&str>, _: &Value) -> Result<()> { anyhow::bail!("unused") }
+        fn update_page_full(&self, _: &str, _: Option<&str>, _: &Value) -> Result<u64> { anyhow::bail!("unused") }
+        fn update_page_preserving_site_elements(&self, _: &str, _: Option<&str>, _: &Value, _: Option<&Value>) -> Result<u64> { anyhow::bail!("unused") }
         fn delete_page(&self, _: &str) -> Result<()> { anyhow::bail!("unused") }
         fn create_collection(&self, _: &str, _: &Value) -> Result<()> { anyhow::bail!("unused") }
         fn get_collection(&self, _: &str) -> Result<Option<Value>> { anyhow::bail!("unused") }

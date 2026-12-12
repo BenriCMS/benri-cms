@@ -38,9 +38,26 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: core
+      - name: Install image delivery runtime
+        run: sudo apt-get update && sudo apt-get install -y imagemagick bubblewrap util-linux
       - name: Unit tests
         working-directory: core
         run: cargo test
+      - name: Root decoder privilege and real conversion acceptance
+        if: matrix.postgres == '16'
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import subprocess
+          # Unit tests already built the executable. Running the filtered binary
+          # directly avoids building dependencies as root or inheriting DB secrets.
+          binaries = [path for path in Path('core/target/debug/deps').glob('benri_core-*')
+                      if path.is_file() and os.access(path, os.X_OK)]
+          binary = max(binaries, key=lambda path: path.stat().st_mtime).resolve()
+          subprocess.run(['sudo', str(binary), 'responsive_media::tests::',
+                          '--include-ignored', '--nocapture'], check=True)
+          PY
       - name: PostgreSQL contracts
         run: bash scripts/test-postgres.sh
       - name: PostgreSQL HTTP and restart smoke test

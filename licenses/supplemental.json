@@ -515,6 +515,14 @@
       "source": "https://raw.githubusercontent.com/bytecodealliance/wasm-tools/61b23615e3784c6e1aad8904e3832bb55ce9356e/LICENSE"
     }
   ],
+  "cargo:web-time@1.1.0": [
+    {
+      "file": "licenses/upstream/d34037756b3b78d5ced684151e204240e6810a2446e4680d78c33fe209ac9a6a.txt",
+      "scope": "same-version upstream distribution license",
+      "sha256": "d34037756b3b78d5ced684151e204240e6810a2446e4680d78c33fe209ac9a6a",
+      "source": "https://docs.rs/crate/web-time/1.1.0/source/LICENSE-MIT"
+    }
+  ],
   "cargo:winapi-i686-pc-windows-gnu@0.4.0": [
     {
       "file": "licenses/upstream/ce7bc3499fee93d5022ef430d5e4201e79a6d9154f3974e42f41349f0569e09b.txt",
