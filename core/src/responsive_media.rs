@@ -638,6 +638,147 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn responsive_width_boundaries_preserve_authored_display_attributes() {
+        let root = root();
+        tokio::fs::create_dir_all(&root).await.unwrap();
+        let root = tokio::fs::canonicalize(root).await.unwrap();
+        // Seed metadata so rendering is independent of the decoder runtime.
+        DIMENSIONS.insert(root.join("tiny.png"), Some((159, 100)));
+        DIMENSIONS.insert(root.join("exact.png"), Some((160, 100)));
+        DIMENSIONS.insert(root.join("between.png"), Some((161, 100)));
+        let tiny = "<img src='/uploads/tiny.png'>";
+        let opt_out = "<img src='/uploads/exact.png' data-no-optimize>";
+        let html = format!(
+            "{tiny}{opt_out}<img src='/uploads/exact.png' width='80'>\
+             <img src='/uploads/between.png' sizes='50vw' height='50' decoding='sync' style='object-fit:cover'>"
+        );
+        let result = enhance_html(&html, &root).await;
+        for filename in ["tiny.png", "exact.png", "between.png"] {
+            DIMENSIONS.remove(&root.join(filename));
+        }
+        tokio::fs::remove_dir_all(root).await.unwrap();
+
+        assert!(result.starts_with(&format!("{tiny}{opt_out}")));
+        let tags = crate::html_tags::start_tags(&result);
+        let exact = &tags[2];
+        assert_eq!(
+            exact.attribute("src").unwrap().value,
+            "/uploads/exact.png?width=160"
+        );
+        assert_eq!(
+            exact.attribute("srcset").unwrap().value,
+            "/uploads/exact.png?width=160 160w"
+        );
+        assert_eq!(exact.attribute("width").unwrap().value, "80");
+        assert_eq!(exact.attribute("sizes").unwrap().value, "80px");
+        assert!(exact.attribute("height").is_none());
+
+        let between = &tags[3];
+        assert_eq!(
+            between.attribute("src").unwrap().value,
+            "/uploads/between.png?width=320"
+        );
+        assert_eq!(
+            between.attribute("srcset").unwrap().value,
+            "/uploads/between.png?width=160 160w, /uploads/between.png?width=320 161w"
+        );
+        assert_eq!(between.attribute("sizes").unwrap().value, "50vw");
+        assert_eq!(between.attribute("height").unwrap().value, "50");
+        assert_eq!(between.attribute("decoding").unwrap().value, "sync");
+        assert_eq!(between.attribute("style").unwrap().value, "object-fit:cover");
+        assert!(between.attribute("width").is_none());
+    }
+
+    #[tokio::test]
+    async fn image_response_distinguishes_original_invalid_query_and_cached_variant() {
+        let root = root();
+        tokio::fs::create_dir_all(root.join(".variants-v1"))
+            .await
+            .unwrap();
+        let root = tokio::fs::canonicalize(root).await.unwrap();
+        let filename = "photo.png";
+        let original = root.join(filename);
+        let cached = b"cached WebP fixture";
+        tokio::fs::write(&original, b"original upload")
+            .await
+            .unwrap();
+        tokio::fs::write(root.join(".variants-v1/photo.png-320.webp"), cached)
+            .await
+            .unwrap();
+        DIMENSIONS.insert(original.clone(), Some((640, 480)));
+
+        let original_request = response(&root, filename, &ImageQuery::default()).await;
+        let invalid_width = response(&root, filename, &ImageQuery { width: Some(321) }).await;
+        let invalid_filename =
+            response(&root, "folder/photo.png", &ImageQuery { width: Some(320) }).await;
+        let derivative = response(&root, filename, &ImageQuery { width: Some(320) }).await;
+        DIMENSIONS.remove(&original);
+        tokio::fs::remove_dir_all(root).await.unwrap();
+
+        assert!(matches!(original_request, Ok(None)));
+        assert!(matches!(invalid_width, Err(StatusCode::BAD_REQUEST)));
+        assert!(matches!(invalid_filename, Err(StatusCode::BAD_REQUEST)));
+        let derivative = derivative.unwrap().unwrap();
+        assert_eq!(derivative.status(), StatusCode::OK);
+        assert_eq!(derivative.headers()[header::CONTENT_TYPE], "image/webp");
+        assert_eq!(
+            derivative.headers()[header::CACHE_CONTROL],
+            "public, max-age=31536000, immutable"
+        );
+        assert_eq!(
+            derivative.headers()[header::X_CONTENT_TYPE_OPTIONS],
+            "nosniff"
+        );
+        let body = axum::body::to_bytes(derivative.into_body(), 1024)
+            .await
+            .unwrap();
+        assert_eq!(&body[..], cached);
+    }
+
+    #[tokio::test]
+    async fn cleaning_variants_evicts_only_the_target_original_and_its_widths() {
+        let root = root();
+        tokio::fs::create_dir_all(root.join(".variants-v1"))
+            .await
+            .unwrap();
+        let root = tokio::fs::canonicalize(root).await.unwrap();
+        let cache = root.join(".variants-v1");
+        let name = "photo.png";
+        let similar_name = "other-photo.png";
+        let original = root.join(name);
+        let other = root.join(similar_name);
+        for path in [&original, &other] {
+            tokio::fs::write(path, b"original upload").await.unwrap();
+            DIMENSIONS.insert(path.to_path_buf(), Some((320, 240)));
+        }
+        let small = cache.join("photo.png-160.webp");
+        let large = cache.join("photo.png-2560.webp");
+        let unrelated = cache.join("other-photo.png-160.webp");
+        for path in [&small, &large, &unrelated] {
+            tokio::fs::write(path, b"variant fixture").await.unwrap();
+        }
+
+        let guard = lock_original(&root, name).await.unwrap();
+        let cleanup = delete_variants(&root, name).await;
+        drop(guard);
+        let target_variants = (small.exists(), large.exists());
+        let unrelated_variant = tokio::fs::read(unrelated).await;
+        let original_bytes = tokio::fs::read(&original).await;
+        let target_dimensions = DIMENSIONS.get(&original);
+        let unrelated_dimensions = DIMENSIONS.get(&other);
+        DIMENSIONS.remove(&original);
+        DIMENSIONS.remove(&other);
+        tokio::fs::remove_dir_all(root).await.unwrap();
+
+        cleanup.unwrap();
+        assert_eq!(target_variants, (false, false));
+        assert_eq!(unrelated_variant.unwrap().as_slice(), b"variant fixture");
+        assert_eq!(original_bytes.unwrap().as_slice(), b"original upload");
+        assert_eq!(target_dimensions, None);
+        assert_eq!(unrelated_dimensions, Some(Some((320, 240))));
+    }
+
+    #[tokio::test]
     async fn converts_real_upload_to_smaller_webp_and_preserves_original() {
         if !sandbox_available().await {
             eprintln!(

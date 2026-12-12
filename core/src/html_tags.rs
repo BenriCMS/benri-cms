@@ -178,6 +178,24 @@ mod tests {
     use super::*;
 
     #[test]
+    fn retains_byte_ranges_for_utf8_and_ignores_unterminated_markup() {
+        let start = "<img alt='Żółw > kot' src='/uploads/kot.png'>";
+        for tail in ["<!-- <img src='ignored'>", "<img alt='niedokończony >"] {
+            let html = format!("Zażółć {start}{tail}");
+            let tags = start_tags(&html);
+            assert_eq!(tags.len(), 1, "{tail}");
+            assert_eq!(&html[tags[0].range.clone()], start);
+            let alt = tags[0].attribute("ALT").unwrap();
+            assert_eq!(alt.value, "Żółw > kot");
+            assert_eq!(&html[alt.range.clone()], "alt='Żółw > kot'");
+            assert_eq!(
+                &html[tags[0].insertion_point(&html)..tags[0].range.end],
+                ">"
+            );
+        }
+    }
+
+    #[test]
     fn skips_raw_text_comments_and_preserves_quoted_delimiters() {
         let html = "<!-- <img src='wrong'> --><script>var x='<img src=wrong>';</script><textarea><img></textarea><IMG SRC='/real.png' title='a > b'><iframe src='https://example.org'>fallback<img></iframe>";
         let tags = start_tags(html);

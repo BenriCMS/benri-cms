@@ -3367,6 +3367,44 @@ mod image_position_tests {
     }
 
     #[test]
+    fn navigation_opening_tag_preserves_default_and_custom_landmark_attributes() {
+        let default_html = Component::render("{}".into(), "{}".into());
+        let default_tag = default_html
+            .split_once("<nav ")
+            .unwrap()
+            .1
+            .split_once('>')
+            .unwrap()
+            .0;
+        assert!(default_tag.contains(r#"aria-label="Main navigation""#));
+        assert_eq!(default_tag.matches('"').count() % 2, 0);
+
+        let custom_html = Component::render(
+            serde_json::json!({
+                "custom_id": "site-navigation",
+                "aria_label": "About \"giving\"",
+                "scroll_shadow_enabled": true,
+                "background_type": "solid",
+                "background_color": "#123456"
+            })
+            .to_string(),
+            "{}".into(),
+        );
+        let custom_tag = custom_html
+            .split_once("<nav ")
+            .unwrap()
+            .1
+            .split_once('>')
+            .unwrap()
+            .0;
+        assert!(custom_tag.contains(r#"aria-label="About &quot;giving&quot;""#));
+        assert!(custom_tag.contains(r#"id="site-navigation""#));
+        assert!(custom_tag.contains(r#"data-scroll-shadow="true""#));
+        assert!(custom_tag.contains("style=\"--navbar-bg-color: #123456"));
+        assert_eq!(custom_tag.matches('"').count() % 2, 0);
+    }
+
+    #[test]
     fn navigation_logo_is_eager_and_high_priority_in_both_render_paths() {
         let nav: NavBarData = serde_json::from_value(serde_json::json!({
             "logo_type": "image", "logo_image_url": "/uploads/logo.png",

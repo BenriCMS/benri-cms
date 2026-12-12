@@ -673,6 +673,43 @@ mod tests {
         layout
     }
 
+    #[test]
+    fn render_fallback_is_idempotent_and_preserves_explicit_loading() {
+        let html = concat!(
+            "<p>Zażółć gęślą</p>",
+            "<iframe src='https://pomagam.pl/cats/widget/large' TITLE=' ' LOADING='eager'></iframe>",
+            "<iframe src='https://example.org' title=''></iframe>",
+            "<iframe src='https://pomagam.pl/dogs/widget/large' title='My campaign'></iframe>",
+        );
+        let expected = concat!(
+            "<p>Zażółć gęślą</p>",
+            "<iframe src='https://pomagam.pl/cats/widget/large' title=\"Pomagam.pl — zbiórka pieniędzy\" LOADING='eager'></iframe>",
+            "<iframe src='https://example.org' title=''></iframe>",
+            "<iframe src='https://pomagam.pl/dogs/widget/large' title='My campaign' loading=\"lazy\"></iframe>",
+        );
+        let rendered = render_html(html);
+        assert_eq!(rendered, expected);
+        assert_eq!(render_html(&rendered), rendered);
+    }
+
+    #[test]
+    fn stale_payload_does_not_inherit_from_duplicate_saved_block_ids() {
+        let source = "<iframe src='https://pomagam.pl/cats/widget/large'></iframe>";
+        let first = resolved_page("repeated", source, "First campaign title");
+        let second = resolved_page("repeated", source, "Second campaign title");
+        let unique = resolved_page("unique", source, "Unambiguous title");
+        let previous = json!({"children": [&first["root"], &second["root"], &unique["root"]]});
+        let mut payload = json!({"children": [
+            {"id":"repeated", "plugin":"raw-html", "data":{"html":source}},
+            {"id":"unique", "plugin":"raw-html", "data":{"html":source}}
+        ]});
+
+        retain_previous_titles(&mut payload, &previous, false);
+
+        assert_eq!(payload["children"][0]["data"]["html"], source);
+        assert_eq!(payload["children"][1], unique["root"]);
+    }
+
     #[tokio::test]
     async fn stale_editor_keeps_previous_auto_title_without_provider_request() {
         let source = "<iframe src='https://pomagam.pl/cats/widget/large' width='100%'></iframe>";

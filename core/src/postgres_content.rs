@@ -408,6 +408,42 @@ mod integration_tests {
         let plain = json!({"title":"Without legacy settings"});
         database.create_page("plain-guarded", "/plain-guarded", &plain).unwrap();
         assert_eq!(database.update_page_preserving_site_elements("plain-guarded", None, &plain, None).unwrap(), 1);
+
+        // A missing subtree and an explicitly stored JSON null are distinct snapshots.
+        let explicit_null = json!({
+            "title": "Saved by administrator",
+            "localization": {"site_elements": null}
+        });
+        assert_eq!(
+            database.update_page_full("plain-guarded", None, &explicit_null).unwrap(),
+            1
+        );
+        let conflict = database
+            .update_page_preserving_site_elements("plain-guarded", Some("/stale-path"), &plain, None)
+            .unwrap_err();
+        assert!(conflict.is::<crate::content_repository::ProtectedSiteElementsChanged>());
+        assert_eq!(
+            database.get_page("plain-guarded").unwrap().unwrap(),
+            ("/plain-guarded".to_owned(), explicit_null.clone())
+        );
+
+        let mut editor_with_null = explicit_null.clone();
+        editor_with_null["title"] = json!("Saved by editor");
+        assert_eq!(
+            database
+                .update_page_preserving_site_elements(
+                    "plain-guarded",
+                    Some("/editor-path"),
+                    &editor_with_null,
+                    explicit_null.pointer("/localization/site_elements"),
+                )
+                .unwrap(),
+            1
+        );
+        assert_eq!(
+            database.get_page("plain-guarded").unwrap().unwrap(),
+            ("/editor-path".to_owned(), editor_with_null)
+        );
         database.delete_page("plain-guarded").unwrap();
 
         for (id, title) in [("article-one", "One"), ("article-two", "Two")] {

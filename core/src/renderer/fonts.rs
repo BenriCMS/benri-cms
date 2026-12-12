@@ -645,6 +645,78 @@ mod tests {
     }
 
     #[test]
+    fn loads_the_site_monospace_font_only_when_rendered_content_uses_it() {
+        for (body, uses_monospace) in [
+            ("<p>Read the instructions</p>", false),
+            ("<p>Run <code>cms</code></p>", true),
+            ("<pre>cms</pre>", true),
+            (
+                r#"<p style="font-family: var(--theme-font-mono)">cms</p>"#,
+                true,
+            ),
+        ] {
+            let mut fonts = PublicFonts::new();
+            fonts.prepare_css(
+                ":root{--theme-font-mono:'Fira Code',monospace}",
+                ":root{--theme-font-mono:'Geist Mono',monospace}",
+                None,
+            );
+            let links = fonts.render_links(&format!("<body>{body}</body>"));
+            if uses_monospace {
+                assert!(links.contains("family=Geist+Mono"), "{body}: {links}");
+                assert!(!links.contains("family=Fira+Code"), "{body}: {links}");
+            } else {
+                assert!(links.is_empty(), "{body}: {links}");
+            }
+        }
+    }
+
+    #[test]
+    fn async_and_noscript_links_request_the_same_deduplicated_families() {
+        let mut fonts = PublicFonts::new();
+        fonts.prepare_css(":root{--theme-font-heading:Inter,sans-serif}", "", None);
+        let links = fonts.render_links(
+            r#"<head><style>.unused{font-family:Roboto,sans-serif}</style></head><body>
+                <p class="ql-font-inter">Heading font</p>
+                <p style="font-family:iNtEr,sans-serif">Repeated family</p>
+                <p class="ql-font-lato">Another family</p>
+            </body>"#,
+        );
+        let (async_links, fallback) = links.split_once("<noscript>").unwrap();
+        let (_, preload) = async_links.split_once("rel=\"preload\"").unwrap();
+        assert!(preload.contains("as=\"style\""));
+        assert!(preload.contains("onload=\""));
+        assert!(preload.contains("this.rel='stylesheet'"));
+        assert!(fallback.contains("rel=\"stylesheet\""));
+        let href = |link: &str| {
+            link.split_once("href=\"")
+                .unwrap()
+                .1
+                .split_once('"')
+                .unwrap()
+                .0
+                .replace("&amp;", "&")
+        };
+        let request = href(preload);
+        assert_eq!(request, href(fallback));
+        let url = url::Url::parse(&request).unwrap();
+        let parameters: Vec<_> = url.query_pairs().collect();
+        let mut families: Vec<_> = parameters
+            .iter()
+            .filter(|(name, _)| name == "family")
+            .map(|(_, value)| value.split(':').next().unwrap())
+            .collect();
+        families.sort_unstable();
+        assert_eq!(families, ["Inter", "Lato"]);
+        assert!(
+            parameters
+                .iter()
+                .any(|(key, value)| key == "display" && value == "swap")
+        );
+        assert!(!parameters.iter().any(|(key, _)| key == "text"));
+    }
+
+    #[test]
     fn direct_theme_font_declarations_survive_import_removal_without_loading_editor_catalogue() {
         let mut fonts = PublicFonts::new();
         let css = fonts.prepare_css(
