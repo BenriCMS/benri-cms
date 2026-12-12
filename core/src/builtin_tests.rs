@@ -133,6 +133,7 @@ impl PluginRepository for NoPluginDatabase {
 
 struct Fixture {
     renderer: Renderer,
+    content: Arc<Content>,
     plugins: Arc<PluginRegistry>,
     themes: Arc<ThemeRegistry>,
     settings: Arc<Settings>,
@@ -161,7 +162,7 @@ impl Fixture {
             Vec::new(),
         ));
         let renderer = Renderer::new(
-            content,
+            content.clone(),
             plugin_db,
             settings.clone(),
             plugins.clone(),
@@ -170,6 +171,7 @@ impl Fixture {
         );
         Self {
             renderer,
+            content,
             plugins,
             themes,
             settings,
@@ -526,6 +528,35 @@ async fn builtins_preserve_script_capabilities_and_consent_filtering() {
 }
 
 #[tokio::test]
+async fn public_iframe_defaults_preserve_saved_markup_and_builder_preview() {
+    let source = "<iframe src='https://widgets.example/campaign' title='Campaign'></iframe><iframe src='/priority-widget' loading='eager'></iframe>";
+    let layout = json!({"hideNavigation":true,"hideFooter":true,"root":{
+        "type":"container","id":"root","flex":{},"children":[
+            {"type":"block","id":"widgets","plugin":"raw-html","data":{"html":source}}
+        ]
+    }});
+    let fixture = Fixture::new(layout.clone()).await;
+    let public = fixture
+        .renderer
+        .render_page("fixture", HashMap::new(), HashMap::new(), false)
+        .await
+        .unwrap();
+    let preview = fixture
+        .renderer
+        .render_page("fixture", HashMap::new(), HashMap::new(), true)
+        .await
+        .unwrap();
+    assert!(public.contains("title='Campaign' loading=\"lazy\""));
+    assert!(public.contains("src='/priority-widget' loading='eager'"));
+    assert!(preview.contains(source));
+    assert!(!preview.contains("loading=\"lazy\""));
+    assert_eq!(
+        fixture.content.get_page("fixture").unwrap().unwrap().1,
+        layout
+    );
+}
+
+#[tokio::test]
 async fn external_wasm_component_still_renders_alongside_builtins() {
     let fixture = Fixture::new(json!({})).await;
     let external = fixture.directory.join("external-test");
@@ -536,12 +567,12 @@ async fn external_wasm_component_still_renders_alongside_builtins() {
         r#"(component
       (core module $m
         (memory (export "memory") 1)
-        (data (i32.const 16) "external")
+        (data (i32.const 16) "<iframe src='/external-widget'></iframe>")
         (func (export "realloc") (param i32 i32 i32 i32) (result i32)
-          i32.const 64)
+          i32.const 512)
         (func (export "render") (param i32 i32 i32 i32) (result i32)
           i32.const 0 i32.const 16 i32.store
-          i32.const 4 i32.const 8 i32.store
+          i32.const 4 i32.const 40 i32.store
           i32.const 0))
       (core instance $i (instantiate $m))
       (func (export "render") (param "data" string) (param "context" string) (result string)
@@ -566,7 +597,10 @@ async fn external_wasm_component_still_renders_alongside_builtins() {
         .render_block(&block, &HashMap::new(), &HashMap::new(), false)
         .await
         .unwrap();
-    assert_eq!(html, "external");
+    assert_eq!(
+        html,
+        "<iframe src='/external-widget' loading=\"lazy\"></iframe>"
+    );
     let preview = fixture
         .renderer
         .render_block(&block, &HashMap::new(), &HashMap::new(), true)
@@ -574,7 +608,7 @@ async fn external_wasm_component_still_renders_alongside_builtins() {
         .unwrap();
     assert_eq!(
         preview,
-        "<div data-block-id=\"external-1\" data-plugin=\"external-test\">external</div>"
+        "<div data-block-id=\"external-1\" data-plugin=\"external-test\"><iframe src='/external-widget'></iframe></div>"
     );
     assert_eq!(fixture.plugins.loaded_count().await, 1);
     let builtin = fixture

@@ -18,6 +18,7 @@ mod media;
 mod responsive_media;
 mod html_tags;
 mod iframe_accessibility;
+mod iframe_loading;
 mod models;
 mod plugin;
 mod postgres;

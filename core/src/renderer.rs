@@ -1335,7 +1335,7 @@ impl Renderer {
             result.push_str("</div>");
             Ok(result)
         } else {
-            Ok(html)
+            Ok(crate::iframe_loading::enhance_html(html))
         }
     }
 }

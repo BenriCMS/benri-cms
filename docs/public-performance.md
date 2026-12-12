@@ -104,11 +104,33 @@ enrichment leaves protected legacy navigation/footer settings untouched.
 
 Existing unsaved embeds receive an honest provider description at render time;
 saving the page attempts to replace the missing saved title with the campaign's
-actual title. Recognised widgets receive native lazy loading unless the author
-already provided a loading preference. Other providers are left intact; a provider
-adapter is needed to resolve their titles safely. This is accessibility enrichment,
+actual title. A provider adapter is needed to resolve titles from other providers
+safely. This is accessibility enrichment,
 not HTML sanitisation. Pomagam's internal font-display and cache headers remain
 under the provider's control.
+
+## Offscreen iframe widgets
+
+Public block output receives native `loading="lazy"` on iframe embeds with a
+nonempty document URL and no authored loading preference. This applies to native
+blocks, Raw HTML and external WASM components, regardless of provider. Browsers
+can defer offscreen documents until they approach the viewport, reducing initial
+widget requests. The browser chooses the loading distance; a particular score or
+request reduction is not guaranteed. This adds no JavaScript or provider fetches.
+
+Every explicit `loading` attribute is preserved. Use `loading="eager"` on an
+iframe that must initialize immediately, including integrations that communicate
+with the page before becoming visible. Frames directly marked hidden, zero-sized
+or hidden through inline styles retain their existing behavior. Inline `srcdoc`,
+missing/empty URLs and `about:`, `data:` or `javascript:` frames are also skipped.
+The renderer cannot resolve hiding through ancestor elements or stylesheets;
+use explicit eager loading for those integrations when required.
+
+Saved HTML and document data are unchanged. This default runs on public block
+output after the existing script/consent policy, and is not applied to Builder
+previews. Existing provider-specific title and loading enrichment described above
+continues independently. Frames injected later by third-party JavaScript must be
+configured by that integration.
 
 ## Verification
 
