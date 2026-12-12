@@ -57,7 +57,7 @@ fn campaign_url(src: &str) -> Option<String> {
 
 fn missing_title(tag: &Tag<'_>) -> bool {
     tag.attribute("title")
-        .is_none_or(|attr| decode_entities(attr.value).trim().is_empty())
+        .is_none_or(|attr| decode_entities_once(attr.value).trim().is_empty())
 }
 
 fn fundraiser_url(tag: &Tag<'_>) -> Option<String> {
@@ -294,7 +294,7 @@ fn retain_previous_titles(layout: &mut Value, previous: &Value, allow_site_eleme
             };
             let Some(title) = tag
                 .attribute("title")
-                .map(|attr| decode_entities(attr.value))
+                .map(|attr| decode_entities_once(attr.value))
                 .filter(|title| !title.trim().is_empty())
             else {
                 continue;
@@ -613,6 +613,35 @@ mod tests {
         let result = rewrite(html, &titles, false);
         assert!(result.contains("title=\"Pomoc dla kotów &amp; psów\""));
         assert!(result.contains("loading=\"lazy\""));
+    }
+
+    #[test]
+    fn existing_iframe_titles_are_decoded_once_and_blank_titles_stay_missing() {
+        for value in ["&amp;nbsp;", "&amp;#32;", "&amp;amp;oacute;"] {
+            let html = format!("<iframe title='{value}' loading='eager' src='https://pomagam.pl/cats/widget/large'></iframe>");
+            let tags = start_tags(&html);
+            assert!(!missing_title(&tags[0]), "Authored title overwritten: {value}");
+            assert_eq!(render_html(&html), html);
+            assert_eq!(rewrite(&html, &HashMap::from([("https://pomagam.pl/cats".into(), "Replacement".into())]), false), html);
+        }
+        for value in ["", "  ", "&nbsp;", "&#32;", "&#x20;"] {
+            let html = format!("<iframe title='{value}'></iframe>");
+            assert!(missing_title(&start_tags(&html)[0]), "Expected blank: {value}");
+        }
+        // Metadata is a separate input boundary and still resolves nested references.
+        assert_eq!(metadata_title("<meta property='og:title' content='&amp;oacute;'>"), Some("ó".into()));
+    }
+
+    #[test]
+    fn retained_title_preserves_the_saved_attribute_text_after_one_decode() {
+        let source = "<iframe src='https://pomagam.pl/cats/widget/large' loading='eager'></iframe>";
+        let previous = resolved_page("cats", source, "&nbsp;");
+        let mut payload = json!({"root":{"id":"cats","plugin":"raw-html","data":{"html":source}}});
+        retain_previous_titles(&mut payload, &previous, false);
+        assert_eq!(payload, previous);
+        let html = payload["root"]["data"]["html"].as_str().unwrap();
+        assert!(html.contains("&amp;nbsp;"));
+        assert_eq!(render_html(html), html);
     }
 
     #[test]
