@@ -8,6 +8,10 @@ pub struct SitemapPageRecord {
     pub updated_at: i64,
 }
 
+#[derive(Debug, thiserror::Error)]
+#[error("Protected page site elements changed during the save")]
+pub struct ProtectedSiteElementsChanged;
+
 pub trait ContentRepository: Send + Sync {
     fn create_page(&self, id: &str, path: &str, layout: &Value) -> Result<()>;
     fn get_page(&self, id: &str) -> Result<Option<(String, Value)>>;
@@ -23,7 +27,12 @@ pub trait ContentRepository: Send + Sync {
     /// keep this query paginated and must not hydrate complete page layouts.
     fn list_sitemap_pages(&self, limit: u32, offset: u32) -> Result<Vec<SitemapPageRecord>>;
     fn update_page(&self, id: &str, layout: &Value) -> Result<()>;
-    fn update_page_full(&self, id: &str, path: Option<&str>, layout: &Value) -> Result<()>;
+    fn update_page_full(&self, id: &str, path: Option<&str>, layout: &Value) -> Result<u64>;
+    /// Atomically preserve the administrator-owned legacy navigation/footer snapshot.
+    /// Zero means the target no longer exists; changed protected data is a conflict.
+    fn update_page_preserving_site_elements(
+        &self, id: &str, path: Option<&str>, layout: &Value, expected: Option<&Value>,
+    ) -> Result<u64>;
     fn delete_page(&self, id: &str) -> Result<()>;
 
     fn create_collection(&self, name: &str, schema: &Value) -> Result<()>;

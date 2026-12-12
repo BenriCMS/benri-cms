@@ -10,6 +10,14 @@ This guide describes the checked-in scripts and configuration. It does not
 assert that a local server, browser, container image, or production installation
 has been tested merely because a build or unit test passes.
 
+For responsive uploaded image delivery, install ImageMagick 6 with WebP support
+(`convert` and `identify`). Decoder processes require a privilege boundary:
+root Core uses `setpriv` from util-linux to drop to UID/GID 65534; unprivileged
+Core requires working Bubblewrap (`bwrap`) namespace isolation. The standard
+container includes all three packages. Missing or unavailable isolation serves
+original images. See [public page performance](public-performance.md) for exact
+requirements, limits and fallback behaviour.
+
 ## Choose a workflow
 
 | Workflow | Core | Builder | Database |

@@ -56,6 +56,7 @@ implementation guide for the feature's actual boundary.
 | [Email delivery](email-delivery.md) | Mail transports, container environment wiring, recovery/invitations and current URL caveat |
 | [Audit logging](audit-logging.md) | Events, administrator access, storage and retention limits |
 | [SEO](../plugins/seo/README.md) | Host-provider implementation, metadata/sitemaps, optional state and verification |
+| [Public page performance](public-performance.md) | Responsive uploads, public fonts and copied fundraising embeds |
 | [Cookie consent](../plugins/cookie-consent/README.md) | Banner/runtime, categories, revisions, integrations and script policy |
 | [Security reporting](../SECURITY.md) | Private reporting expectations and current support boundaries |
 

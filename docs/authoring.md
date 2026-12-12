@@ -62,6 +62,14 @@ Website controls include theme colors and site fonts. Existing block styles live
 under the theme's `plugin_styles` directory for both native and WASM components.
 Template selection supplies a starting layout, not a separate runtime application.
 
+Published pages request Google Fonts only for selected theme/site fonts and
+font choices found in rendered content, including rich text and shared site
+elements. Their stylesheet loads without blocking the initial render, uses
+`font-display: swap`, and retains full Unicode coverage for Polish and other
+supported text. A JavaScript-free fallback loads the stylesheet normally.
+Uploaded custom fonts remain self-hosted; Google selections still contact Google.
+Builder retains the full font catalogue so authors can try other choices.
+
 Only trusted authors should use Raw HTML and arbitrary script-capable content.
 WASM component isolation does not sanitize the HTML a visitor receives. Read the
 [current content trust limits](production-security.md) before granting accounts.

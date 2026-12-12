@@ -89,7 +89,8 @@ impl ContentRepository for Content {
         fn count_pages() -> Result<u64>;
         fn list_sitemap_pages(limit: u32, offset: u32) -> Result<Vec<SitemapPageRecord>>;
         fn update_page(id: &str, layout: &Value) -> Result<()>;
-        fn update_page_full(id: &str, path: Option<&str>, layout: &Value) -> Result<()>;
+        fn update_page_full(id: &str, path: Option<&str>, layout: &Value) -> Result<u64>;
+        fn update_page_preserving_site_elements(id: &str, path: Option<&str>, layout: &Value, expected: Option<&Value>) -> Result<u64>;
         fn delete_page(id: &str) -> Result<()>;
         fn create_collection(name: &str, schema: &Value) -> Result<()>;
         fn get_collection(name: &str) -> Result<Option<Value>>;
@@ -636,4 +637,38 @@ async fn supplied_navigation_skips_unavailable_global_navigation_setting() {
             .await
             .is_err()
     );
+}
+
+#[tokio::test]
+async fn public_font_loading_follows_site_choice_and_rendered_rich_text() {
+    let fixture = Fixture::new(json!({
+        "title":"Font fixture", "hideNavigation":true, "hideFooter":true,
+        "language":"pl",
+        "root":{"type":"container", "id":"root", "flex":{}, "children":[
+            {"type":"block", "id":"text", "plugin":"raw-html", "data":{
+                "html":"<p class=\"ql-font-lato\">Zażółć gęślą jaźń</p><p style=\"--faq-heading-font:'Montserrat',sans-serif\">Test</p>"
+            }}
+        ]}
+    })).await;
+    fixture
+        .settings
+        .set_setting(crate::api::THEME_SITE_FONT_SETTING, "\"inter\"")
+        .unwrap();
+    for preview in [false, true] {
+        let html = fixture
+            .renderer
+            .render_page("fixture", HashMap::new(), HashMap::new(), preview)
+            .await
+            .unwrap();
+        let head = html.split_once("</head>").unwrap().0;
+        assert!(head.contains("rel=\"preload\" as=\"style\""));
+        assert!(!head.contains("@import"));
+        assert!(head.contains("family=Inter"));
+        assert!(head.contains("family=Lato"));
+        assert!(head.contains("family=Montserrat"));
+        assert!(!head.contains("family=Roboto"));
+        assert!(!head.contains("family=Outfit"));
+        assert!(!head.contains("family=JetBrains"));
+        assert!(html.contains("Zażółć gęślą jaźń"));
+    }
 }
