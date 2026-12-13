@@ -145,24 +145,25 @@ pub(crate) fn start_tags(html: &str) -> Vec<Tag<'_>> {
         .iter()
         .any(|raw| name.eq_ignore_ascii_case(raw))
         {
-            let closing = format!("</{}", name.to_ascii_lowercase());
-            let remainder = &html[position..];
-            // ASCII case folding preserves UTF-8 byte offsets.
-            let lower = remainder.to_ascii_lowercase();
-            position = lower
-                .match_indices(&closing)
-                .find(|(offset, _)| {
-                    lower
-                        .as_bytes()
-                        .get(offset + closing.len())
-                        .is_some_and(|byte| {
+            // Search only up to this element's closing tag. Copying and folding
+            // the entire remaining fragment for each frame is quadratic.
+            let closing_len = name.len() + 2;
+            let remainder = &bytes[position..];
+            position = remainder
+                .windows(closing_len)
+                .enumerate()
+                .find(|(offset, candidate)| {
+                    candidate.starts_with(b"</")
+                        && candidate[2..].eq_ignore_ascii_case(name.as_bytes())
+                        && remainder.get(offset + closing_len).is_some_and(|byte| {
                             byte.is_ascii_whitespace() || matches!(*byte, b'>' | b'/')
                         })
                 })
                 .and_then(|(offset, _)| {
-                    remainder[offset..]
-                        .find('>')
-                        .map(|end| position + offset + end + 1)
+                    remainder[offset + closing_len..]
+                        .iter()
+                        .position(|byte| *byte == b'>')
+                        .map(|end| position + offset + closing_len + end + 1)
                 })
                 .unwrap_or(bytes.len());
         }
@@ -210,6 +211,35 @@ mod tests {
             &html[images[0].range.clone()],
             "<IMG SRC='/real.png' title='a > b'>"
         );
+    }
+
+    #[test]
+    fn successive_raw_text_elements_keep_case_insensitive_closing_boundaries() {
+        let mut html = String::new();
+        for raw in [
+            "script", "style", "textarea", "title", "iframe", "xmp", "noembed", "noframes",
+        ] {
+            html.push_str(&format!(
+                "<{raw}>Żółć </{raw}x><img src='/ignored'>根</{}/><img src='/real'>",
+                raw.to_ascii_uppercase(),
+            ));
+        }
+        let tags = start_tags(&html);
+        assert_eq!(tags.len(), 16);
+        let images = tags
+            .iter()
+            .filter(|tag| tag.name == "img")
+            .collect::<Vec<_>>();
+        assert_eq!(images.len(), 8);
+        assert!(
+            images
+                .iter()
+                .all(|tag| tag.attribute("src").unwrap().value == "/real")
+        );
+        for tail in ["", "</IFRAME", "</iframex>", "</iframe "] {
+            let html = format!("<iframe>Żółć<img src='/ignored'>{tail}");
+            assert_eq!(start_tags(&html).len(), 1);
+        }
     }
 
     #[test]

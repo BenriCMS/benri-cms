@@ -52,7 +52,7 @@ fn directly_hidden(tag: &Tag<'_>) -> bool {
 }
 
 pub(crate) fn enhance_html(html: impl Into<String>) -> String {
-    let mut html = html.into();
+    let html = html.into();
     if !html
         .as_bytes()
         .windows(7)
@@ -87,10 +87,21 @@ pub(crate) fn enhance_html(html: impl Into<String>) -> String {
         }
         insertions.push(tag.insertion_point(&html));
     }
-    for position in insertions.into_iter().rev() {
-        html.insert_str(position, " loading=\"lazy\"");
+    if insertions.is_empty() {
+        return html;
     }
-    html
+    // Assemble once; inserting into the original String repeatedly would move
+    // the same suffix once per eligible frame.
+    const ATTRIBUTE: &str = " loading=\"lazy\"";
+    let mut result = String::with_capacity(html.len() + insertions.len() * ATTRIBUTE.len());
+    let mut previous = 0;
+    for position in insertions {
+        result.push_str(&html[previous..position]);
+        result.push_str(ATTRIBUTE);
+        previous = position;
+    }
+    result.push_str(&html[previous..]);
+    result
 }
 
 #[cfg(test)]
@@ -104,6 +115,28 @@ mod tests {
         assert_eq!(result.matches("loading=\"lazy\"").count(), 3);
         assert!(result.contains("src='https://fundraiser.example/cat' title='Help &amp; care' sandbox='allow-scripts' loading=\"lazy\""));
         assert_eq!(enhance_html(&result), result);
+    }
+
+    #[test]
+    fn preserves_many_opted_out_frames_and_enhances_many_eligible_frames_in_order() {
+        let mut html = String::new();
+        let mut expected = String::new();
+        for index in 0..4096 {
+            let frame = format!(
+                "<iframe src='/widget/{index}' title='Żółć' loading='eager'>fallback</IFRAME>"
+            );
+            html.push_str(&frame);
+        }
+        assert_eq!(enhance_html(&html), html);
+        html.clear();
+        for index in 0..4096 {
+            html.push_str(&format!("<iframe src='/widget/{index}'>fallback</IFRAME>"));
+            expected.push_str(&format!(
+                "<iframe src='/widget/{index}' loading=\"lazy\">fallback</IFRAME>"
+            ));
+        }
+        assert_eq!(enhance_html(&html), expected);
+        assert_eq!(enhance_html(&expected), expected);
     }
 
     #[test]
