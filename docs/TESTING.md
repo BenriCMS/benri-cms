@@ -34,9 +34,18 @@ cargo test --manifest-path crates/render-utils/Cargo.toml
 ```
 
 Builder uses Vitest's Node environment and includes
-`builder/src/**/*.test.{ts,tsx}`. Some TSX tests render components as static HTML;
-these are not browser interaction tests. Coverage uses V8 with text/HTML reports
-in `builder/coverage`; no global coverage threshold is configured.
+`builder/src/**/*.test.{ts,tsx}`. Stateful interaction suites opt into Happy DOM
+with `@vitest-environment happy-dom` and mount React components with `createRoot`
+and `act`. Other TSX tests render static HTML or test callbacks at component
+boundaries. These tests do not establish real-browser or live-site acceptance.
+
+`npm --prefix builder run test:coverage` measures V8 coverage across
+`src/**/*.{ts,tsx}`, excluding test files and `src/main.tsx`. It writes text, HTML
+and JSON summary reports to `builder/coverage` and fails if any global metric
+(lines, statements, branches or functions) falls below 70%. Builder CI runs this
+coverage command before the production build. Keep the source scope intact when
+adding tests; use uncovered lines and callbacks to prioritize behavior that lacks
+coverage.
 
 Core unit tests are inline `#[cfg(test)]` modules, including routing,
 authorization policy, theme behavior, renderer helpers and native/WASM backend
@@ -247,7 +256,8 @@ and demo-manager regressions, and builds the documentation website. These steps
 exercise generated output and local tooling, not Docker startup or live hosting.
 
 The separate `.github/workflows/builder.yml` workflow uses Node.js 22, installs
-Builder dependencies with `npm ci`, runs its Vitest suite, and runs its production
+Builder dependencies with `npm ci`, runs its Vitest suite with the 70% coverage
+gate, and runs its production
 build including TypeScript checking. It runs on pull requests and pushes to
 `main` or `postgres-database`, with read-only repository permissions and no secrets.
 

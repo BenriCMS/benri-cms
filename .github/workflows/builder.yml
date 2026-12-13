@@ -20,8 +20,8 @@ jobs:
           cache-dependency-path: builder/package-lock.json
       - name: Install Builder dependencies
         run: npm --prefix builder ci
-      - name: Test Builder
-        run: npm --prefix builder test
+      - name: Test Builder with coverage
+        run: npm --prefix builder run test:coverage
       - name: Test navbar current-page runtime
         run: npm --prefix builder run test:navbar-runtime
       - name: Typecheck and build Builder
