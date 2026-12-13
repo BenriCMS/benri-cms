@@ -948,16 +948,8 @@ impl Guest for Component {
             style = style.var("--navbar-dropdown-bg", &nav.dropdown_background);
         }
 
-        // Menu item colors
-        if is_custom_color(&nav.menu_item_color, &["#374151"]) {
-            style = style.var("--navbar-item-color", &nav.menu_item_color);
-        }
-        if is_custom_color(&nav.menu_item_hover_color, &["#0f172a"]) {
-            style = style.var("--navbar-item-hover-color", &nav.menu_item_hover_color);
-        }
-        if is_custom_color(&nav.menu_item_active_color, &["#2563eb"]) {
-            style = style.var("--navbar-item-active-color", &nav.menu_item_active_color);
-        }
+        // Share menu colors with the mobile menu, which is outside the nav element.
+        style = menu_color_style(&nav, style);
 
         // Menu item size
         if !nav.menu_item_size.is_empty() && nav.menu_item_size != "auto" {
@@ -1140,6 +1132,9 @@ fn build_inline_script(nav: &NavBarData) -> String {
             .to_string(),
         );
     }
+
+    // Current-page state is independent of the manually highlighted menu item.
+    script_parts.push(include_str!("current-page.js").to_string());
 
     // Mobile menu toggle
     script_parts.push(
@@ -2807,6 +2802,19 @@ fn build_mobile_toggle(nav: &NavBarData) -> String {
     )
 }
 
+fn menu_color_style(nav: &NavBarData, mut style: StyleBuilder) -> StyleBuilder {
+    for (name, value, legacy_default) in [
+        ("--navbar-item-color", &nav.menu_item_color, "#374151"),
+        ("--navbar-item-hover-color", &nav.menu_item_hover_color, "#0f172a"),
+        ("--navbar-item-active-color", &nav.menu_item_active_color, "#2563eb"),
+    ] {
+        if is_custom_color(value, &[legacy_default]) {
+            style = style.var(name, value);
+        }
+    }
+    style
+}
+
 fn build_mobile_menu(nav: &NavBarData) -> String {
     let mobile_menu_position = if nav.mobile_menu_position.is_empty() {
         "right"
@@ -2939,7 +2947,7 @@ fn build_mobile_menu(nav: &NavBarData) -> String {
     };
 
     format!(
-        r#"<div class="{}" id="navbar-mobile-menu" aria-hidden="true">
+        r#"<div class="{}" id="navbar-mobile-menu" aria-hidden="true"{}>
             <div class="navbar__mobile-menu-inner">
                 <ul class="navbar__mobile-nav">{}</ul>
                 {}
@@ -2947,6 +2955,7 @@ fn build_mobile_menu(nav: &NavBarData) -> String {
             </div>
         </div>"#,
         escape_attr(&classes),
+        menu_color_style(nav, StyleBuilder::new()).build_attr(),
         items_html,
         ctas_section,
         social_section
@@ -3116,6 +3125,30 @@ mod tests {
         assert!(!super::build_ordered_navbar_elements(&disabled).contains("data-cms-appearance"));
     }
     use super::*;
+
+    #[test]
+    fn menu_colors_are_shared_with_the_detached_mobile_menu() {
+        let data = serde_json::json!({
+            "menu_item_color": "#123456",
+            "menu_item_hover_color": "#abcdef",
+            "menu_item_active_color": "#fedcba",
+            "menu_items": [{"label": "Home", "url": "/"}]
+        });
+        let html = Component::render(data.to_string(), "{}".into());
+        let desktop = html.split("</nav>").next().unwrap();
+        let mobile = html.split("id=\"navbar-mobile-menu\"").nth(1).unwrap();
+        let mobile = mobile.split('>').next().unwrap();
+        for (name, value) in [
+            ("--navbar-item-color", "#123456"),
+            ("--navbar-item-hover-color", "#abcdef"),
+            ("--navbar-item-active-color", "#fedcba"),
+        ] {
+            let declaration = format!("{}: {}", name, value);
+            assert!(desktop.contains(&declaration), "{desktop}");
+            assert!(mobile.contains(&declaration), "{mobile}");
+        }
+        assert!(!build_mobile_menu(&NavBarData::default()).contains("--navbar-item-color"));
+    }
 
     #[test]
     fn cta_icon_renders_rich_svg_from_the_icon_picker() {

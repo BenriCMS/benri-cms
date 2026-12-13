@@ -398,6 +398,9 @@ export const NAVBAR_BASIC_FIELDS = [
   'position',
   'item_placement',
   'menu_item_hover_effect',
+  'menu_item_color',
+  'menu_item_hover_color',
+  'menu_item_active_color',
   'background_type',
   'background_color',
   'background_gradient',
@@ -422,9 +425,6 @@ export const NAVBAR_ADVANCED_FIELDS = [
   'padding_vertical',
   'menu_item_size',
   'menu_item_weight',
-  'menu_item_color',
-  'menu_item_hover_color',
-  'menu_item_active_color',
   'custom_hover_css',
 ];
 
