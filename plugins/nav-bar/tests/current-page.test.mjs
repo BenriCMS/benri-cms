@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 
 const runtime = readFileSync(new URL('../src/current-page.js', import.meta.url), 'utf8');
 
-function run(hrefs, href = 'https://example.com/aktywne-zbiorki') {
+function run(hrefs, href = 'https://example.com/aktywne-zbiorki', { canonical, baseURI = href } = {}) {
   const links = hrefs.map(href => ({
     attributes: new Map([['href', href]]),
     getAttribute(key) { return this.attributes.get(key); },
@@ -17,7 +17,14 @@ function run(hrefs, href = 'https://example.com/aktywne-zbiorki') {
   vm.runInNewContext(runtime, {
     URL,
     document: {
-      baseURI: href,
+      baseURI,
+      querySelector(selector) {
+        assert.equal(selector, 'link[rel="canonical"]');
+        return canonical == null ? null : { getAttribute: name => {
+          assert.equal(name, 'href');
+          return canonical;
+        } };
+      },
       querySelectorAll(selector) {
         for (const name of ['menu-link', 'submenu-link', 'mobile-link', 'mobile-sublink']) {
           assert.ok(selector.includes(`.navbar__${name}`));
@@ -50,4 +57,41 @@ test('clears stale current-page state after history navigation', () => {
 test('handles the home page and percent-encoded Polish paths', () => {
   assert.deepEqual(run(['/', '/adoptuj'], 'https://example.com/?utm=nav').active(), [true, false]);
   assert.deepEqual(run(['/zbiórki'], 'https://example.com/zbi%C3%B3rki').active(), [true]);
+});
+
+
+test('matches the rendered public URL in Builder preview across different origins', () => {
+  const result = run(
+    ['/adoptuj', 'https://public.example/adoptuj/', 'https://cms.example/adoptuj', '/api/preview/page-1'],
+    'https://cms.example/api/preview/page-1?revision=2',
+    { canonical: 'https://public.example/adoptuj?source=preview' },
+  );
+  assert.deepEqual(result.active(), [true, true, false, false]);
+});
+
+test('resolves relative preview links against the rendered page URL, including srcdoc', () => {
+  for (const href of ['https://cms.example/api/preview/page-1', 'about:srcdoc']) {
+    const result = run(
+      ['team', '/about/team', '/about/other'], href,
+      { canonical: 'https://public.example/about/team', baseURI: 'https://cms.example/admin/' },
+    );
+    assert.deepEqual(result.active(), [true, true, false]);
+  }
+});
+
+test('keeps public matching tied to location even with a different canonical URL', () => {
+  const result = run(['/adoptuj', '/other'], 'https://example.com/adoptuj', {
+    canonical: 'https://example.com/other',
+  });
+  assert.deepEqual(result.active(), [true, false]);
+  result.location.href = 'https://example.com/other';
+  result.listeners.get('popstate')();
+  assert.deepEqual(result.active(), [false, true]);
+});
+
+test('falls back to location when preview canonical metadata is missing or unusable', () => {
+  for (const canonical of [undefined, '', 'http://[invalid', 'javascript:void(0)']) {
+    const result = run(['/api/preview/page-1', '/adoptuj'], 'https://example.com/api/preview/page-1', { canonical });
+    assert.deepEqual(result.active(), [true, false]);
+  }
 });
