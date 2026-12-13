@@ -1602,7 +1602,7 @@ function ContainerRenderer({
       // We're moving to a child or parent - use a short delay
       // This gives the target element time to set its hover first
       // and prevents flickering when moving between nested elements
-      leaveTimeoutRef.current = setTimeout(() => {
+      leaveTimeoutRef.current = window.setTimeout(() => {
         // Only clear if we're still the hovered element
         // (the new element may have already set its hover)
         if (hoveredNodeId === container.id) {
@@ -2026,7 +2026,7 @@ function BlockRenderer({
     if (isMovingToParent) {
       // We're moving to a parent - clear hover after a short delay
       // This prevents flickering when moving between child and parent
-      leaveTimeoutRef.current = setTimeout(() => {
+      leaveTimeoutRef.current = window.setTimeout(() => {
         onHover(false);
         leaveTimeoutRef.current = null;
       }, 50);
