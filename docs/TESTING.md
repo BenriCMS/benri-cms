@@ -328,3 +328,24 @@ Grid and navigation render fixtures and checks their computed backgrounds and
 button text through light → dark → light, including neutral gradient stops and
 preserved brand colors. It requires headless Chrome with working browser sockets.
 This fixture is separate from live Builder and saved-page acceptance.
+
+## Offscreen iframe loading
+
+Run from the repository root with headless Chrome available (`CHROME_PATH`
+overrides `/usr/bin/google-chrome`). The fixture builds Core's Rust example
+offline, so its Cargo dependencies must already be cached. Populate the cache
+with network access before running the test:
+
+```bash
+cargo fetch --locked --manifest-path core/Cargo.toml
+npm run test:iframe-e2e
+```
+
+The isolated fixture uses the production Rust iframe enhancement and local HTTP
+request counters. It checks that a far-offscreen default iframe makes no request
+before scrolling, loads after scrolling, and an explicitly eager offscreen
+iframe loads immediately. It requires permission to bind a local server and
+launch browser sockets. It does not certify third-party widgets, Builder
+save/reopen, or production performance.
+Core tests separately cover public native/WASM rendering, preview exclusion,
+saved-document preservation and compatibility with authored attributes.

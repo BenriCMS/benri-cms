@@ -17,6 +17,7 @@
     "test:postgres": "cargo test --manifest-path core/Cargo.toml -- --ignored",
     "test:seo-e2e": "npm --prefix builder run test:seo-e2e",
     "test:not-found-e2e": "node scripts/test-not-found-page.mjs",
+    "test:iframe-e2e": "node scripts/test-iframe-loading.mjs",
     "test:docs": "python3 scripts/check-docs.py",
     "docs:build": "python3 scripts/build-docs-site.py --output dist/docs",
     "test:docs-site": "python3 scripts/test-docs-site.py",
