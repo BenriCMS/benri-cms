@@ -17,7 +17,7 @@ import {
 } from '../utils/fontCatalog';
 import ColorPicker from './ui/ColorPicker';
 import SettingsTabs from './screens/SettingsTabs';
-import './Settings.css';
+import './screens/Settings.css';
 
 const COLOR_FIELDS: { key: keyof ThemeColors; label: string }[] = [
   { key: 'primary', label: 'Primary' },
