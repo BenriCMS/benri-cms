@@ -5,7 +5,14 @@ use crate::html_tags::{Tag, start_tags};
 
 fn zero_dimension(value: &str) -> bool {
     let value = value.trim().trim_end_matches("!important").trim();
-    ["", "px", "%", "em", "rem", "vh", "vw"].iter().any(|unit| {
+    [
+        "", "%", "px", "cm", "mm", "q", "in", "pc", "pt", "em", "ex", "cap", "ch", "ic", "lh",
+        "rem", "rex", "rcap", "rch", "ric", "rlh", "vw", "vh", "vi", "vb", "vmin", "vmax", "svw",
+        "svh", "svi", "svb", "svmin", "svmax", "lvw", "lvh", "lvi", "lvb", "lvmin", "lvmax", "dvw",
+        "dvh", "dvi", "dvb", "dvmin", "dvmax", "cqw", "cqh", "cqi", "cqb", "cqmin", "cqmax",
+    ]
+    .iter()
+    .any(|unit| {
         value
             .strip_suffix(unit)
             .is_some_and(|number| number.trim().parse::<f64>() == Ok(0.0))
@@ -62,6 +69,9 @@ pub(crate) fn enhance_html(html: impl Into<String>) -> String {
         let Some(src) = tag.attribute("src").map(|attr| attr.value.trim()) else {
             continue;
         };
+        // Classify the browser-decoded attribute once, preserving its source bytes.
+        let decoded_src = crate::iframe_accessibility::decode_entities_once(src);
+        let src = decoded_src.trim();
         // Inline documents and placeholder/communication frames have no remote
         // document to defer. Preserve their existing initialization behavior.
         if src.is_empty()
@@ -116,6 +126,33 @@ mod tests {
     }
 
     #[test]
+    fn recognizes_zero_css_lengths_without_changing_authored_style() {
+        for unit in [
+            "pt", "cm", "mm", "q", "in", "pc", "ex", "ch", "cap", "ic", "lh", "rex", "rch", "rcap",
+            "ric", "rlh", "vmin", "vmax", "vi", "vb", "svh", "lvw", "dvh", "cqw", "cqmin",
+        ] {
+            let html = format!("<iframe src='/widget' style='height:0{unit}'></iframe>");
+            assert_eq!(enhance_html(&html), html, "{unit}");
+            let visible = format!("<iframe src='/widget' style='height:10{unit}'></iframe>");
+            assert!(
+                enhance_html(&visible).contains("loading=\"lazy\""),
+                "{unit}"
+            );
+        }
+        let html = "<iframe src='/widget' style='HEIGHT:0PT !important'></iframe>";
+        assert_eq!(enhance_html(html), html);
+        let html = "<iframe src='https://example.test/?a=1&amp;b=2'></iframe>";
+        assert_eq!(
+            enhance_html(html),
+            "<iframe src='https://example.test/?a=1&amp;b=2' loading=\"lazy\"></iframe>"
+        );
+        assert!(
+            enhance_html("<iframe src='about&amp;colon;blank'></iframe>")
+                .contains("loading=\"lazy\"")
+        );
+    }
+
+    #[test]
     fn preserves_directly_hidden_inline_and_placeholder_frames() {
         for attributes in [
             "hidden",
@@ -135,6 +172,11 @@ mod tests {
             "",
             "#",
             "about:blank",
+            "about&#58;blank",
+            "&#97;bout:blank",
+            "about&colon;blank",
+            "&#32;about&#x3a;blank&#32;",
+            "data&#58;text/html,test",
             "data:text/html,test",
             "javascript:void(0)",
         ] {

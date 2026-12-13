@@ -532,6 +532,7 @@ impl Renderer {
                     SITE_NAVIGATION_SETTING,
                     &route_params,
                     &query_params,
+                    preview_mode,
                     preview_mode && site_elements.is_some(),
                     Some(&navigation_data),
                 )
@@ -569,6 +570,7 @@ impl Renderer {
                     SITE_FOOTER_SETTING,
                     &route_params,
                     &query_params,
+                    preview_mode,
                     preview_mode && site_elements.is_some(),
                     site_elements.and_then(|elements| elements.get("footer")),
                 )
@@ -750,6 +752,7 @@ impl Renderer {
         route_params: &HashMap<String, String>,
         query_params: &HashMap<String, String>,
         preview_mode: bool,
+        wrap_preview: bool,
         override_data: Option<&Value>,
     ) -> Result<String> {
         if self.plugin_registry.get_plugin(plugin_id).await.is_none() {
@@ -784,6 +787,7 @@ impl Renderer {
             route_params,
             query_params,
             preview_mode,
+            wrap_preview,
             true,
         )
         .await
@@ -1098,7 +1102,9 @@ impl Renderer {
         query_params: &HashMap<String, String>,
         preview_mode: bool,
     ) -> Result<String> {
-        self.render_block_with_site_data(block, route_params, query_params, preview_mode, false).await
+        self.render_block_with_site_data(
+            block, route_params, query_params, preview_mode, preview_mode, false,
+        ).await
     }
 
     async fn render_block_with_site_data(
@@ -1107,6 +1113,7 @@ impl Renderer {
         route_params: &HashMap<String, String>,
         query_params: &HashMap<String, String>,
         preview_mode: bool,
+        wrap_preview: bool,
         resolved_site_data: bool,
     ) -> Result<String> {
         let plugin_id = block
@@ -1318,8 +1325,11 @@ impl Renderer {
             }
         }
 
-        // Wrap in preview marker if needed
-        if preview_mode {
+        if !preview_mode {
+            html = crate::iframe_loading::enhance_html(html);
+        }
+        // Saved site elements omit editor wrappers even on preview pages.
+        if wrap_preview {
             let block_id = block
                 .get("id")
                 .and_then(|v| v.as_str())
@@ -1335,7 +1345,7 @@ impl Renderer {
             result.push_str("</div>");
             Ok(result)
         } else {
-            Ok(crate::iframe_loading::enhance_html(html))
+            Ok(html)
         }
     }
 }

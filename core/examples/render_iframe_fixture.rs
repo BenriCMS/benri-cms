@@ -2,6 +2,8 @@
 
 #[path = "../src/html_tags.rs"]
 mod html_tags;
+#[path = "../src/iframe_accessibility.rs"]
+mod iframe_accessibility;
 #[path = "../src/iframe_loading.rs"]
 mod iframe_loading;
 

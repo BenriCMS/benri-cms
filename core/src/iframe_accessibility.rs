@@ -496,7 +496,7 @@ pub(crate) fn decode_entities(value: &str) -> String {
     result
 }
 
-fn decode_entities_once(value: &str) -> String {
+pub(crate) fn decode_entities_once(value: &str) -> String {
     let mut result = String::with_capacity(value.len());
     let mut remaining = value;
     while let Some(offset) = remaining.find('&') {

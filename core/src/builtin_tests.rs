@@ -372,6 +372,43 @@ async fn published_navigation_applies_defaults_and_preserves_saved_choices() {
     assert!(!html.contains("href=\"/about\""));
 }
 
+impl Fixture {
+    async fn install_iframe_component(&self, plugin_id: &str) {
+        let external = self.directory.join(plugin_id);
+        std::fs::create_dir(&external).unwrap();
+        // Minimal WIT-compatible render function; no Rust plugin compiler is needed.
+        std::fs::write(
+            external.join("external.wasm"),
+            r#"(component
+      (core module $m
+        (memory (export "memory") 1)
+        (data (i32.const 16) "<iframe src='/external-widget'></iframe>")
+        (func (export "realloc") (param i32 i32 i32 i32) (result i32)
+          i32.const 512)
+        (func (export "render") (param i32 i32 i32 i32) (result i32)
+          i32.const 0 i32.const 16 i32.store
+          i32.const 4 i32.const 40 i32.store
+          i32.const 0))
+      (core instance $i (instantiate $m))
+      (func (export "render") (param "data" string) (param "context" string) (result string)
+        (canon lift (core func $i "render")
+          (memory $i "memory") (realloc (func $i "realloc")))))"#,
+        )
+        .unwrap();
+        std::fs::write(
+            external.join("plugin.json"),
+            json!({
+                "id":plugin_id, "name":"External Test", "version":"1.0.0",
+                "wasm":"external.wasm", "schema":{"type":"object"}, "ui_config":{},
+                "capabilities":{"ui":true,"db":[],"http":false,"fs":false,"js":false}
+            })
+            .to_string(),
+        )
+        .unwrap();
+        self.plugins.load_manifests().await.unwrap();
+    }
+}
+
 impl Drop for Fixture {
     fn drop(&mut self) {
         let _ = std::fs::remove_dir_all(&self.directory);
@@ -557,40 +594,51 @@ async fn public_iframe_defaults_preserve_saved_markup_and_builder_preview() {
 }
 
 #[tokio::test]
+async fn saved_site_elements_keep_preview_loading_without_editor_wrappers() {
+    let layout = json!({"root":{"type":"container","id":"root","flex":{},"children":[
+        {"type":"block","id":"body-widget","plugin":"raw-html","data":{
+            "html":"<iframe src='/body-widget'></iframe>"
+        }}
+    ]}});
+    let fixture = Fixture::new(layout.clone()).await;
+    for plugin_id in ["nav-bar", "footer"] {
+        fixture.install_iframe_component(plugin_id).await;
+    }
+    let source = "<iframe src='/external-widget'></iframe>";
+    let preview = fixture
+        .renderer
+        .render_page("fixture", HashMap::new(), HashMap::new(), true)
+        .await
+        .unwrap();
+    assert_eq!(preview.matches(source).count(), 2);
+    assert!(!preview.contains("loading=\"lazy\""));
+    assert!(!preview.contains("data-block-id=\"global-navigation\""));
+    assert!(!preview.contains("data-block-id=\"global-footer\""));
+    assert!(preview.contains("data-block-id=\"body-widget\""));
+
+    let public = fixture
+        .renderer
+        .render_page("fixture", HashMap::new(), HashMap::new(), false)
+        .await
+        .unwrap();
+    assert_eq!(public.matches("loading=\"lazy\"").count(), 3);
+
+    let elements = json!({"navigation":{},"footer":{}});
+    let editable = fixture
+        .renderer
+        .render_unsaved_preview("fixture", "/fixture", &layout, Some(&elements))
+        .await
+        .unwrap();
+    assert_eq!(editable.matches(source).count(), 2);
+    assert!(!editable.contains("loading=\"lazy\""));
+    assert!(editable.contains("data-block-id=\"global-navigation\""));
+    assert!(editable.contains("data-block-id=\"global-footer\""));
+}
+
+#[tokio::test]
 async fn external_wasm_component_still_renders_alongside_builtins() {
     let fixture = Fixture::new(json!({})).await;
-    let external = fixture.directory.join("external-test");
-    std::fs::create_dir(&external).unwrap();
-    // Minimal WIT-compatible render function; no Rust plugin compiler is needed.
-    std::fs::write(
-        external.join("external.wasm"),
-        r#"(component
-      (core module $m
-        (memory (export "memory") 1)
-        (data (i32.const 16) "<iframe src='/external-widget'></iframe>")
-        (func (export "realloc") (param i32 i32 i32 i32) (result i32)
-          i32.const 512)
-        (func (export "render") (param i32 i32 i32 i32) (result i32)
-          i32.const 0 i32.const 16 i32.store
-          i32.const 4 i32.const 40 i32.store
-          i32.const 0))
-      (core instance $i (instantiate $m))
-      (func (export "render") (param "data" string) (param "context" string) (result string)
-        (canon lift (core func $i "render")
-          (memory $i "memory") (realloc (func $i "realloc")))))"#,
-    )
-    .unwrap();
-    std::fs::write(
-        external.join("plugin.json"),
-        json!({
-            "id":"external-test", "name":"External Test", "version":"1.0.0",
-            "wasm":"external.wasm", "schema":{"type":"object"}, "ui_config":{},
-            "capabilities":{"ui":true,"db":[],"http":false,"fs":false,"js":false}
-        })
-        .to_string(),
-    )
-    .unwrap();
-    fixture.plugins.load_manifests().await.unwrap();
+    fixture.install_iframe_component("external-test").await;
     let block = json!({"plugin":"external-test","id":"external-1","data":{}});
     let html = fixture
         .renderer
