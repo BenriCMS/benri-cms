@@ -125,6 +125,11 @@ capabilities/dependencies. For component and data-model changes, use the
 
 ## Section navigation and visitor appearance
 
+The navigation's **Active Item Color** marks links to the current page on desktop
+and mobile, including submenu links. Query strings and a trailing slash do not
+change which page is current; external URLs and section links are excluded.
+The menu item's manual **Highlight** setting remains independent.
+
 In a navigation menu item's settings, choose **Scroll to section**, then select
 the section. Alternatively, choose **Open URL** to enter a path or website
 address and choose whether it opens in the same or a new tab. Only the fields
