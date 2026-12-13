@@ -2,6 +2,7 @@
 //! The browser decides which frames are offscreen; no script or network work
 //! runs here, and the saved document remains byte-for-byte unchanged.
 use crate::html_tags::{Tag, start_tags};
+use crate::iframe_accessibility::decode_entities_once;
 
 fn zero_dimension(value: &str) -> bool {
     let value = value.trim().trim_end_matches("!important").trim();
@@ -21,18 +22,20 @@ fn zero_dimension(value: &str) -> bool {
 
 fn directly_hidden(tag: &Tag<'_>) -> bool {
     if tag.attribute("hidden").is_some()
-        || tag
-            .attribute("aria-hidden")
-            .is_some_and(|attr| attr.value.trim().eq_ignore_ascii_case("true"))
+        || tag.attribute("aria-hidden").is_some_and(|attr| {
+            decode_entities_once(attr.value)
+                .trim()
+                .eq_ignore_ascii_case("true")
+        })
         || ["width", "height"].iter().any(|name| {
             tag.attribute(name)
-                .is_some_and(|attr| zero_dimension(attr.value))
+                .is_some_and(|attr| zero_dimension(&decode_entities_once(attr.value)))
         })
     {
         return true;
     }
     tag.attribute("style").is_some_and(|attr| {
-        let style = attr.value.to_ascii_lowercase();
+        let style = decode_entities_once(attr.value).to_ascii_lowercase();
         style
             .split(';')
             .filter_map(|declaration| declaration.split_once(':'))
@@ -70,7 +73,7 @@ pub(crate) fn enhance_html(html: impl Into<String>) -> String {
             continue;
         };
         // Classify the browser-decoded attribute once, preserving its source bytes.
-        let decoded_src = crate::iframe_accessibility::decode_entities_once(src);
+        let decoded_src = decode_entities_once(src);
         let src = decoded_src.trim();
         // Inline documents and placeholder/communication frames have no remote
         // document to defer. Preserve their existing initialization behavior.
@@ -150,6 +153,40 @@ mod tests {
             enhance_html("<iframe src='about&amp;colon;blank'></iframe>")
                 .contains("loading=\"lazy\"")
         );
+    }
+
+    #[test]
+    fn decodes_hidden_attributes_once_without_rewriting_them() {
+        for attributes in [
+            "style='display&colon;none'",
+            "style='display:n&#111;ne'",
+            "style='visibility&#58;h&#105;dden'",
+            "style='width&colon;&#48;cm'",
+            "style='height&#58;0pt&semi;color:red'",
+            "width='&#48;'",
+            "height='&#x30;'",
+            "aria-hidden='&#32;tr&#117;e&#32;'",
+        ] {
+            let html = format!("<iframe src='/widget' {attributes}></iframe>");
+            assert_eq!(enhance_html(&html), html, "{attributes}");
+        }
+        for attributes in [
+            "style='display&colon;block'",
+            "width='&#49;00'",
+            "height='&#52;00'",
+            "aria-hidden='f&#97;lse'",
+            "style='display&amp;colon;none'",
+            "width='&amp;#48;'",
+            "height='&amp;#48;'",
+            "aria-hidden='tr&amp;#117;e'",
+        ] {
+            let html = format!("<iframe src='/widget' {attributes}></iframe>");
+            assert_eq!(
+                enhance_html(&html),
+                format!("<iframe src='/widget' {attributes} loading=\"lazy\"></iframe>"),
+                "{attributes}"
+            );
+        }
     }
 
     #[test]
