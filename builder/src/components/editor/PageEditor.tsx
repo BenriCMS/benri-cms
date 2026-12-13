@@ -1,3 +1,4 @@
+import AccordionSection from '../ui/AccordionSection';
 import { ActionButton, Input, Textarea, NativeSelect } from '../ui/primitives';
 import { getPluginLabel, useI18n } from '../../i18n';
 import { useAuth } from '../../contexts/AuthContext';
@@ -2384,6 +2385,7 @@ export default function PageEditor() {
                       </div>
                       {seoPlugin && (
                       <div className="page-settings-section page-plugin-settings-card page-plugin-settings-card--seo">
+                        <AccordionSection title="SEO">
                         <div className="page-plugin-settings-header">
                           <span className="page-plugin-settings-icon" aria-hidden="true">
                             {seoPlugin.metadata?.icon || '⌕'}
@@ -2638,6 +2640,7 @@ export default function PageEditor() {
                             </NativeSelect>
                           </div>
                         </div>
+                        </AccordionSection>
                       </div>
                       )}
                       <div className="page-settings-section page-settings-section--advanced">
