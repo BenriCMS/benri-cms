@@ -23,7 +23,18 @@ const data = {
     { title: 'Second', description: 'Second description', link_url: '/details', link_text: 'Read more', title_color: '#abcdef' },
   ],
 };
-const html = run(join(plugin, 'target/debug/examples/render_fixture'), [JSON.stringify(data)]);
+const render = value => run(join(plugin, 'target/debug/examples/render_fixture'), [JSON.stringify(value)]);
+const html = render(data);
+const colorData = {
+  section_title: 'Color heading', section_subtitle: 'Color eyebrow', section_description: 'Color description',
+  features: [{ title: 'Color card', description: 'Color card description', link_url: '/colors', link_text: 'Color link' }],
+};
+const inheritedColors = render({ ...colorData, text_color: '#123456' });
+const explicitColors = render({ ...colorData, text_color: '#123456',
+  section_title_color: '#991122', section_subtitle_color: '#337744', section_description_color: '#556699',
+  features: [{ ...colorData.features[0], title_color: '#abcdef', description_color: '#c026d3', link_color: '#0e7490' }],
+});
+const defaultColors = render(colorData);
 const source = readFileSync(join(root, 'builder/src/components/editor/pageEditor/featureGridInlineEditing.ts'), 'utf8');
 const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
@@ -36,6 +47,27 @@ const harness = `
   let data = ${JSON.stringify(data)};
   let saves = 0;
   const results = {};
+  const textSelectors = ['.feature-grid__title', '.feature-grid__subtitle', '.feature-grid__description', '.feature-grid__item-title', '.feature-grid__item-description', '.feature-grid__item-link'];
+  const readColors = root => textSelectors.map(selector => getComputedStyle(root.querySelector(selector)).color);
+  const same = (actual, expected) => actual.every((value, index) => value === expected[index]);
+  const themeDefaults = ['rgb(24, 40, 56)', 'rgb(68, 85, 102)', 'rgb(86, 102, 118)', 'rgb(24, 40, 56)', 'rgb(86, 102, 118)', 'rgb(68, 85, 102)'];
+  const explicit = ['rgb(153, 17, 34)', 'rgb(51, 119, 68)', 'rgb(85, 102, 153)', 'rgb(171, 205, 239)', 'rgb(192, 38, 211)', 'rgb(14, 116, 144)'];
+  for (const [mode, root] of [['public', document], ['shadow', (() => {
+    const host = document.createElement('div'); document.body.appendChild(host);
+    const shadow = host.attachShadow({ mode: 'open' });
+    shadow.innerHTML = '<style>' + document.querySelector('#fixture-css').textContent + '</style>' + document.querySelector('#color-fixtures').outerHTML;
+    return shadow;
+  })()]]) {
+    results[mode + 'DefaultTextColorsPreserved'] = same(readColors(root.querySelector('#default-colors')), themeDefaults);
+    const inherited = root.querySelector('#inherited-colors');
+    results[mode + 'GridTextColorApplies'] = readColors(inherited).every(color => color === 'rgb(18, 52, 86)');
+    results[mode + 'ExplicitTextColorsWin'] = same(readColors(root.querySelector('#explicit-colors')), explicit);
+    const grid = inherited.querySelector('.feature-grid');
+    grid.style.setProperty('--fg-color', '#654321');
+    results[mode + 'GridTextColorUpdates'] = readColors(inherited).every(color => color === 'rgb(101, 67, 33)');
+    grid.style.removeProperty('--fg-color');
+    results[mode + 'GridTextColorClearRestoresTheme'] = same(readColors(inherited), themeDefaults);
+  }
   const container = document.querySelector('section');
   const select = [];
   container.querySelectorAll('[data-feature-grid-item-element-key]').forEach(e => e.draggable = true);
@@ -99,7 +131,7 @@ const harness = `
 `;
 const css = readFileSync(join(root, 'themes/default/plugin_styles/feature-grid.css'), 'utf8');
 const fixture = join(temporary, 'fixture.html');
-writeFileSync(fixture, `<!doctype html><meta charset="utf-8"><style>${css}</style><body>${html}<script>${compiled}\n${sessionCompiled}\nconst FeatureGridEditing = { installFeatureGridInlineEditing };\n${harness}</script></body>`);
+writeFileSync(fixture, `<!doctype html><meta charset="utf-8"><style id="fixture-css">:root,:host{--theme-text:#182838;--theme-text-muted:#566676;--theme-primary:#445566}${css}*,*::before,*::after{transition:none!important;animation:none!important}</style><body>${html}<div id="color-fixtures"><div id="default-colors">${defaultColors}</div><div id="inherited-colors">${inheritedColors}</div><div id="explicit-colors">${explicitColors}</div></div><script>${compiled}\n${sessionCompiled}\nconst FeatureGridEditing = { installFeatureGridInlineEditing };\n${harness}</script></body>`);
 const output = run('/usr/bin/google-chrome', [
   '--headless=new', '--no-sandbox', '--disable-gpu',
   `--user-data-dir=${join(temporary, 'chrome')}`, '--virtual-time-budget=1000', '--dump-dom', `file://${fixture}`,
