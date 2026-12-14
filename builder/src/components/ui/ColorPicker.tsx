@@ -107,17 +107,24 @@ export default function ColorPicker({
   const [hsv, setHsv] = useState<HsvColor>(() =>
     hexToHsv(currentColor) ?? { h: 0, s: 0, v: 0 }
   );
-  const [hexInput, setHexInput] = useState(currentColor.toUpperCase());
+  const [hexInput, setHexInput] = useState(hexToHsv(currentColor) ? currentColor.toUpperCase() : '');
   const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const customTileRef = useRef<HTMLButtonElement>(null);
+  const hexInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const parsed = hexToHsv(currentColor);
     if (parsed) {
       setHsv((previous) => ({ ...parsed, h: parsed.s ? parsed.h : previous.h }));
-      setHexInput(currentColor.toUpperCase());
+    } else {
+      setHsv({ h: 0, s: 0, v: 0 });
     }
+    // CSS palette values need not have a hex representation. Retire the
+    // previous draft so merely focusing or leaving this input cannot commit it.
+    setHexInput(parsed ? currentColor.toUpperCase() : '');
   }, [currentColor]);
 
   const updateDropdownPosition = () => {
@@ -136,6 +143,11 @@ export default function ColorPicker({
     if (isOpen) updateDropdownPosition();
   }, [isOpen, customOpen, palette.length]);
 
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    (customOpen ? hexInputRef.current : customTileRef.current)?.focus();
+  }, [isOpen, customOpen]);
+
   useEffect(() => {
     if (!isOpen) return;
     const reposition = () => updateDropdownPosition();
@@ -148,7 +160,7 @@ export default function ColorPicker({
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setIsOpen(false);
-        containerRef.current?.querySelector('button')?.focus();
+        triggerRef.current?.focus();
       }
     };
     document.addEventListener('keydown', closeOnEscape);
@@ -185,13 +197,13 @@ export default function ColorPicker({
     const normalized = hexInput.startsWith('#') ? hexInput : `#${hexInput}`;
     const parsed = hexToHsv(normalized);
     if (!parsed) {
-      setHexInput(currentColor.toUpperCase());
+      setHexInput(hexToHsv(currentColor) ? currentColor.toUpperCase() : '');
       return;
     }
     const hex = `#${normalized.replace('#', '').toUpperCase()}`;
     setHsv((previous) => ({ ...parsed, h: parsed.s ? parsed.h : previous.h }));
     setHexInput(hex);
-    onChange(hex);
+    if (hex !== currentColor.toUpperCase()) onChange(hex);
   };
 
   const pickFromScreen = async () => {
@@ -211,6 +223,7 @@ export default function ColorPicker({
     <div className="color-picker" ref={containerRef}>
       {label && <label className="color-picker-label">{label}</label>}
       <button
+        ref={triggerRef}
         type="button"
         className="color-picker-preview"
         onClick={() => { setCustomOpen(false); setIsOpen((open) => !open); }}
@@ -244,10 +257,11 @@ export default function ColorPicker({
                     title={`${text(PALETTE_LABELS[key] || key)}: ${color}`}
                     aria-label={`${text(PALETTE_LABELS[key] || key)}: ${color}`}
                     aria-pressed={currentColor.toLowerCase() === color.toLowerCase()}
-                    onClick={() => { onChange(color); setIsOpen(false); }}
+                    onClick={() => { onChange(color); setIsOpen(false); triggerRef.current?.focus(); }}
                   />
                 ))}
                 <button
+                  ref={customTileRef}
                   type="button"
                   className="color-picker-palette-tile color-picker-palette-custom"
                   aria-label={text("Choose a custom color")}
@@ -290,6 +304,7 @@ export default function ColorPicker({
                   <span className="color-picker-current-swatch" style={{ backgroundColor: currentColor }} />
                   <span className="color-picker-hash">#</span>
                   <input
+                    ref={hexInputRef}
                     value={hexInput.replace('#', '')}
                     onChange={(event) => {
                       const sanitized = event.target.value.replace(/[^\da-f]/gi, '').slice(0, 6);
@@ -329,7 +344,7 @@ export default function ColorPicker({
           {(defaultColor || value) && (
             <div className="color-picker-actions">
               {defaultColor && value !== defaultColor && <button type="button" onClick={() => onChange(defaultColor)}>{text("Reset")}</button>}
-              {value && <button type="button" onClick={() => { onChange(''); setIsOpen(false); }}>{text("Clear color")}</button>}
+              {value && <button type="button" onClick={() => { setIsOpen(false); triggerRef.current?.focus(); onChange(''); }}>{text("Clear color")}</button>}
             </div>
           )}
         </div>,

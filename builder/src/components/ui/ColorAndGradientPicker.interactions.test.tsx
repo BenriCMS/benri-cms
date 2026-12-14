@@ -34,6 +34,44 @@ describe('solid color selection', () => {
     await click(query('.color-picker-back'));
     expect(document.querySelector('.color-picker-saturation')).toBeNull();
   });
+  it('keeps focus inside the picker when entering and leaving custom colors', async () => {
+    await color('#FF0000', '#FFFFFF', false);
+    const custom = query<HTMLButtonElement>('[aria-label="Choose a custom color"]');
+    custom.focus();
+    await click(custom);
+    expect(document.activeElement).toBe(query('[aria-label="Hex color"]'));
+    await click(query('.color-picker-back'));
+    expect(document.activeElement).toBe(query('[aria-label="Choose a custom color"]'));
+  });
+  it('returns focus to the trigger after a palette selection', async () => {
+    await color('#FF0000', '#FFFFFF', false);
+    const tile = query<HTMLButtonElement>('[aria-label="Secondary: #ABCDEF"]');
+    tile.focus();
+    await click(tile);
+    expect(document.activeElement).toBe(query('.color-picker-preview'));
+    await click(query('.color-picker-preview'));
+    await click(query('[aria-label="Choose a custom color"]'));
+    expect(query<HTMLInputElement>('[aria-label="Hex color"]').value).toBe('ABCDEF');
+  });
+  it.each(['rgb(12, 34, 56)', 'rebeccapurple'])('does not replace a selected %s palette color with an unchanged stale hex draft', async (cssColor) => {
+    const saved = palette.colors;
+    palette.colors = { primary: cssColor };
+    try {
+      await color('#FF0000', '#FFFFFF', false);
+      await click(query(`[aria-label="Primary: ${cssColor}"]`));
+      expect(changed).toHaveBeenLastCalledWith(cssColor);
+      await click(query('.color-picker-preview'));
+      await click(query('[aria-label="Choose a custom color"]'));
+      const hex = query<HTMLInputElement>('[aria-label="Hex color"]');
+      expect(hex.value).not.toBe('FF0000');
+      changed.mockClear();
+      await act(async () => hex.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+      await act(async () => hex.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
+      expect(changed).not.toHaveBeenCalled();
+      await input(hex, '12abef');
+      expect(changed).toHaveBeenLastCalledWith('#12ABEF');
+    } finally { palette.colors = saved; }
+  });
   it('retains the custom picker when no palette is available and closes on Escape', async () => {
     const saved = palette.colors; palette.colors = {};
     try {
@@ -54,6 +92,15 @@ describe('solid color selection', () => {
     changed.mockClear(); await input(hex, '12');
     await act(async () => hex.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
     expect(changed).not.toHaveBeenCalled(); expect(hex.value).toBe('12ABEF');
+  });
+  it('does not resubmit an unchanged hex color when focus leaves the custom controls', async () => {
+    await color('#12ABEF');
+    const hex = query<HTMLInputElement>('[aria-label="Hex color"]');
+    changed.mockClear();
+    await act(async () => hex.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+    await act(async () => hex.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
+    expect(changed).not.toHaveBeenCalled();
+    expect(hex.value).toBe('12ABEF');
   });
   it('restores a default and clears the selected color while closing its popup', async () => {
     await color(); await click([...document.querySelectorAll('button')].find((item) => item.textContent === 'Reset')!);
