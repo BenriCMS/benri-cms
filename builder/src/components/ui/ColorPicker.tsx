@@ -8,6 +8,15 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import './ColorPicker.css';
+import { useTheme } from '../../contexts/ThemeContext';
+import { ActionButton } from './primitives';
+
+const PALETTE_LABELS: Record<string, string> = {
+  primary: 'Primary', secondary: 'Secondary', accent: 'Accent',
+  background: 'Page background', surface: 'Cards and panels', surface_elevated: 'Raised surfaces',
+  text: 'Main text', text_muted: 'Muted text', border: 'Borders',
+  error: 'Error', success: 'Success', warning: 'Warning',
+};
 
 interface ColorPickerProps {
   value: string;
@@ -88,6 +97,11 @@ export default function ColorPicker({
   showAlpha: _showAlpha = false,
 }: ColorPickerProps) {
   const { text } = useI18n();
+  const { themeColors } = useTheme({ optional: true });
+  const palette = Object.entries(themeColors).filter((entry): entry is [string, string] =>
+    typeof entry[1] === 'string' && entry[1].trim().length > 0
+  );
+  const [customOpen, setCustomOpen] = useState(false);
   const currentColor = value || defaultColor || '#000000';
   const [isOpen, setIsOpen] = useState(false);
   const [hsv, setHsv] = useState<HsvColor>(() =>
@@ -120,7 +134,7 @@ export default function ColorPicker({
 
   useLayoutEffect(() => {
     if (isOpen) updateDropdownPosition();
-  }, [isOpen]);
+  }, [isOpen, customOpen, palette.length]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -131,10 +145,18 @@ export default function ColorPicker({
         setIsOpen(false);
       }
     };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsOpen(false);
+        containerRef.current?.querySelector('button')?.focus();
+      }
+    };
+    document.addEventListener('keydown', closeOnEscape);
     document.addEventListener('mousedown', closeOnOutsideClick);
     window.addEventListener('resize', reposition);
     window.addEventListener('scroll', reposition, true);
     return () => {
+      document.removeEventListener('keydown', closeOnEscape);
       document.removeEventListener('mousedown', closeOnOutsideClick);
       window.removeEventListener('resize', reposition);
       window.removeEventListener('scroll', reposition, true);
@@ -191,7 +213,7 @@ export default function ColorPicker({
       <button
         type="button"
         className="color-picker-preview"
-        onClick={() => setIsOpen((open) => !open)}
+        onClick={() => { setCustomOpen(false); setIsOpen((open) => !open); }}
         aria-label={text("Open color picker")}
         aria-expanded={isOpen}
       >
@@ -209,65 +231,100 @@ export default function ColorPicker({
           role="dialog"
           aria-label={text("Solid color picker")}
         >
-          <div
-            className="color-picker-saturation"
-            style={{ backgroundColor: hueColor }}
-            onPointerDown={(event) => updateFromPointer(event, 'saturation')}
-            onPointerMove={(event) => event.buttons === 1 && updateFromPointer(event, 'saturation')}
-            aria-label={text("Color saturation and brightness")}
-          >
-            <span
-              className="color-picker-handle"
-              style={{ left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%`, backgroundColor: currentColor }}
-            />
-          </div>
+          {!customOpen ? (
+            <>
+              <div className="color-picker-palette-title">{text("Site colors")}</div>
+              <div className="color-picker-palette">
+                {palette.map(([key, color]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    className="color-picker-palette-tile"
+                    style={{ backgroundColor: color }}
+                    title={`${text(PALETTE_LABELS[key] || key)}: ${color}`}
+                    aria-label={`${text(PALETTE_LABELS[key] || key)}: ${color}`}
+                    aria-pressed={currentColor.toLowerCase() === color.toLowerCase()}
+                    onClick={() => { onChange(color); setIsOpen(false); }}
+                  />
+                ))}
+                <button
+                  type="button"
+                  className="color-picker-palette-tile color-picker-palette-custom"
+                  aria-label={text("Choose a custom color")}
+                  title={text("Choose a custom color")}
+                  onClick={() => setCustomOpen(true)}
+                >
+                  <span aria-hidden="true">+</span>
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <ActionButton variant="ghost" size="sm" className="color-picker-back" onClick={() => setCustomOpen(false)}>
+                {text("Back to site colors")}
+              </ActionButton>
+              <div
+                className="color-picker-saturation"
+                style={{ backgroundColor: hueColor }}
+                onPointerDown={(event) => updateFromPointer(event, 'saturation')}
+                onPointerMove={(event) => event.buttons === 1 && updateFromPointer(event, 'saturation')}
+                aria-label={text("Color saturation and brightness")}
+              >
+                <span
+                  className="color-picker-handle"
+                  style={{ left: `${hsv.s * 100}%`, top: `${(1 - hsv.v) * 100}%`, backgroundColor: currentColor }}
+                />
+              </div>
 
-          <div
-            className="color-picker-hue"
-            onPointerDown={(event) => updateFromPointer(event, 'hue')}
-            onPointerMove={(event) => event.buttons === 1 && updateFromPointer(event, 'hue')}
-            aria-label={text("Hue")}
-          >
-            <span className="color-picker-hue-handle" style={{ left: `${(hsv.h / 360) * 100}%`, backgroundColor: hueColor }} />
-          </div>
+              <div
+                className="color-picker-hue"
+                onPointerDown={(event) => updateFromPointer(event, 'hue')}
+                onPointerMove={(event) => event.buttons === 1 && updateFromPointer(event, 'hue')}
+                aria-label={text("Hue")}
+              >
+                <span className="color-picker-hue-handle" style={{ left: `${(hsv.h / 360) * 100}%`, backgroundColor: hueColor }} />
+              </div>
 
-          <div className="color-picker-controls">
-            <label className="color-picker-hex-field">
-              <span className="color-picker-current-swatch" style={{ backgroundColor: currentColor }} />
-              <span className="color-picker-hash">#</span>
-              <input
-                value={hexInput.replace('#', '')}
-                onChange={(event) => {
-                  const sanitized = event.target.value.replace(/[^\da-f]/gi, '').slice(0, 6);
-                  const nextInput = `#${sanitized}`;
-                  setHexInput(nextInput);
-                  const normalized = normalizeHexInput(sanitized);
-                  if (normalized) {
-                    const parsed = hexToHsv(normalized);
-                    if (parsed) {
-                      setHsv((previous) => ({
-                        ...parsed,
-                        h: parsed.s ? parsed.h : previous.h,
-                      }));
-                      onChange(normalized);
-                    }
-                  }
-                }}
-                onBlur={commitHexInput}
-                onKeyDown={(event) => event.key === 'Enter' && commitHexInput()}
-                maxLength={7}
-                spellCheck={false}
-                aria-label={text("Hex color")}
-              />
-            </label>
-            {window.EyeDropper && (
-              <button type="button" className="color-picker-eyedropper" onClick={pickFromScreen} aria-label={text("Pick color from screen")}>
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="m19.4 3.2 1.4 1.4a2 2 0 0 1 0 2.8l-3 3 1.1 1.1-2.1 2.1-1.1-1.1-7.8 7.8-4.2.9.9-4.2 7.8-7.8-1-1 2.1-2.1 1 1 3-3a2 2 0 0 1 2.8 0ZM6.3 16.1l-.5 2.1 2.1-.5 7.4-7.4-1.6-1.6Z" />
-                </svg>
-              </button>
-            )}
-          </div>
+              <div className="color-picker-controls">
+                <label className="color-picker-hex-field">
+                  <span className="color-picker-current-swatch" style={{ backgroundColor: currentColor }} />
+                  <span className="color-picker-hash">#</span>
+                  <input
+                    value={hexInput.replace('#', '')}
+                    onChange={(event) => {
+                      const sanitized = event.target.value.replace(/[^\da-f]/gi, '').slice(0, 6);
+                      const nextInput = `#${sanitized}`;
+                      setHexInput(nextInput);
+                      const normalized = normalizeHexInput(sanitized);
+                      if (normalized) {
+                        const parsed = hexToHsv(normalized);
+                        if (parsed) {
+                          setHsv((previous) => ({
+                            ...parsed,
+                            h: parsed.s ? parsed.h : previous.h,
+                          }));
+                          onChange(normalized);
+                        }
+                      }
+                    }}
+                    onBlur={commitHexInput}
+                    onKeyDown={(event) => event.key === 'Enter' && commitHexInput()}
+                    maxLength={7}
+                    spellCheck={false}
+                    aria-label={text("Hex color")}
+                  />
+                </label>
+                {window.EyeDropper && (
+                  <button type="button" className="color-picker-eyedropper" onClick={pickFromScreen} aria-label={text("Pick color from screen")}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="m19.4 3.2 1.4 1.4a2 2 0 0 1 0 2.8l-3 3 1.1 1.1-2.1 2.1-1.1-1.1-7.8 7.8-4.2.9.9-4.2 7.8-7.8-1-1 2.1-2.1 1 1 3-3a2 2 0 0 1 2.8 0ZM6.3 16.1l-.5 2.1 2.1-.5 7.4-7.4-1.6-1.6Z" />
+                    </svg>
+                  </button>
+                )}
+              </div>
+
+            </>
+          )}
 
           {(defaultColor || value) && (
             <div className="color-picker-actions">

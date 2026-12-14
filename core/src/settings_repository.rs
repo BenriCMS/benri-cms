@@ -1,6 +1,12 @@
 use anyhow::Result;
 
 pub trait SettingsRepository: Send + Sync {
+    /// Save a site palette and recolor existing pages/shared elements atomically.
+    /// Implementations must not leave the palette saved after a partial recolor.
+    /// With `reset`, apply the supplied theme colors and remove the saved override.
+    fn apply_site_palette(&self, _colors: &serde_json::Value, _reset: bool) -> Result<()> {
+        anyhow::bail!("This settings repository does not support atomic site palette updates")
+    }
     fn get_setting(&self, key: &str) -> Result<Option<String>>;
     fn set_setting(&self, key: &str, value: &str) -> Result<()>;
     fn compare_and_set_setting(

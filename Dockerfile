@@ -6,6 +6,7 @@ COPY core/src ./src
 COPY core/migrations ./migrations
 COPY crates /app/crates
 COPY wit /app/wit
+COPY plugins /app/plugins
 COPY themes/default/theme.json /app/themes/default/theme.json
 COPY themes/dark-theme/theme.json /app/themes/dark-theme/theme.json
 RUN cargo build --release --locked

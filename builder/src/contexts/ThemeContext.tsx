@@ -82,8 +82,14 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
   );
 }
 
-export function useTheme(): ThemeContextType {
+const EMPTY_THEME: ThemeContextType = {
+  themeCss: '', themeColors: {}, themeRevision: 0,
+  isLoading: false, error: null, refreshTheme: async () => {},
+};
+
+export function useTheme(options?: { optional: boolean }): ThemeContextType {
   const context = useContext(ThemeContext);
+  if (!context && options?.optional) return EMPTY_THEME;
   if (!context) {
     throw new Error('useTheme must be used within a ThemeProvider');
   }
