@@ -41,8 +41,8 @@ boundaries. These tests do not establish real-browser or live-site acceptance.
 
 `npm --prefix builder run test:coverage` measures V8 coverage across
 `src/**/*.{ts,tsx}`, excluding test files and `src/main.tsx`. It writes text, HTML
-and JSON summary reports to `builder/coverage` and fails if any global metric
-(lines, statements, branches or functions) falls below 70%. Builder CI runs this
+and JSON summary reports to `builder/coverage`. It enforces global thresholds
+of 90% for lines/statements and 85% for functions/branches. Builder CI runs this
 coverage command before the production build. Keep the source scope intact when
 adding tests; use uncovered lines and callbacks to prioritize behavior that lacks
 coverage.

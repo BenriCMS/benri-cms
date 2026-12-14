@@ -8,7 +8,7 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'html', 'json-summary'],
       reportsDirectory: 'coverage',
-      thresholds: { lines: 70, statements: 70, functions: 70, branches: 70 },
+      thresholds: { lines: 90, statements: 90, functions: 85, branches: 85 },
       include: ['src/**/*.{ts,tsx}'],
       exclude: ['src/**/*.test.{ts,tsx}', 'src/main.tsx'],
     },
