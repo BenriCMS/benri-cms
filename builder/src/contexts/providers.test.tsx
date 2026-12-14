@@ -127,3 +127,11 @@ it('falls back from malformed stored preferences and follows system appearance c
   act(() => media.dispatchEvent(Object.assign(new Event('change'), { matches: true })));
   expect(preferences.resolvedColorMode).toBe('dark');
 });
+
+it('allows standalone shared controls to request an empty optional theme', async () => {
+  function OptionalThemeProbe() { theme = useTheme({ optional: true }); return <span>{Object.keys(theme.themeColors).length}</span>; }
+  await act(async () => root.render(<OptionalThemeProbe />));
+  expect(host.textContent).toBe('0');
+  expect(theme.isLoading).toBe(false);
+  expect(themesApi.getActiveConfig).not.toHaveBeenCalled();
+});

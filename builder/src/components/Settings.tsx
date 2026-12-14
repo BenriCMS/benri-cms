@@ -318,7 +318,7 @@ export default function Settings() {
           <h3>{text('Site colors')}</h3>
           <p className="settings-section-description">
             {text(
-              'Adjust the colors used across blocks, buttons, text, and backgrounds.'
+              'Changing site colors replaces existing element colors across the website. You can customize individual elements afterward.'
             )}
           </p>
         </div>

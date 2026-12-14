@@ -903,10 +903,14 @@ pub async fn put_theme_color_overrides(
     }) {
         return Err(StatusCode::BAD_REQUEST);
     }
-    let raw = serde_json::to_string(&colors).map_err(|_| StatusCode::BAD_REQUEST)?;
+    let theme = state.theme_registry.get_active_theme().await
+        .ok_or(StatusCode::CONFLICT)?;
+    let source = serde_json::to_value(&theme.config.colors)
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    let colors = merge_color_values(&source, Some(&colors));
     state
         .settings_db
-        .set_setting(THEME_COLOR_OVERRIDES_SETTING, &raw)
+        .apply_site_palette(&colors, false)
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     if let Ok(mut cache) = THEME_CSS_CACHE.write() {
         cache.clear();
@@ -918,9 +922,13 @@ pub async fn put_theme_color_overrides(
 pub async fn delete_theme_color_overrides(
     State(state): State<AppState>,
 ) -> Result<Json<Value>, StatusCode> {
+    let theme = state.theme_registry.get_active_theme().await
+        .ok_or(StatusCode::CONFLICT)?;
+    let colors = serde_json::to_value(&theme.config.colors)
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     state
         .settings_db
-        .delete_setting(THEME_COLOR_OVERRIDES_SETTING)
+        .apply_site_palette(&colors, true)
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     if let Ok(mut cache) = THEME_CSS_CACHE.write() {
         cache.clear();

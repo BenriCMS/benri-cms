@@ -34,6 +34,7 @@ mod settings_repository;
 mod site_identity;
 mod site_navigation;
 mod site_appearance;
+mod site_palette;
 mod starter_site;
 mod theme;
 

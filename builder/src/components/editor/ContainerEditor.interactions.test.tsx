@@ -59,12 +59,12 @@ describe('container layout controls', () => {
     await click(query('[aria-label="Dashed"]')); expect(current.flex.border).toBe('1px dashed rgba(1, 2, 3, 0.5)');
   });
   it('edits the actual background color picker and can reset the selected color', async () => {
-    await mount(); await click(query('[aria-label="Open color picker"]')); await input(query<HTMLInputElement>('[aria-label="Hex color"]'), '123456'); expect(current.flex.backgroundColor).toBe('#123456');
+    await mount(); await click(query('[aria-label="Open color picker"]')); await click(query('[aria-label="Choose a custom color"]')); await input(query<HTMLInputElement>('[aria-label="Hex color"]'), '123456'); expect(current.flex.backgroundColor).toBe('#123456');
     const reset = [...document.querySelectorAll('button')].find((item) => item.textContent === 'Reset')!; await click(reset); expect(current.flex.backgroundColor).toBe('#ffffff'); expect(current.style).toEqual({ color: 'red' });
   });
   it('limits background-only editing and hides deletion for the page root', async () => {
     await mount(base(), { backgroundOnly: true, isRoot: true }); expect(container.querySelector('[role="tablist"]')).toBeNull(); expect(container.querySelector('[aria-label="Content width"]')).toBeNull(); expect(container.querySelector('.container-editor-delete')).toBeNull();
-    await click(query('[aria-label="Open color picker"]')); await input(query<HTMLInputElement>('[aria-label="Hex color"]'), 'ABCDEF'); expect(current.flex.backgroundColor).toBe('#ABCDEF');
+    await click(query('[aria-label="Open color picker"]')); await click(query('[aria-label="Choose a custom color"]')); await input(query<HTMLInputElement>('[aria-label="Hex color"]'), 'ABCDEF'); expect(current.flex.backgroundColor).toBe('#ABCDEF');
   });
   it('deletes only when requested and keeps embedded controls accessible without an extra heading', async () => {
     await mount(base('row'), { embedded: true }); expect(container.querySelector('.container-editor-header')).toBeNull(); await click(query('.container-editor-delete button')); expect(remove).toHaveBeenCalledOnce(); expect(update).not.toHaveBeenCalled();

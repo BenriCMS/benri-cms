@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ColorPicker from './ColorPicker';
 import GradientPicker from './GradientPicker';
 
+const palette = vi.hoisted(() => ({ colors: { primary: '#123456', secondary: '#ABCDEF' } as Record<string, string> }));
+vi.mock('../../contexts/ThemeContext', () => ({ useTheme: () => ({ themeColors: palette.colors }) }));
 vi.mock('../../contexts/AdminPreferencesContext', () => ({ useAdminPreferences: () => ({ preferences: { language: 'en' } }) }));
 let root: Root;
 let container: HTMLDivElement;
@@ -14,10 +16,36 @@ afterEach(async () => { await act(async () => root.unmount()); container.remove(
 function query<T extends Element = HTMLElement>(selector: string): T { const item = document.querySelector<T>(selector); expect(item, selector).not.toBeNull(); return item!; }
 async function click(element: Element) { await act(async () => element.dispatchEvent(new MouseEvent('click', { bubbles: true }))); }
 async function input(element: HTMLInputElement, value: string) { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(element, value); await act(async () => { element.dispatchEvent(new Event('input', { bubbles: true })); element.dispatchEvent(new Event('change', { bubbles: true })); }); }
-async function color(value = '#FF0000', defaultColor = '#FFFFFF') { function Harness() { const [draft, setDraft] = useState(value); return <ColorPicker value={draft} defaultColor={defaultColor} onChange={(next) => { changed(next); setDraft(next); }} label="Primary" />; } await act(async () => root.render(<Harness />)); await click(query('.color-picker-preview')); }
+async function color(value = '#FF0000', defaultColor = '#FFFFFF', custom = true) { function Harness() { const [draft, setDraft] = useState(value); return <ColorPicker value={draft} defaultColor={defaultColor} onChange={(next) => { changed(next); setDraft(next); }} label="Primary" />; } await act(async () => root.render(<Harness />)); await click(query('.color-picker-preview')); if (custom) await click(query('[aria-label="Choose a custom color"]')); }
 async function gradient(value = '') { function Harness() { const [draft, setDraft] = useState(value); return <GradientPicker value={draft} label="Gradient" themeColors={{ primary: '#123456', secondary: '#ABCDEF' }} onChange={(next) => { changed(next); setDraft(next); }} />; } await act(async () => root.render(<Harness />)); }
 
 describe('solid color selection', () => {
+  it('opens the saved site palette first, applies a suggested color, and resets to palette on reopen', async () => {
+    await color('#FF0000', '#FFFFFF', false);
+    expect(document.querySelector('.color-picker-saturation')).toBeNull();
+    expect(document.querySelectorAll('.color-picker-palette-tile')).toHaveLength(3);
+    await click(query('[aria-label="Secondary: #ABCDEF"]'));
+    expect(changed).toHaveBeenLastCalledWith('#ABCDEF');
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    await click(query('.color-picker-preview'));
+    expect(query('[aria-label="Secondary: #ABCDEF"]').getAttribute('aria-pressed')).toBe('true');
+    await click(query('[aria-label="Choose a custom color"]'));
+    expect(document.querySelector('.color-picker-saturation')).not.toBeNull();
+    await click(query('.color-picker-back'));
+    expect(document.querySelector('.color-picker-saturation')).toBeNull();
+  });
+  it('retains the custom picker when no palette is available and closes on Escape', async () => {
+    const saved = palette.colors; palette.colors = {};
+    try {
+      await color('#FF0000', '#FFFFFF', false);
+      expect(document.querySelectorAll('.color-picker-palette-tile')).toHaveLength(1);
+      await click(query('[aria-label="Choose a custom color"]'));
+      expect(document.querySelector('[aria-label="Hex color"]')).not.toBeNull();
+      await act(async () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+      expect(document.querySelector('[role="dialog"]')).toBeNull();
+      expect(document.activeElement).toBe(query('.color-picker-preview'));
+    } finally { palette.colors = saved; }
+  });
   it('normalizes typed hex values and commits on Enter without accepting incomplete input', async () => {
     await color(); await input(query<HTMLInputElement>('[aria-label="Hex color"]'), '12abef'); expect(changed).toHaveBeenLastCalledWith('#12ABEF');
     const hex = query<HTMLInputElement>('[aria-label="Hex color"]');
