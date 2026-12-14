@@ -1373,6 +1373,14 @@ const controls: Record<string, string> = {
   'Changing site colors replaces existing element colors across the website. You can customize individual elements afterward.': 'Zmiana kolorów witryny zastępuje dotychczasowe kolory elementów w całej witrynie. Później możesz dostosować kolory poszczególnych elementów.',
   'Raised surfaces': 'Podwyższone powierzchnie',
   'This page or its shared settings changed while you were editing. Reload before saving to keep the latest site colors.': 'Ta strona lub jej wspólne ustawienia zmieniły się podczas edycji. Wczytaj stronę ponownie przed zapisaniem, aby zachować aktualne kolory witryny.',
+  'Duplicate section': 'Powiel sekcję',
+  'Copy section': 'Kopiuj sekcję',
+  'Paste section': 'Wklej sekcję',
+  'Section copied. Open another page and choose Paste section.': 'Sekcja skopiowana. Otwórz inną stronę i wybierz Wklej sekcję.',
+  'Could not copy this section.': 'Nie udało się skopiować tej sekcji.',
+  'Copy a section in BenriCMS before pasting it here.': 'Przed wklejeniem skopiuj sekcję w BenriCMS.',
+  'This section uses a component that is unavailable on this website.': 'Ta sekcja używa komponentu niedostępnego w tej witrynie.',
+  'Section pasted.': 'Sekcja wklejona.',
 };
 
 export default controls;
