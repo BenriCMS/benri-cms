@@ -554,12 +554,14 @@ impl SeoExtension {
             content_db: content_db.clone(),
             blog_db: Arc::new(BlogRepositoryAdapter(plugin_db.clone())),
         });
-        Self {
+        let mut extension = Self {
             content_db,
             settings_db,
-            content_providers: vec![blog_provider],
+            content_providers: Vec::new(),
             sitemap_cache: Mutex::new(None),
-        }
+        };
+        extension.register_content_provider(blog_provider);
+        extension
     }
 
     pub fn register_content_provider(

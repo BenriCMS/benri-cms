@@ -796,3 +796,7 @@ impl ThemeRegistry {
 #[cfg(test)]
 #[path = "theme/template_tests.rs"]
 mod template_tests;
+
+#[cfg(test)]
+#[path = "theme/coverage_tests.rs"]
+mod coverage_tests;

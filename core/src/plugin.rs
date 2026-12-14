@@ -1430,3 +1430,11 @@ impl Plugin {
 #[cfg(test)]
 #[path = "plugin/backend_tests.rs"]
 mod backend_tests;
+
+#[cfg(test)]
+#[path = "plugin/coverage_tests.rs"]
+mod coverage_tests;
+
+#[cfg(test)]
+#[path = "plugin/db_host_permission_tests.rs"]
+mod db_host_permission_tests;

@@ -159,3 +159,7 @@ pub async fn serve(arguments: &[String]) -> Result<()> {
 #[cfg(test)]
 #[path = "documentation_site/validation_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "documentation_site/serving_contract_tests.rs"]
+mod serving_contract_tests;

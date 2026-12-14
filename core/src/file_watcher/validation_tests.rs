@@ -54,7 +54,11 @@ async fn child_hot_reload_preserves_inherited_component_css_and_templates() {
     let registry = ThemeRegistry::new(&fixture.0).unwrap();
     registry.load_themes().await.unwrap();
     registry.set_active_theme("benri").await.unwrap();
-    fs::write(fixture.0.join("benri/site.css"), ".brand { padding: 37px; }").unwrap();
+    fs::write(
+        fixture.0.join("benri/site.css"),
+        ".brand { padding: 37px; }",
+    )
+    .unwrap();
 
     reload_theme(&registry, "benri").await.unwrap();
 
@@ -65,7 +69,10 @@ async fn child_hot_reload_preserves_inherited_component_css_and_templates() {
         "Inherited grid layout was lost: {css}"
     );
     assert!(css.contains("gap:24px"));
-    assert!(css.contains("padding:37px"), "Child CSS edit was not loaded");
+    assert!(
+        css.contains("padding:37px"),
+        "Child CSS edit was not loaded"
+    );
     assert!(theme.get_template("inherited").is_some());
     assert_eq!(
         registry.get_active_theme_id().await.as_deref(),

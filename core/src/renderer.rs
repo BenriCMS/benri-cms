@@ -1722,3 +1722,7 @@ mod consent_script_policy_tests;
 #[cfg(test)]
 #[path = "renderer/cache_save_regressions_tests.rs"]
 mod cache_save_regressions;
+
+#[cfg(test)]
+#[path = "renderer/coverage_tests.rs"]
+mod coverage_tests;

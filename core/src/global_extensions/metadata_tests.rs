@@ -773,3 +773,199 @@ async fn identity_read_failure_preserves_legacy_public_page_head() {
     let html = registry.render_document_head(&DocumentContext { layout:&layout, page_path:"/", route_params:&HashMap::new(), preview_mode:false }, Some("Legacy page")).await.unwrap();
     assert_eq!(html, "<title>Legacy page</title>\n");
 }
+
+
+fn coverage_seo_extension(settings: Arc<TestSettings>) -> SeoExtension {
+    SeoExtension {
+        content_db: Arc::new(TestContent {
+            pages: Vec::new(), layouts: HashMap::new(),
+            sitemap_pages: vec![SitemapPageRecord { path: "/about".into(), seo: None, updated_at: 0 }],
+        }),
+        settings_db: settings,
+        content_providers: Vec::new(),
+        sitemap_cache: Mutex::new(None),
+    }
+}
+
+#[test]
+fn sitemap_routes_have_explicit_disabled_unconfigured_and_missing_states() {
+    let settings = Arc::new(TestSettings::with(&[]));
+    let seo = coverage_seo_extension(settings.clone());
+    for path in ["/sitemap.xml", "/sitemap-1.xml"] {
+        let response = seo.render_public_route(path).unwrap().unwrap();
+        assert_eq!(response.status, StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(response.cache_control, "no-store");
+        assert!(response.etag.is_none());
+    }
+    settings.set_setting(crate::api::SEO_SETTING, r#"{"sitemap_enabled":false}"#).unwrap();
+    for path in ["/sitemap.xml", "/sitemap-1.xml"] {
+        let response = seo.render_public_route(path).unwrap().unwrap();
+        assert_eq!(response.status, StatusCode::NOT_FOUND);
+        assert!(response.body.is_empty());
+    }
+    settings.set_setting(crate::api::SEO_SETTING, r#"{"sitemap_enabled":true,"site_url":"https://example.com"}"#).unwrap();
+    let response = seo.render_public_route("/sitemap-9.xml").unwrap().unwrap();
+    assert_eq!(response.status, StatusCode::NOT_FOUND);
+    assert_eq!(response.cache_control, "no-store");
+    assert!(seo.render_public_route("/unclaimed").unwrap().is_none());
+}
+
+#[test]
+fn sitemap_cache_retains_output_until_explicit_invalidation() {
+    let settings = Arc::new(TestSettings::with(&[(crate::api::PUBLIC_SITE_URL_SETTING, "https://first.example")]));
+    let seo = coverage_seo_extension(settings.clone());
+    let first = seo.render_public_route("/sitemap.xml").unwrap().unwrap();
+    assert_eq!(first.status, StatusCode::OK);
+    assert!(first.body.contains("https://first.example/about"));
+    assert_eq!(first.content_type, "application/xml; charset=utf-8");
+    assert!(first.etag.as_ref().unwrap().starts_with('"'));
+    settings.set_setting(crate::api::PUBLIC_SITE_URL_SETTING, "https://second.example").unwrap();
+    let cached = seo.render_public_route("/sitemap.xml").unwrap().unwrap();
+    assert_eq!(cached.body, first.body);
+    assert_eq!(cached.etag, first.etag);
+    seo.invalidate_public_route_cache();
+    let refreshed = seo.render_public_route("/sitemap.xml").unwrap().unwrap();
+    assert!(refreshed.body.contains("https://second.example/about"));
+    assert_ne!(refreshed.etag, first.etag);
+}
+
+#[test]
+fn robots_uses_normalized_origin_and_ignores_invalid_extra_rules() {
+    let settings = Arc::new(TestSettings::with(&[(crate::api::SEO_SETTING, r#"{"site_url":"https://example.com/path?query=yes#fragment","robots_extra":"allow: /public\nDisallow: /private"}"#)]));
+    let seo = coverage_seo_extension(settings.clone());
+    let response = seo.render_public_route("/robots.txt").unwrap().unwrap();
+    assert_eq!(response.status, StatusCode::OK);
+    assert!(response.body.contains("Disallow: /api/\nDisallow: /admin/\n"));
+    assert!(response.body.contains("Allow: /public\nDisallow: /private\n"));
+    assert!(response.body.contains("Sitemap: https://example.com/sitemap.xml\n"));
+    assert!(!response.body.contains("query="));
+    settings.set_setting(crate::api::SEO_SETTING, r#"{"sitemap_enabled":false,"robots_extra":"Sitemap: https://evil.example/"}"#).unwrap();
+    let disabled = seo.render_public_route("/robots.txt").unwrap().unwrap();
+    assert!(!disabled.body.contains("Sitemap:"));
+    assert!(!disabled.body.contains("evil.example"));
+    assert_ne!(disabled.etag, response.etag);
+}
+
+#[test]
+fn sitemap_shard_claims_accept_only_positive_decimal_names() {
+    let seo = coverage_seo_extension(Arc::new(TestSettings::with(&[])));
+    for path in ["/sitemap.xml", "/robots.txt", "/sitemap-1.xml", "/sitemap-100.xml"] {
+        assert!(seo.claims_public_path(path), "{path}");
+    }
+    for path in ["/sitemap-0.xml", "/sitemap-.xml", "/sitemap-one.xml", "/sitemap-1.xml/extra", "/sitemap-1.xml?x", "/sitemap--1.xml"] {
+        assert!(!seo.claims_public_path(path), "{path}");
+    }
+}
+
+#[test]
+fn route_claims_reject_overlapping_prefixes_in_both_registration_orders() {
+    let mut claims = PublicRouteClaims::new(["/articles/existing".into()]);
+    for prefix in ["/", "/api", "/admin/", "/themes/", "/uploads/", "/articles/", "relative"] {
+        assert!(claims.validate_extension_prefix(prefix).is_err(), "{prefix}");
+    }
+    claims.claim_extension("/feed.xml", "seo");
+    assert!(claims.validate_extension_prefix("/feed").is_err());
+    claims.claim_extension_prefix("/sitemap-", "seo");
+    assert!(claims.validate_extension("/sitemap-2.xml").is_err());
+    assert!(claims.validate_extension_prefix("/sitemap-archive-").is_err());
+    assert!(claims.validate_extension_prefix("/sitemap").is_err());
+    assert!(claims.validate_extension("/feeds.xml").is_ok());
+    assert!(claims.validate_extension_prefix("/news-").is_ok());
+    assert!(claims.extension_claims("/feed.xml"));
+    assert!(claims.extension_claims("/sitemap-anything"));
+    assert!(!claims.extension_claims("/feeds.xml"));
+}
+
+#[test]
+fn public_urls_compare_effective_ports_and_remove_fragments() {
+    let policy = PublicUrlPolicy::new("https://example.com:443/subpath?query=yes#fragment");
+    assert_eq!(policy.site_origin().as_deref(), Some("https://example.com"));
+    assert_eq!(policy.normalize_same_origin_canonical("https://example.com:443/new?x=1#heading").as_deref(), Some("https://example.com/new?x=1"));
+    for other in ["http://example.com/new", "https://example.com:444/new", "https://other.example/new"] {
+        assert!(policy.normalize_same_origin_canonical(other).is_none());
+    }
+    assert_eq!(policy.canonical_for_path("//nested///route//").as_deref(), Some("https://example.com/nested/route/"));
+    for invalid in ["javascript:alert(1)", "data:text/html,test", "https://user@example.com", "//example.com/path", "not a URL"] {
+        assert!(PublicUrlPolicy::new(invalid).site_origin().is_none());
+        assert!(policy.normalize_social_image(invalid).is_none());
+    }
+    assert!(PublicUrlPolicy::new("").normalize_social_image("/image.png").is_none());
+    assert_eq!(policy.normalize_social_image("/image.png#fragment").as_deref(), Some("https://example.com/image.png"));
+}
+
+#[test]
+fn article_dates_accept_epoch_and_rfc3339_but_reject_malformed_values() {
+    assert_eq!(normalize_article_time(&serde_json::json!(0)).as_deref(), Some("1970-01-01T00:00:00+00:00"));
+    assert_eq!(normalize_article_time(&serde_json::json!("2026-12-13T10:30:00+02:00")).as_deref(), Some("2026-12-13T10:30:00+02:00"));
+    for invalid in [Value::Null, serde_json::json!(true), serde_json::json!("yesterday"), serde_json::json!(i64::MAX)] {
+        assert!(normalize_article_time(&invalid).is_none());
+    }
+    assert!(normalize_unix_time(i64::MAX).is_none());
+}
+
+#[test]
+fn seo_preview_forces_noindex_and_nofollow_over_saved_settings() {
+    let settings = Arc::new(TestSettings::with(&[(crate::api::SEO_SETTING, r#"{"site_url":"https://example.com","site_name":"Example","default_index":true,"default_follow":true,"default_description":"Fallback description"}"#)]));
+    let seo = coverage_seo_extension(settings);
+    let layout = serde_json::json!({"title":"Page", "seo":{"index":true,"follow":true,"social_title":"Social title","social_description":"Social description"}});
+    let params = HashMap::new();
+    let context = DocumentContext { layout: &layout, page_path: "/page", route_params: &params, preview_mode: true };
+    let metadata = seo.document_metadata(&context).unwrap().unwrap();
+    let robots = metadata.robots.unwrap();
+    assert!(!robots.index);
+    assert!(!robots.follow);
+    assert_eq!(metadata.title.as_deref(), Some("Page | Example"));
+    assert_eq!(metadata.description.as_deref(), Some("Fallback description"));
+    assert_eq!(metadata.open_graph.unwrap().title.as_deref(), Some("Social title"));
+    assert_eq!(metadata.twitter.unwrap().description.as_deref(), Some("Social description"));
+}
+
+#[test]
+fn registered_content_providers_supply_document_metadata_and_sitemap_entries() {
+    struct ArticleProvider;
+    impl ContentMetadataProvider for ArticleProvider {
+        fn resolve(&self, _: &DocumentContext<'_>) -> Result<Option<ContentMetadata>> {
+            Ok(Some(ContentMetadata {
+                title: Some("Provider article".into()),
+                description: Some("Provider description".into()),
+                ..ContentMetadata::default()
+            }))
+        }
+        fn sitemap_entries(&self, site_url: &str, _: u32, _: u32) -> Result<Vec<SitemapEntry>> {
+            Ok(vec![SitemapEntry {
+                location: format!("{site_url}/provider-article"),
+                last_modified: None,
+                priority: None,
+                change_frequency: None,
+            }])
+        }
+    }
+
+    let settings = Arc::new(TestSettings::with(&[
+        (crate::api::PUBLIC_SITE_URL_SETTING, "https://example.com"),
+    ]));
+    let content = Arc::new(TestContent {
+        pages: Vec::new(),
+        layouts: HashMap::new(),
+        sitemap_pages: Vec::new(),
+    });
+    let mut extension = SeoExtension::new(
+        content,
+        Arc::new(crate::builtin_tests::NoPluginDatabase),
+        settings,
+    );
+    extension.register_content_provider(Arc::new(ArticleProvider));
+    let layout = serde_json::json!({"title":"Page fallback"});
+    let params = HashMap::new();
+    let metadata = extension.document_metadata(&DocumentContext {
+        layout: &layout,
+        page_path: "/provider-article",
+        route_params: &params,
+        preview_mode: false,
+    }).unwrap().unwrap();
+    assert_eq!(metadata.title.as_deref(), Some("Provider article"));
+    assert_eq!(metadata.description.as_deref(), Some("Provider description"));
+    let sitemap = extension.render_public_route("/sitemap.xml").unwrap().unwrap();
+    assert_eq!(sitemap.status, StatusCode::OK);
+    assert!(sitemap.body.contains("<loc>https://example.com/provider-article</loc>"));
+}

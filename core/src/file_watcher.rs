@@ -202,3 +202,7 @@ async fn reload_theme(registry: &ThemeRegistry, theme_id: &str) -> Result<()> {
 #[cfg(test)]
 #[path = "file_watcher/validation_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "file_watcher/event_contract_tests.rs"]
+mod event_contract_tests;
