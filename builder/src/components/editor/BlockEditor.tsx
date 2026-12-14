@@ -46,7 +46,11 @@ export default function BlockEditor({
             schema={plugin.schema}
             uiConfig={plugin.ui_config}
             data={block.data || {}}
-            onChange={onUpdate}
+            onChange={(data, changedFields) => {
+              // Canvas edits can update this block while the sidebar form keeps
+              // its draft. Apply only the edited fields to the latest block data.
+              onUpdate(changedFields ? { ...block.data, ...changedFields } : data);
+            }}
           />
         ) : (
           <div>{text("Plugin missing schema or ui_config")}</div>
