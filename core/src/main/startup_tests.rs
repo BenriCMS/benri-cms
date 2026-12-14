@@ -7,6 +7,7 @@ fn child(case: &str, directory: &std::path::Path) -> Command {
     let mut command = Command::new(std::env::current_exe().unwrap());
     command
         .kill_on_drop(true)
+        .stderr(std::process::Stdio::inherit())
         .env_clear()
         .current_dir(directory)
         .args([
@@ -14,7 +15,9 @@ fn child(case: &str, directory: &std::path::Path) -> Command {
             "startup_tests::startup_environment_contract",
             "--nocapture",
         ])
-        .env("BENRI_STARTUP_CASE", case);
+        .env("BENRI_STARTUP_CASE", case)
+        // Exercise the same scheduling constraints as a small CI runner.
+        .env("TOKIO_WORKER_THREADS", "1");
     if let Some(profile) = std::env::var_os("LLVM_PROFILE_FILE") {
         command.env("LLVM_PROFILE_FILE", profile);
     }
@@ -89,9 +92,19 @@ async fn startup_environment_contract() {
             "uploads-error" => {
                 assert!(resolve_uploads_dir().is_err());
             }
+            "invalid-bind" => {
+                let error = run(vec![]).await.unwrap_err();
+                assert!(
+                    error.to_string().contains("invalid IP address"),
+                    "{error:#}"
+                );
+            }
             "postgres" => {
+                eprintln!("Startup fixture: migration command");
                 run(vec!["postgres-migrate".into()]).await.unwrap();
+                eprintln!("Startup fixture: application initialization");
                 let state = application_state().await.unwrap();
+                eprintln!("Startup fixture: application initialized");
                 assert!(state.security_db.setup_required().unwrap());
                 assert!(state.uploads_dir.is_dir());
                 assert!(state.theme_registry.total_count().await > 0);
@@ -104,6 +117,7 @@ async fn startup_environment_contract() {
                         .as_deref(),
                     Some("does-not-exist")
                 );
+                eprintln!("Startup fixture: recovery commands");
                 // A missing user must fail, rather than minting a recovery link.
                 let error = run(vec!["recovery-link".into(), "missing@example.test".into()])
                     .await
@@ -127,12 +141,14 @@ async fn startup_environment_contract() {
                     .execute(database.pool())
                     .await
                     .unwrap();
-                // Invalid bind configuration exercises the final server wiring without opening a socket.
+                eprintln!("Startup fixture: invalid bind rejection");
+                // Invalid configuration must fail without spawning server cleanup work.
                 let error = run(vec![]).await.unwrap_err();
                 assert!(
                     error.to_string().contains("invalid IP address"),
                     "{error:#}"
                 );
+                eprintln!("Startup fixture: postgres body complete");
             }
             "production" => {
                 let error = application_state().await.err().expect("setup guard");
@@ -145,6 +161,7 @@ async fn startup_environment_contract() {
     let directory = std::env::temp_dir().join(format!("benri-startup-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&directory).unwrap();
     succeeds(&mut child("commands", &directory)).await;
+    succeeds(child("invalid-bind", &directory).env("CMS_BIND_ADDRESS", "invalid-address")).await;
     for (name, plugins, uploads, admin) in [
         ("fallback", None, "uploads", "../builder/dist"),
         ("local", Some("plugins"), "uploads", "builder/dist"),

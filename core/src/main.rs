@@ -137,18 +137,6 @@ async fn run(command: Vec<String>) -> Result<()> {
         );
     }
 
-    let app_state = application_state().await?;
-    start_session_cleanup(
-        app_state.security_db.clone(),
-        app_state.http_security.session_idle_seconds,
-    );
-    let http_security = app_state.http_security.clone();
-
-    // Build router
-    let admin_dir = resolve_admin_dir(http_security.production)?;
-    let app = build_router(app_state, admin_dir);
-
-    // Start server
     let port = std::env::var("CMS_PORT")
         .ok()
         .and_then(|value| value.parse::<u16>().ok())
@@ -157,9 +145,20 @@ async fn run(command: Vec<String>) -> Result<()> {
         .unwrap_or_else(|_| "0.0.0.0".to_string())
         .parse()?;
     let addr = SocketAddr::new(bind_address, port);
-    info!("Server listening on {}", addr);
 
+    let app_state = application_state().await?;
+    let cleanup_db = app_state.security_db.clone();
+    let cleanup_idle_seconds = app_state.http_security.session_idle_seconds;
+    let http_security = app_state.http_security.clone();
+
+    // Build router
+    let admin_dir = resolve_admin_dir(http_security.production)?;
+    let app = build_router(app_state, admin_dir);
+
+    // Start server
     let listener = tokio::net::TcpListener::bind(addr).await?;
+    start_session_cleanup(cleanup_db, cleanup_idle_seconds);
+    info!("Server listening on {}", addr);
     axum::serve(listener, app).await?;
 
     Ok(())
