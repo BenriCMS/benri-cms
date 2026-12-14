@@ -47,3 +47,6 @@ __pycache__/
 
 # Isolated local product website configuration, credentials and uploads
 .local/
+
+# Local Rust source coverage reports
+/core/coverage/

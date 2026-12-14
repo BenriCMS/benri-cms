@@ -159,3 +159,7 @@ fn field_title(name: &str) -> String {
         .collect::<Vec<String>>()
         .join(" ")
 }
+
+#[cfg(test)]
+#[path = "plugin_repository/schema_tests.rs"]
+mod schema_tests;

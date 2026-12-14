@@ -24,12 +24,23 @@ macro_rules! unused_methods {
 }
 
 #[derive(Default)]
-struct Settings(
+pub(crate) struct Settings(
     RwLock<HashMap<String, String>>,
     std::sync::atomic::AtomicBool,
 );
 
 impl SettingsRepository for Settings {
+    fn apply_site_palette(&self, colors: &Value, reset: bool) -> Result<()> {
+        // Handler fixtures model setting persistence only. The PostgreSQL
+        // contract verifies content recoloring, atomicity and rollback.
+        let mut values = self.0.write().unwrap();
+        if reset {
+            values.remove(crate::api::THEME_COLOR_OVERRIDES_SETTING);
+        } else {
+            values.insert(crate::api::THEME_COLOR_OVERRIDES_SETTING.into(), serde_json::to_string(colors)?);
+        }
+        Ok(())
+    }
     fn get_setting(&self, key: &str) -> Result<Option<String>> {
         if key == "site_navigation" && self.1.load(std::sync::atomic::Ordering::Relaxed) {
             anyhow::bail!("Navigation settings unavailable");
@@ -68,7 +79,7 @@ impl SettingsRepository for Settings {
     }
 }
 
-struct Content(Value);
+pub(crate) struct Content(pub(crate) Value);
 
 #[allow(unused_variables)]
 impl ContentRepository for Content {
@@ -105,7 +116,7 @@ impl ContentRepository for Content {
     }
 }
 
-struct NoPluginDatabase;
+pub(crate) struct NoPluginDatabase;
 
 #[allow(unused_variables)]
 impl PluginRepository for NoPluginDatabase {
@@ -131,17 +142,17 @@ impl PluginRepository for NoPluginDatabase {
     }
 }
 
-struct Fixture {
-    renderer: Renderer,
-    content: Arc<Content>,
-    plugins: Arc<PluginRegistry>,
-    themes: Arc<ThemeRegistry>,
-    settings: Arc<Settings>,
-    directory: PathBuf,
+pub(crate) struct Fixture {
+    pub(crate) renderer: Renderer,
+    pub(crate) content: Arc<Content>,
+    pub(crate) plugins: Arc<PluginRegistry>,
+    pub(crate) themes: Arc<ThemeRegistry>,
+    pub(crate) settings: Arc<Settings>,
+    pub(crate) directory: PathBuf,
 }
 
 impl Fixture {
-    async fn new(layout: Value) -> Self {
+    pub(crate) async fn new(layout: Value) -> Self {
         let directory =
             std::env::temp_dir().join(format!("benri-builtins-{}", uuid::Uuid::new_v4()));
         let content = Arc::new(Content(layout));
