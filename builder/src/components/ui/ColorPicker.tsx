@@ -9,7 +9,7 @@ import {
 import { createPortal } from 'react-dom';
 import './ColorPicker.css';
 import { useTheme } from '../../contexts/ThemeContext';
-import { ActionButton } from './primitives';
+import { ActionButton, Input } from './primitives';
 
 const PALETTE_LABELS: Record<string, string> = {
   primary: 'Primary', secondary: 'Secondary', accent: 'Accent',
@@ -17,6 +17,7 @@ const PALETTE_LABELS: Record<string, string> = {
   text: 'Main text', text_muted: 'Muted text', border: 'Borders',
   error: 'Error', success: 'Success', warning: 'Warning',
 };
+import { parseSolidColor, withColorAlpha } from '../../utils/solidColor';
 
 interface ColorPickerProps {
   value: string;
@@ -34,13 +35,15 @@ interface HsvColor {
 
 const HEX_COLOR = /^#?([\da-f]{6})$/i;
 
-export function normalizeHexInput(value: string): string | null {
-  const sanitized = value.replace(/[^\da-f]/gi, '').slice(0, 6);
-  return sanitized.length === 6 ? `#${sanitized.toUpperCase()}` : null;
+export function normalizeHexInput(value: string, showAlpha = false): string | null {
+  const sanitized = value.replace(/[^\da-f]/gi, '').slice(0, showAlpha ? 8 : 6);
+  return sanitized.length === 6 || (showAlpha && sanitized.length === 8)
+    ? `#${sanitized.toUpperCase()}` : null;
 }
 
 export function hexToHsv(color: string): HsvColor | null {
-  const match = color.match(HEX_COLOR);
+  const parsedColor = parseSolidColor(color);
+  const match = (parsedColor?.hex ?? color).match(HEX_COLOR);
   if (!match) return null;
 
   const value = Number.parseInt(match[1], 16);
@@ -94,7 +97,7 @@ export default function ColorPicker({
   onChange,
   label,
   defaultColor,
-  showAlpha: _showAlpha = false,
+  showAlpha = false,
 }: ColorPickerProps) {
   const { text } = useI18n();
   const { themeColors } = useTheme({ optional: true });
@@ -107,7 +110,8 @@ export default function ColorPicker({
   const [hsv, setHsv] = useState<HsvColor>(() =>
     hexToHsv(currentColor) ?? { h: 0, s: 0, v: 0 }
   );
-  const [hexInput, setHexInput] = useState(currentColor.toUpperCase());
+  const [alpha, setAlpha] = useState(() => parseSolidColor(currentColor)?.alpha ?? 1);
+  const [hexInput, setHexInput] = useState(() => parseSolidColor(currentColor)?.hex ?? currentColor.toUpperCase());
   const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -126,7 +130,8 @@ export default function ColorPicker({
     const parsed = hexToHsv(currentColor);
     if (parsed) {
       setHsv((previous) => ({ ...parsed, h: parsed.s ? parsed.h : previous.h }));
-      setHexInput(currentColor.toUpperCase());
+      setHexInput(parseSolidColor(currentColor)?.hex ?? currentColor.toUpperCase());
+      setAlpha(parseSolidColor(currentColor)?.alpha ?? 1);
     }
   }, [currentColor]);
 
@@ -192,7 +197,14 @@ export default function ColorPicker({
     const hex = hsvToHex(next);
     setHsv(next);
     setHexInput(hex);
-    onChange(hex);
+    onChange(showAlpha ? withColorAlpha(hex, alpha) : hex);
+  };
+
+  const updateAlpha = (percent: number) => {
+    if (!Number.isFinite(percent)) return;
+    const next = Math.max(0, Math.min(100, percent)) / 100;
+    setAlpha(next);
+    onChange(withColorAlpha(hsvToHex(hsv), next));
   };
 
   const updateFromPointer = (
@@ -206,17 +218,23 @@ export default function ColorPicker({
     commitHsv(type === 'hue' ? { ...hsv, h: x * 359.999 } : { ...hsv, s: x, v: 1 - y });
   };
 
-  const commitHexInput = () => {
-    const normalized = hexInput.startsWith('#') ? hexInput : `#${hexInput}`;
-    const parsed = hexToHsv(normalized);
-    if (!parsed) {
-      setHexInput(currentColor.toUpperCase());
-      return;
-    }
-    const hex = `#${normalized.replace('#', '').toUpperCase()}`;
+  const commitHex = (input: string) => {
+    const normalized = normalizeHexInput(input, showAlpha);
+    const color = normalized && parseSolidColor(normalized);
+    const parsed = color && hexToHsv(color.hex);
+    if (!color || !parsed) return false;
+    const nextAlpha = showAlpha && normalized!.length === 9 ? color.alpha : alpha;
     setHsv((previous) => ({ ...parsed, h: parsed.s ? parsed.h : previous.h }));
-    setHexInput(hex);
-    onChange(hex);
+    setAlpha(nextAlpha);
+    setHexInput(color.hex);
+    onChange(showAlpha ? withColorAlpha(color.hex, nextAlpha) : color.hex);
+    return true;
+  };
+
+  const commitHexInput = () => {
+    if (!commitHex(hexInput)) {
+      setHexInput(parseSolidColor(currentColor)?.hex ?? currentColor.toUpperCase());
+    }
   };
 
   const pickFromScreen = async () => {
@@ -231,6 +249,7 @@ export default function ColorPicker({
   };
 
   const hueColor = hsvToHex({ h: hsv.h, s: 1, v: 1 });
+  const selectedRgb = parseSolidColor(currentColor)?.hex;
 
   return (
     <div className="color-picker" ref={containerRef}>
@@ -243,7 +262,7 @@ export default function ColorPicker({
         aria-label={text("Open color picker")}
         aria-expanded={isOpen}
       >
-        <span className="color-picker-preview-swatch" style={{ backgroundColor: currentColor }} />
+        <span className="color-picker-preview-swatch" style={{ color: currentColor }} />
         <span className="color-picker-value">
           {value || defaultColor || text("No color")}
         </span>
@@ -269,8 +288,8 @@ export default function ColorPicker({
                     style={{ backgroundColor: color }}
                     title={`${text(PALETTE_LABELS[key] || key)}: ${color}`}
                     aria-label={`${text(PALETTE_LABELS[key] || key)}: ${color}`}
-                    aria-pressed={currentColor.toLowerCase() === color.toLowerCase()}
-                    onClick={() => { onChange(color); closeAndRestoreFocus(); }}
+                    aria-pressed={currentColor.toLowerCase() === color.toLowerCase() || Boolean(showAlpha && selectedRgb && selectedRgb === parseSolidColor(color)?.hex)}
+                    onClick={() => { onChange(showAlpha ? withColorAlpha(color, alpha) : color); closeAndRestoreFocus(); }}
                   />
                 ))}
                 <button
@@ -312,46 +331,63 @@ export default function ColorPicker({
                 <span className="color-picker-hue-handle" style={{ left: `${(hsv.h / 360) * 100}%`, backgroundColor: hueColor }} />
               </div>
 
-              <div className="color-picker-controls">
-                <label className="color-picker-hex-field">
-                  <span className="color-picker-current-swatch" style={{ backgroundColor: currentColor }} />
-                  <span className="color-picker-hash">#</span>
-                  <input
-                    ref={hexInputRef}
-                    value={hexInput.replace('#', '')}
-                    onChange={(event) => {
-                      const sanitized = event.target.value.replace(/[^\da-f]/gi, '').slice(0, 6);
-                      const nextInput = `#${sanitized}`;
-                      setHexInput(nextInput);
-                      const normalized = normalizeHexInput(sanitized);
-                      if (normalized) {
-                        const parsed = hexToHsv(normalized);
-                        if (parsed) {
-                          setHsv((previous) => ({
-                            ...parsed,
-                            h: parsed.s ? parsed.h : previous.h,
-                          }));
-                          onChange(normalized);
-                        }
-                      }
-                    }}
-                    onBlur={commitHexInput}
-                    onKeyDown={(event) => event.key === 'Enter' && commitHexInput()}
-                    maxLength={7}
-                    spellCheck={false}
-                    aria-label={text("Hex color")}
-                  />
-                </label>
-                {window.EyeDropper && (
-                  <button type="button" className="color-picker-eyedropper" onClick={pickFromScreen} aria-label={text("Pick color from screen")}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="m19.4 3.2 1.4 1.4a2 2 0 0 1 0 2.8l-3 3 1.1 1.1-2.1 2.1-1.1-1.1-7.8 7.8-4.2.9.9-4.2 7.8-7.8-1-1 2.1-2.1 1 1 3-3a2 2 0 0 1 2.8 0ZM6.3 16.1l-.5 2.1 2.1-.5 7.4-7.4-1.6-1.6Z" />
-                    </svg>
-                  </button>
-                )}
-              </div>
+          <div className="color-picker-controls">
+            <label className="color-picker-hex-field">
+              <span className="color-picker-current-swatch" style={{ color: currentColor }} />
+              <span className="color-picker-hash">#</span>
+              <input
+                ref={hexInputRef}
+                value={hexInput.replace('#', '')}
+                onChange={(event) => {
+                  const sanitized = event.target.value.replace(/[^\da-f]/gi, '').slice(0, showAlpha ? 8 : 6);
+                  setHexInput(`#${sanitized}`);
+                  commitHex(sanitized);
+                }}
+                onBlur={commitHexInput}
+                onKeyDown={(event) => event.key === 'Enter' && commitHexInput()}
+                maxLength={showAlpha ? 8 : 6}
+                spellCheck={false}
+                aria-label={text("Hex color")}
+              />
+            </label>
+            {window.EyeDropper && (
+              <button type="button" className="color-picker-eyedropper" onClick={pickFromScreen} aria-label={text("Pick color from screen")}>
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m19.4 3.2 1.4 1.4a2 2 0 0 1 0 2.8l-3 3 1.1 1.1-2.1 2.1-1.1-1.1-7.8 7.8-4.2.9.9-4.2 7.8-7.8-1-1 2.1-2.1 1 1 3-3a2 2 0 0 1 2.8 0ZM6.3 16.1l-.5 2.1 2.1-.5 7.4-7.4-1.6-1.6Z" />
+                </svg>
+              </button>
+            )}
+          </div>
 
             </>
+          )}
+
+          {showAlpha && (
+            <div className="color-picker-opacity">
+              <label className="color-picker-opacity-label">
+                <span>{text("Opacity")}</span>
+                <Input
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="1"
+                  value={Math.round(alpha * 100)}
+                  onChange={(event) => updateAlpha(event.target.valueAsNumber)}
+                  aria-label={text("Opacity percentage")}
+                />
+                <span>%</span>
+              </label>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                value={Math.round(alpha * 100)}
+                onChange={(event) => updateAlpha(Number(event.target.value))}
+                aria-label={text("Opacity")}
+                className="color-picker-opacity-range"
+              />
+            </div>
           )}
 
           {(defaultColor || value) && (

@@ -185,6 +185,8 @@ const controls: Record<string, string> = {
   "On small screens these tabs automatically become a single-open accordion.": "Na małych ekranach zakładki automatycznie zmieniają się w akordeon z jedną otwartą sekcją.",
   "Choose a custom color": "Wybierz własny kolor",
   "Back to site colors": "Wróć do kolorów witryny",
+  "Opacity": "Nieprzezroczystość",
+  "Opacity percentage": "Nieprzezroczystość w procentach",
   "Open color picker": "Otwórz wybór koloru",
   "Open this tab by default": "Otwieraj tę zakładkę domyślnie",
   "Option name": "Nazwa opcji",

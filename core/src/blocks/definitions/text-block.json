@@ -46,6 +46,11 @@
         "type": "string",
         "description": "Text color"
       },
+      "background_color": {
+        "type": "string",
+        "default": "",
+        "description": "Background color behind the text block"
+      },
       "align": {
         "type": "string",
         "enum": ["left", "center", "right"],
@@ -85,6 +90,7 @@
     "order": [
       "text_decoration",
       "color",
+      "background_color",
       "line_height",
       "align",
       "spacing_top",
@@ -94,7 +100,7 @@
     "groups": {
       "typography": {
         "label": "Text Style",
-        "fields": ["text_decoration", "color", "line_height"]
+        "fields": ["text_decoration", "color", "background_color", "line_height"]
       },
       "layout": {
         "label": "Layout",
@@ -113,6 +119,11 @@
       "color": {
         "label": "Text Color",
         "type": "color"
+      },
+      "background_color": {
+        "label": "Background Color",
+        "type": "color",
+        "showAlpha": true
       },
       "line_height": {
         "label": "Line Height",
