@@ -1940,9 +1940,10 @@ function EditableBlockContent({
             className="blog-gallery-placeholder"
             onClick={(event) => {
               event.stopPropagation();
-              document
-                .querySelector<HTMLButtonElement>(
-                  '.blog-gallery-media > .blog-post-secondary-action'
+              event.currentTarget
+                .closest('.blog-post-editor')
+                ?.querySelector<HTMLButtonElement>(
+                  '.blog-post-library .media-picker__choose'
                 )
                 ?.click();
             }}
