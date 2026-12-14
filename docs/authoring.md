@@ -69,8 +69,10 @@ media remain intact. You can choose custom element colors afterward. The color
 picker opens with the saved site palette; the **+** tile opens custom colors.
 Raw HTML source and custom stylesheets remain authored code and are not rewritten.
 Gradient backgrounds use the primary and secondary palette colors after applying
-a palette. Back up the database before applying a palette to a site whose earlier
-color choices you may want to recover.
+a palette. A saved page or shared navigation/footer draft opened before a palette
+change must be reloaded before it can be saved; stale saves return a conflict
+instead of restoring the earlier colors. Back up the database before applying
+a palette to a site whose earlier color choices you may want to recover.
 
 Published pages request Google Fonts only for selected theme/site fonts and
 font choices found in rendered content, including rich text and shared site

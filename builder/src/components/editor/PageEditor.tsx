@@ -1,3 +1,4 @@
+import axios from 'axios';
 import AccordionSection from '../ui/AccordionSection';
 import { ActionButton, Input, Textarea, NativeSelect } from '../ui/primitives';
 import { getPluginLabel, useI18n } from '../../i18n';
@@ -1587,6 +1588,10 @@ export default function PageEditor() {
     } catch (error) {
       if (!load.isCurrent()) return false;
       console.error('Failed to save page:', error);
+      if (axios.isAxiosError(error) && error.response?.status === 409) {
+        alert(text("This page or its shared settings changed while you were editing. Reload before saving to keep the latest site colors."));
+        return false;
+      }
       alert(saveStage === 'site'
         ? text("Failed to save navigation or footer settings. The page was not saved.")
         : siteElementsSaved

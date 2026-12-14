@@ -11,6 +11,8 @@ export interface Page {
 }
 
 export interface PageLayout {
+  /** Opaque server marker: preserve it when saving a loaded layout. */
+  _site_palette_revision?: string;
   title?: string;
   browser_title?: string;
   lang?: string;

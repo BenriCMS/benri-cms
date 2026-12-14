@@ -1,5 +1,9 @@
 use anyhow::Result;
 
+#[derive(Debug, thiserror::Error)]
+#[error("Site colors changed since this document was loaded; reload before saving")]
+pub struct StaleSitePalette;
+
 pub trait SettingsRepository: Send + Sync {
     /// Save a site palette and recolor existing pages/shared elements atomically.
     /// Implementations must not leave the palette saved after a partial recolor.

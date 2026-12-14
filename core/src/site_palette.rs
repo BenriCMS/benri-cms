@@ -38,6 +38,31 @@ fn color_key(key: &str) -> bool {
         || key.ends_with("-color")
 }
 
+fn accepts_color(schema: Option<&Value>, key: &str) -> bool {
+    // Names such as CTA's `text_color` can represent a mode enum rather than
+    // a CSS color. Keep those authoring contracts intact.
+    schema
+        .and_then(|schema| schema.get("properties"))
+        .and_then(|properties| properties.get(key))
+        .is_none_or(|field| field.get("enum").is_none())
+}
+
+fn palette_gradient(colors: &Value) -> String {
+    format!(
+        "linear-gradient(135deg, {} 0%, {} 100%)",
+        palette_color(colors, "primary"),
+        palette_color(colors, "secondary")
+    )
+}
+
+fn has_gradient(value: &str) -> bool {
+    value.to_ascii_lowercase().contains("-gradient(")
+}
+
+fn has_background_image(value: &str) -> bool {
+    value.to_ascii_lowercase().contains("url(")
+}
+
 fn palette_color<'a>(colors: &'a Value, role: &str) -> &'a str {
     colors
         .get(role)
@@ -146,6 +171,140 @@ pub(crate) fn apply_component(data: &mut Value, colors: &Value, plugin: &str) {
         .find(|d| d["id"] == plugin)
         .map(|d| &d["schema"]);
     apply_object(data, colors, plugin, "", schema);
+    if plugin == "cookie-consent" {
+        // Consent's API/editor contract accepts opaque #RRGGBB only. Its overlay
+        // opacity is saved separately, so alpha in a site color is discarded.
+        if let Some(object) = data.as_object_mut() {
+            let roles: Vec<_> = object
+                .keys()
+                .filter(|key| color_key(key))
+                .map(|key| (key.clone(), role(key, "", plugin, object)))
+                .collect();
+            for (key, role) in roles {
+                let normalized = object
+                    .get(&key)
+                    .and_then(Value::as_str)
+                    .and_then(opaque_hex)
+                    .unwrap_or_else(|| palette_color(&Value::Null, role).to_string());
+                object.insert(key, Value::String(normalized));
+            }
+        }
+    }
+}
+
+/// Convert common CSS color forms without broadening the consent API contract.
+/// Context-dependent expressions cannot be resolved during a database update;
+/// callers use a valid role default for those expressions.
+fn opaque_hex(color: &str) -> Option<String> {
+    let color = color.trim().to_ascii_lowercase();
+    if let Some(hex) = color.strip_prefix('#') {
+        if !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+            return None;
+        }
+        return match hex.len() {
+            3 | 4 => Some(format!(
+                "#{}",
+                hex.chars()
+                    .take(3)
+                    .flat_map(|ch| [ch, ch])
+                    .collect::<String>()
+            )),
+            6 | 8 => Some(format!("#{}", &hex[..6])),
+            _ => None,
+        };
+    }
+    let named = match color.as_str() {
+        "black" => "#000000",
+        "silver" => "#c0c0c0",
+        "gray" | "grey" => "#808080",
+        "white" => "#ffffff",
+        "maroon" => "#800000",
+        "red" => "#ff0000",
+        "purple" => "#800080",
+        "fuchsia" | "magenta" => "#ff00ff",
+        "green" => "#008000",
+        "lime" => "#00ff00",
+        "olive" => "#808000",
+        "yellow" => "#ffff00",
+        "navy" => "#000080",
+        "blue" => "#0000ff",
+        "teal" => "#008080",
+        "aqua" | "cyan" => "#00ffff",
+        "orange" => "#ffa500",
+        "pink" => "#ffc0cb",
+        "rebeccapurple" => "#663399",
+        _ => "",
+    };
+    if !named.is_empty() {
+        return Some(named.to_string());
+    }
+    let (function, arguments) = color.split_once('(')?;
+    let arguments = arguments.strip_suffix(')')?;
+    let parts: Vec<_> = arguments
+        .split(|ch: char| ch == ',' || ch == '/' || ch.is_ascii_whitespace())
+        .filter(|part| !part.is_empty())
+        .collect();
+    if parts.len() < 3 {
+        return None;
+    }
+    fn number(value: &str) -> Option<f64> {
+        value.parse::<f64>().ok().filter(|value| value.is_finite())
+    }
+    fn percent(value: &str) -> Option<f64> {
+        number(value.strip_suffix('%')?).map(|value| (value / 100.0).clamp(0.0, 1.0))
+    }
+    fn byte(value: f64) -> u8 {
+        (value.clamp(0.0, 1.0) * 255.0).round() as u8
+    }
+    let channels = match function {
+        "rgb" | "rgba" => {
+            let component = |value: &str| {
+                if value.ends_with('%') {
+                    percent(value)
+                } else {
+                    number(value).map(|value| (value / 255.0).clamp(0.0, 1.0))
+                }
+            };
+            [
+                component(parts[0])?,
+                component(parts[1])?,
+                component(parts[2])?,
+            ]
+        }
+        "hsl" | "hsla" => {
+            let hue = parts[0];
+            let degrees = if let Some(value) = hue.strip_suffix("turn") {
+                number(value)? * 360.0
+            } else if let Some(value) = hue.strip_suffix("grad") {
+                number(value)? * 0.9
+            } else if let Some(value) = hue.strip_suffix("rad") {
+                number(value)?.to_degrees()
+            } else {
+                number(hue.strip_suffix("deg").unwrap_or(hue))?
+            };
+            let hue = degrees.rem_euclid(360.0) / 60.0;
+            let saturation = percent(parts[1])?;
+            let lightness = percent(parts[2])?;
+            let chroma = (1.0 - (2.0 * lightness - 1.0).abs()) * saturation;
+            let secondary = chroma * (1.0 - (hue.rem_euclid(2.0) - 1.0).abs());
+            let channels = match hue as u8 {
+                0 => [chroma, secondary, 0.0],
+                1 => [secondary, chroma, 0.0],
+                2 => [0.0, chroma, secondary],
+                3 => [0.0, secondary, chroma],
+                4 => [secondary, 0.0, chroma],
+                _ => [chroma, 0.0, secondary],
+            };
+            channels.map(|channel| channel + lightness - chroma / 2.0)
+        }
+        _ => return None,
+    };
+    Some(format!(
+        "#{:02x}{:02x}{:02x}",
+        byte(channels[0]),
+        byte(channels[1]),
+        byte(channels[2])
+    ))
 }
 
 fn apply_object(
@@ -193,7 +352,16 @@ fn apply_object(
             }
             let roles: Vec<_> = object
                 .iter()
-                .filter(|(k, v)| color_key(k) && v.as_str().is_some_and(|s| !s.is_empty()))
+                .filter(|(k, v)| {
+                    color_key(k)
+                        && accepts_color(schema, k)
+                        && v.as_str().is_some_and(|s| {
+                            !s.is_empty()
+                                && !(plugin == "container"
+                                    && k.to_ascii_lowercase().contains("background")
+                                    && (has_gradient(s) || has_background_image(s)))
+                        })
+                })
                 .map(|(key, _)| (key.clone(), role(key, path, plugin, object)))
                 .collect();
             for (key, role) in roles {
@@ -208,11 +376,7 @@ fn apply_object(
                 {
                     // Keep the gradient mode, replacing its authored colors with
                     // the site's primary and secondary colors.
-                    *value = Value::String(format!(
-                        "linear-gradient(135deg, {} 0%, {} 100%)",
-                        palette_color(colors, "primary"),
-                        palette_color(colors, "secondary")
-                    ));
+                    *value = Value::String(palette_gradient(colors));
                 } else if let Some(html) = value.as_str().filter(|s| s.contains('<')) {
                     // Only inspect HTML-bearing content fields. URLs, scripts,
                     // identifiers and arbitrary unknown string fields stay intact.
@@ -226,6 +390,8 @@ fn apply_object(
                             | "subtitle"
                             | "heading"
                             | "body"
+                            | "text_above"
+                            | "text_below"
                     ) {
                         *value = Value::String(recolor_rich_text(html, colors));
                     }
@@ -261,11 +427,25 @@ pub(crate) fn apply_layout(layout: &mut Value, colors: &Value) {
                 if let Some(properties) = props.as_object_mut() {
                     for (name, value) in properties {
                         if let Some(css) = value.as_str().filter(|s| !s.is_empty()) {
-                            if matches!(name.as_str(), "background" | "background-color") {
-                                if !css.contains("url(") {
-                                    *value = Value::String(
-                                        palette_color(colors, "background").to_string(),
-                                    );
+                            if matches!(
+                                name.as_str(),
+                                "background"
+                                    | "background-color"
+                                    | "backgroundColor"
+                                    | "background-image"
+                                    | "backgroundImage"
+                            ) {
+                                if !has_background_image(css) {
+                                    if has_gradient(css) {
+                                        *value = Value::String(palette_gradient(colors));
+                                    } else if !matches!(
+                                        name.as_str(),
+                                        "background-image" | "backgroundImage"
+                                    ) {
+                                        *value = Value::String(
+                                            palette_color(colors, "background").to_string(),
+                                        );
+                                    }
                                 }
                             } else if matches!(
                                 name.as_str(),
@@ -373,6 +553,117 @@ mod tests {
     use serde_json::json;
     fn colors() -> Value {
         json!({"primary":"#123456", "secondary":"#654321", "background":"#fafafa", "surface":"#eeeeee", "text":"#112233", "text_muted":"#445566", "border":"#cccccc", "accent":"#aabbcc"})
+    }
+
+    #[test]
+    fn preserves_color_mode_enums_and_recolors_real_color_fields() {
+        for mode in ["auto", "light", "dark"] {
+            let mut cta = json!({"text_color":mode, "headline_color":"red", "buttons":[{"text_color":"red"}]});
+            apply_component(&mut cta, &colors(), "cta-section");
+            assert_eq!(cta["text_color"], mode);
+            assert_eq!(cta["headline_color"], "#112233");
+            assert_eq!(cta["buttons"][0]["text_color"], "#fafafa");
+        }
+        let mut cta = json!({"headline":"Keep title"});
+        apply_component(&mut cta, &colors(), "cta-section");
+        assert_eq!(cta["text_color"], "auto");
+    }
+
+    #[test]
+    fn retains_container_gradients_and_preserves_background_image_urls() {
+        let mut layout = json!({"root":{"type":"container", "flex":{
+            "backgroundColor":"linear-gradient(red, blue)", "gap":"16px"
+        }, "style":{
+            "background":"radial-gradient(red, blue)",
+            "background-image":"conic-gradient(red, blue)",
+            "backgroundImage":"URL(/images/red.png)",
+            "padding":"20px"
+        }, "children":[{"type":"container", "flex":{"backgroundColor":"url(/pink.png)"}, "style":{"background":"url(/bg.png) center/cover no-repeat"}}]}});
+        apply_layout(&mut layout, &colors());
+        let gradient = palette_gradient(&colors());
+        assert_eq!(layout["root"]["flex"]["backgroundColor"], gradient);
+        assert_eq!(layout["root"]["style"]["background"], gradient);
+        assert_eq!(layout["root"]["style"]["background-image"], gradient);
+        assert_eq!(
+            layout["root"]["style"]["backgroundImage"],
+            "URL(/images/red.png)"
+        );
+        assert_eq!(layout["root"]["style"]["padding"], "20px");
+        assert_eq!(
+            layout["root"]["children"][0]["flex"]["backgroundColor"],
+            "url(/pink.png)"
+        );
+        assert_eq!(
+            layout["root"]["children"][0]["style"]["background"],
+            "url(/bg.png) center/cover no-repeat"
+        );
+    }
+
+    #[test]
+    fn recolors_video_rich_text_preserving_content_links_and_raw_html() {
+        let mut video = json!({"text_above":"<p style='color:red'><a href='/red'>Above</a></p>", "text_below":"<p style='background-color:blue'>Below</p>", "video_url":"https://example.com/red"});
+        apply_component(&mut video, &colors(), "video-embed");
+        assert!(
+            video["text_above"]
+                .as_str()
+                .unwrap()
+                .contains("color: #112233")
+        );
+        assert!(
+            video["text_above"]
+                .as_str()
+                .unwrap()
+                .contains("href='/red'>Above</a>")
+        );
+        assert!(
+            video["text_below"]
+                .as_str()
+                .unwrap()
+                .contains("background-color: #fafafa")
+        );
+        assert_eq!(video["video_url"], "https://example.com/red");
+        let mut raw = json!({"text_above":"<p style='color:red'>Above</p>"});
+        let original = raw.clone();
+        apply_component(&mut raw, &colors(), "raw-html");
+        assert_eq!(raw, original);
+    }
+
+    #[test]
+    fn consent_palette_stays_within_opaque_hex_api_contract() {
+        for (input, expected) in [
+            ("#AbC", "#aabbcc"),
+            ("#abc4", "#aabbcc"),
+            ("#12345680", "#123456"),
+            ("red", "#ff0000"),
+            ("rgb(10, 20, 30)", "#0a141e"),
+            ("rgba(100%, 0%, 0%, .5)", "#ff0000"),
+            ("rgb(0 255 0 / 25%)", "#00ff00"),
+            ("hsl(240, 100%, 50%)", "#0000ff"),
+            ("hsla(.5turn 100% 50% / .2)", "#00ffff"),
+        ] {
+            assert_eq!(opaque_hex(input).as_deref(), Some(expected), "{input}");
+        }
+        let palette = json!({"primary":"rgb(10,20,30)", "background":"#fff", "text":"hsl(240,100%,50%)", "border":"var(--border)", "surface":"color(display-p3 1 0 0)"});
+        let mut consent = json!({"title":"Original title", "primary_color":"red", "background_color":"blue", "text_color":"red", "border_color":"red", "secondary_color":"red", "revision":4});
+        apply_component(&mut consent, &palette, "cookie-consent");
+        assert_eq!(consent["primary_color"], "#0a141e");
+        assert_eq!(consent["background_color"], "#ffffff");
+        assert_eq!(consent["text_color"], "#0000ff");
+        // Context-dependent/unsupported expressions use valid role defaults.
+        assert_eq!(consent["border_color"], "#e2e8f0");
+        assert_eq!(consent["secondary_color"], "#f8fafc");
+        assert_eq!(consent["title"], "Original title");
+        assert_eq!(consent["revision"], 4);
+        for (key, value) in consent.as_object().unwrap() {
+            if color_key(key) {
+                let value = value.as_str().unwrap();
+                assert_eq!(value.len(), 7, "{key}");
+                assert!(
+                    value.starts_with('#')
+                        && value[1..].bytes().all(|byte| byte.is_ascii_hexdigit())
+                );
+            }
+        }
     }
 
     #[test]

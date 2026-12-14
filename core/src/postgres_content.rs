@@ -111,17 +111,31 @@ impl ContentRepository for PostgresDatabase {
 
     fn update_page_full(&self, id: &str, path: Option<&str>, layout: &Value) -> Result<u64> {
         self.block_on(async {
-            Ok(sqlx::query(
-                "UPDATE pages
-                 SET path = COALESCE($2, path), layout = $3, updated_at = $4
-                 WHERE id = $1",
+            let row = sqlx::query(
+                "WITH current AS MATERIALIZED (
+                     SELECT id, layout FROM pages WHERE id = $1 FOR UPDATE
+                 ), updated AS (
+                     UPDATE pages SET path = COALESCE($2, pages.path),
+                         layout = $3, updated_at = $4
+                     FROM current
+                     WHERE pages.id = current.id
+                       AND (current.layout -> '_site_palette_revision')
+                           IS NOT DISTINCT FROM ($3::jsonb -> '_site_palette_revision')
+                     RETURNING pages.id
+                 )
+                 SELECT (SELECT count(*) FROM updated) AS affected,
+                        EXISTS (SELECT 1 FROM current) AS present",
             )
             .bind(id)
             .bind(path)
             .bind(layout)
             .bind(chrono::Utc::now().timestamp())
-            .execute(self.pool())
-            .await?.rows_affected())
+            .fetch_one(self.pool()).await?;
+            let affected: i64 = row.get("affected");
+            if affected == 0 && row.get::<bool, _>("present") {
+                return Err(crate::settings_repository::StaleSitePalette.into());
+            }
+            Ok(affected as u64)
         })
     }
 
@@ -139,12 +153,16 @@ impl ContentRepository for PostgresDatabase {
                          layout = $3, updated_at = $4
                      FROM current
                      WHERE pages.id = current.id
+                       AND (current.layout -> '_site_palette_revision')
+                           IS NOT DISTINCT FROM ($3::jsonb -> '_site_palette_revision')
                        AND (current.layout #> '{localization,site_elements}')
                            IS NOT DISTINCT FROM $5::jsonb
                      RETURNING pages.id
                  )
                  SELECT (SELECT count(*) FROM updated) AS affected,
-                        EXISTS (SELECT 1 FROM current) AS present",
+                        EXISTS (SELECT 1 FROM current) AS present,
+                        (SELECT (layout -> '_site_palette_revision')
+                            IS DISTINCT FROM ($3::jsonb -> '_site_palette_revision') FROM current) AS stale_palette",
             )
             .bind(id)
             .bind(path)
@@ -154,6 +172,9 @@ impl ContentRepository for PostgresDatabase {
             .fetch_one(self.pool()).await?;
             let affected: i64 = row.get("affected");
             if affected == 0 && row.get::<bool, _>("present") {
+                if row.get::<bool, _>("stale_palette") {
+                    return Err(crate::settings_repository::StaleSitePalette.into());
+                }
                 return Err(crate::content_repository::ProtectedSiteElementsChanged.into());
             }
             Ok(affected as u64)

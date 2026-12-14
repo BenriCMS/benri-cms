@@ -903,6 +903,7 @@ pub async fn put_theme_color_overrides(
     }) {
         return Err(StatusCode::BAD_REQUEST);
     }
+    let _theme_guard = state.theme_registry.lock_site_palette().await;
     let theme = state.theme_registry.get_active_theme().await
         .ok_or(StatusCode::CONFLICT)?;
     let source = serde_json::to_value(&theme.config.colors)
@@ -922,6 +923,7 @@ pub async fn put_theme_color_overrides(
 pub async fn delete_theme_color_overrides(
     State(state): State<AppState>,
 ) -> Result<Json<Value>, StatusCode> {
+    let _theme_guard = state.theme_registry.lock_site_palette().await;
     let theme = state.theme_registry.get_active_theme().await
         .ok_or(StatusCode::CONFLICT)?;
     let colors = serde_json::to_value(&theme.config.colors)
@@ -2703,7 +2705,8 @@ fn page_write_result(result: anyhow::Result<u64>) -> Result<(), StatusCode> {
     match result {
         Ok(0) => Err(StatusCode::NOT_FOUND),
         Ok(_) => Ok(()),
-        Err(error) if error.is::<crate::content_repository::ProtectedSiteElementsChanged>() => Err(StatusCode::CONFLICT),
+        Err(error) if error.is::<crate::content_repository::ProtectedSiteElementsChanged>()
+            || error.is::<crate::settings_repository::StaleSitePalette>() => Err(StatusCode::CONFLICT),
         Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
     }
 }
@@ -2778,6 +2781,9 @@ pub async fn update_page(
         .get_page(&id)
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
         .ok_or(StatusCode::NOT_FOUND)?;
+    if saved.1.get("_site_palette_revision") != layout.get("_site_palette_revision") {
+        return Err(StatusCode::CONFLICT);
+    }
     if !can_write_page_site_elements(&user.role, layout, Some(&saved.1)) {
         return Err(StatusCode::FORBIDDEN);
     }
@@ -2951,7 +2957,8 @@ pub async fn put_site_elements(
         save_site_element(&*state.settings_db, SITE_NAVIGATION_SETTING, navigation, only_if_missing)
             .map_err(|e| {
                 tracing::error!("put_site_elements navigation: {}", e);
-                StatusCode::INTERNAL_SERVER_ERROR
+                if e.is::<crate::settings_repository::StaleSitePalette>() { StatusCode::CONFLICT }
+                else { StatusCode::INTERNAL_SERVER_ERROR }
             })?;
     }
 
@@ -2959,7 +2966,8 @@ pub async fn put_site_elements(
         save_site_element(&*state.settings_db, SITE_FOOTER_SETTING, footer, only_if_missing)
             .map_err(|e| {
                 tracing::error!("put_site_elements footer: {}", e);
-                StatusCode::INTERNAL_SERVER_ERROR
+                if e.is::<crate::settings_repository::StaleSitePalette>() { StatusCode::CONFLICT }
+                else { StatusCode::INTERNAL_SERVER_ERROR }
             })?;
     }
 
@@ -2980,7 +2988,14 @@ pub(crate) fn save_site_element(
     if only_if_missing {
         settings.compare_and_set_setting(key, None, &raw)?;
     } else {
-        settings.set_setting(key, &raw)?;
+        let current = settings.get_setting(key)?;
+        let saved: Option<Value> = current.as_deref().map(serde_json::from_str).transpose()?;
+        if saved.as_ref().and_then(|v| v.get("_site_palette_revision")) != value.get("_site_palette_revision") {
+            return Err(crate::settings_repository::StaleSitePalette.into());
+        }
+        if !settings.compare_and_set_setting(key, current.as_deref(), &raw)? {
+            return Err(crate::settings_repository::StaleSitePalette.into());
+        }
     }
     Ok(())
 }
@@ -3386,6 +3401,19 @@ mod cookie_consent_tests {
     }
 
     #[test]
+    fn copied_palette_colors_allow_unrelated_consent_settings_edits() {
+        for palette in [
+            json!({"primary":"#abc", "background":"#fff8", "text":"rgb(1, 2, 3)", "text_muted":"hsl(240, 100%, 50%)", "border":"var(--custom-border)", "surface":"navy"}),
+            json!({"primary":"rgba(255, 0, 0, 0.5)", "background":"#12345678", "text":"black", "text_muted":"currentColor", "border":"transparent", "surface":"#eee"}),
+        ] {
+            let mut settings = cookie_consent_defaults();
+            crate::site_palette::apply_component(&mut settings, &palette, "cookie-consent");
+            settings["title"] = json!("A later unrelated banner edit");
+            assert!(valid_cookie_consent_settings(&settings), "{settings}");
+        }
+    }
+
+    #[test]
     fn default_cookie_consent_settings_are_valid() {
         assert!(valid_cookie_consent_settings(&cookie_consent_defaults()));
     }
@@ -3594,6 +3622,7 @@ mod page_write_result_tests {
     fn save_success_requires_an_affected_row_and_conflicts_are_distinct() {
         assert_eq!(page_write_result(Ok(1)), Ok(()));
         assert_eq!(page_write_result(Ok(0)), Err(StatusCode::NOT_FOUND));
+        assert_eq!(page_write_result(Err(crate::settings_repository::StaleSitePalette.into())), Err(StatusCode::CONFLICT));
         assert_eq!(page_write_result(Err(crate::content_repository::ProtectedSiteElementsChanged.into())), Err(StatusCode::CONFLICT));
         assert_eq!(page_write_result(Err(anyhow::anyhow!("database unavailable"))), Err(StatusCode::INTERNAL_SERVER_ERROR));
     }
