@@ -172,7 +172,7 @@ describe('current blog publishing controls', () => {
     await click(button('Open scheduler'));
     await input(query<HTMLInputElement>('input[type="datetime-local"]'), '2099-12-01T10:30');
     expect(latest.status).toBe('scheduled');
-    expect(latest.published_at).toContain('2099-12-01');
+    expect(latest.published_at).toBe(new Date('2099-12-01T10:30').toISOString());
     await click(button('Schedule'));
     expect(save.mock.calls[0][0].status).toBe('scheduled');
     await input(query<HTMLInputElement>('input[type="datetime-local"]'), '');

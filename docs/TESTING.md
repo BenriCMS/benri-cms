@@ -256,8 +256,8 @@ and demo-manager regressions, and builds the documentation website. These steps
 exercise generated output and local tooling, not Docker startup or live hosting.
 
 The separate `.github/workflows/builder.yml` workflow uses Node.js 22, installs
-Builder dependencies with `npm ci`, runs its Vitest suite with the 70% coverage
-gate, and runs its production
+Builder dependencies with `npm ci`, runs its Vitest suite with coverage thresholds
+of 90% for lines/statements and 85% for functions/branches, and runs its production
 build including TypeScript checking. It runs on pull requests and pushes to
 `main` or `postgres-database`, with read-only repository permissions and no secrets.
 

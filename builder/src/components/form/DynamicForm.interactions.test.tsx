@@ -174,6 +174,29 @@ describe('form array and preference updates', () => {
     await act(async () => { resolve({ custom_font: { family: 'Late font' } }); await Promise.resolve(); });
     expect(host.textContent).toBe('Different editor');
   });
+  it('retains the current custom font when an earlier uiConfig request finishes later', async () => {
+    let resolveFirst!: (value: any) => void;
+    let resolveSecond!: (value: any) => void;
+    const request = vi.spyOn(themesApi, 'getActiveConfig')
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveFirst = resolve; }))
+      .mockImplementationOnce(() => new Promise((resolve) => { resolveSecond = resolve; }));
+    const schema = { properties: { font_family: { type: 'string' } } };
+    const data = { font_family: 'inherit' };
+    const onChange = vi.fn();
+    act(() => root.render(<DynamicForm schema={schema} uiConfig={{ fields: { font_family: { type: 'font-select' } } }} data={data} onChange={onChange} />));
+    expect(request).toHaveBeenCalledOnce();
+    const select = host.querySelector('select')!;
+    act(() => root.render(<DynamicForm schema={schema} uiConfig={{ fields: { font_family: { type: 'font-select', label: 'Updated font' } } }} data={data} onChange={onChange} />));
+    expect(host.querySelector('select')).toBe(select);
+    expect(request).toHaveBeenCalledTimes(2);
+    await act(async () => { resolveSecond({ custom_font: { family: 'Current custom font' } }); });
+    const labels = () => [...host.querySelector('select')!.options].map((option) => option.textContent);
+    expect(labels()).toContain('Current custom font');
+    await act(async () => { resolveFirst({ custom_font: { family: 'Stale custom font' } }); });
+    expect(labels()).toContain('Current custom font');
+    expect(labels()).not.toContain('Stale custom font');
+    expect(onChange).not.toHaveBeenCalled();
+  });
   it('updates nested media and icons without replacing their parent data', () => {
     const entry = { label: 'Parent', children: [{ image_url: '/old.png', icon: 'star', label: 'Child' }] };
     const onChange = mount({ entries: { type: 'array', items: { type: 'object', properties: { label: { type: 'string' }, children: { type: 'array', items: { type: 'object', properties: { image_url: { type: 'string' }, icon: { type: 'string' }, label: { type: 'string' } } } } } } } }, { entries: [entry], title: 'Saved' });
