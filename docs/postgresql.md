@@ -76,7 +76,7 @@ Run the plugin registry and JSONB record contract:
 
 ```text
 CMS_TEST_POSTGRES_URL=postgres://cms:password@localhost:5432/cms_test \
-cargo test --manifest-path core/Cargo.toml postgres_plugin_contract -- --ignored
+cargo test --manifest-path core/Cargo.toml postgres_plugin_contract -- --ignored --test-threads=1
 ```
 
 Run the settings contract with:

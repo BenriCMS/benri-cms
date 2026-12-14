@@ -14,7 +14,9 @@ jobs:
       fail-fast: false
       matrix:
         postgres: ["15", "16", "17"]
-    runs-on: ubuntu-latest
+    # Keep runtime package installation on a fixed LTS image as latest migrates.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     services:
       postgres:
         image: postgres:${{ matrix.postgres }}
@@ -59,7 +61,20 @@ jobs:
                           '--include-ignored', '--nocapture'], check=True)
           PY
       - name: PostgreSQL contracts
+        timeout-minutes: 10
         run: bash scripts/test-postgres.sh
+      - name: Install Core coverage tooling
+        id: coverage_tools
+        if: matrix.postgres == '16'
+        continue-on-error: true
+        run: |
+          rustup component add llvm-tools-preview --toolchain 1.88.0
+          cargo install cargo-llvm-cov --version 0.9.4 --locked
+      - name: Enforce Core production line coverage
+        id: core_coverage
+        if: matrix.postgres == '16' && steps.coverage_tools.outcome == 'success'
+        continue-on-error: true
+        run: bash scripts/test-core-coverage.sh --with-postgres
       - name: PostgreSQL HTTP and restart smoke test
         if: matrix.postgres == '16'
         run: bash scripts/smoke-postgres.sh
@@ -80,3 +95,15 @@ jobs:
       - name: Cookie consent PostgreSQL lifecycle tests
         if: matrix.postgres == '16'
         run: python3 scripts/test-cookie-consent.py
+      # Coverage cannot suppress runtime verification, but it must still fail
+      # the existing matrix check after those independent checks have run.
+      - name: Enforce Core coverage result
+        if: always() && matrix.postgres == '16'
+        env:
+          COVERAGE_TOOLS_OUTCOME: ${{ steps.coverage_tools.outcome }}
+          COVERAGE_OUTCOME: ${{ steps.core_coverage.outcome }}
+        run: |
+          if [[ "$COVERAGE_TOOLS_OUTCOME" != success || "$COVERAGE_OUTCOME" != success ]]; then
+            echo "::error::Core coverage tooling or the 85% line coverage check did not pass. See the coverage steps above."
+            exit 1
+          fi
