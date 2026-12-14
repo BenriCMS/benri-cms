@@ -99,3 +99,6 @@ pub(crate) async fn check_palette_revision(
     }
     Ok(())
 }
+#[cfg(test)]
+#[path = "postgres/connection_tests.rs"]
+mod connection_tests;

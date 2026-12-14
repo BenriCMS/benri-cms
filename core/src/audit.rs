@@ -178,3 +178,11 @@ fn truncate(value: &str, max: usize) -> String {
 fn nonempty(value: Option<&str>) -> Option<&str> {
     value.map(str::trim).filter(|value| !value.is_empty())
 }
+
+#[cfg(test)]
+#[path = "audit_tests.rs"]
+mod tests;
+
+#[cfg(test)]
+#[path = "audit_handler_tests.rs"]
+mod handler_tests;

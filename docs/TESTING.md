@@ -47,7 +47,7 @@ coverage command before the production build. Keep the source scope intact when
 adding tests; use uncovered lines and callbacks to prioritize behavior that lacks
 coverage.
 
-Core unit tests are inline `#[cfg(test)]` modules, including routing,
+Core unit tests use `#[cfg(test)]` modules backed by separate test files, including routing,
 authorization policy, theme behavior, renderer helpers and native/WASM backend
 integration. `core/src/builtin_tests.rs` exercises Renderer with test
 repositories, empty plugin artifacts, script/consent policy and an external WAT
@@ -70,6 +70,44 @@ This isolated fixture does not establish a live Builder save/reload flow.
 Some plugin source expects generated `src/bindings.rs`; from a clean checkout
 build that component with `cargo component` first, following the
 [plugin guide](../plugins/README.md). A native block needs no WASM build.
+
+## Core coverage
+
+Install coverage tools for the pinned Rust compiler before collecting a report:
+
+```bash
+rustup component add llvm-tools-preview --toolchain 1.88.0
+cargo install cargo-llvm-cov --version 0.9.4 --locked
+CMS_TEST_POSTGRES_URL='postgres://cms:password@127.0.0.1:5432/cms_test' \
+  bash scripts/test-core-coverage.sh --with-postgres
+```
+
+Use a disposable database: the PostgreSQL contracts truncate their fixture
+tables. The script starts a fresh profile collection, runs unit tests and the
+ignored PostgreSQL repository, starter initialization and application startup
+contracts, merges their profiles, and fails below 85% line
+coverage. HTML and JSON summary reports are written under `core/coverage`.
+Pass `--offline` when the dependencies are already cached. Omit
+`--with-postgres` for a unit-only report; the same 85% threshold still applies.
+
+The scope is production `benri-core` source, including HTTP handlers, startup,
+repositories and native renderers. Test modules live in separate `*_tests.rs`
+or `tests.rs` files and are excluded along with `test_support.rs`. Test code
+must not inflate the production percentage. Shared crates and external plugin
+Rust/WASM implementations are separate coverage scopes.
+
+The PostgreSQL 16 CI job runs this combined unit/database coverage command and
+enforces the 85% production line threshold. Coverage failures are retained and
+made fatal by a final gate after runtime verification, so a tooling or coverage
+failure cannot skip HTTP restart, authentication or cookie-consent checks.
+PostgreSQL 15 and 17 retain their ordinary unit and database contract checks.
+The contract step is limited to 10 minutes; startup subprocesses have individual
+deadlines and fixture database lock/statement timeouts.
+
+Add `--with-wasm` to include the two ignored homepage/navigation fixtures after
+building the components listed in their test annotations. The root-only image
+conversion test remains a separate runtime check. Missing tools, denied sockets,
+database access or unavailable components are blockers, not passing coverage.
 
 ## Contribution rules and Git hooks
 
@@ -151,7 +189,7 @@ export CMS_TEST_POSTGRES_URL='postgres://cms:password@127.0.0.1:5432/cms_test'
 bash scripts/test-postgres.sh
 ```
 
-This wrapper runs `postgres_security_contract`, `postgres_content_contract`,
+This wrapper runs the `postgres_security::` contracts, `postgres_content_contract`,
 `postgres_plugin_contract`, and `postgres_settings_contract` serially with
 `--ignored --test-threads=1`. Tests are in the matching `core/src/postgres_*.rs`
 modules; there is currently no `core/tests/` integration-test directory.

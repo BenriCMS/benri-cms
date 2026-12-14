@@ -5,11 +5,6 @@ set -euo pipefail
 
 cd "$(dirname "$0")/../core"
 
-for contract in \
-  postgres_security_contract \
-  postgres_content_contract \
-  postgres_plugin_contract \
-  postgres_settings_contract
-do
-  cargo test "$contract" -- --ignored --test-threads=1
-done
+# Include repository, starter initialization and application startup contracts.
+# Serial execution keeps fixtures that truncate tables from overlapping.
+cargo test --locked postgres_ -- --ignored --test-threads=1
