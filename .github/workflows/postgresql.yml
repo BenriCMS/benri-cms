@@ -60,6 +60,14 @@ jobs:
           PY
       - name: PostgreSQL contracts
         run: bash scripts/test-postgres.sh
+      - name: Install Core coverage tooling
+        if: matrix.postgres == '16'
+        run: |
+          rustup component add llvm-tools-preview --toolchain 1.88.0
+          cargo install cargo-llvm-cov --version 0.9.4 --locked
+      - name: Enforce Core production line coverage
+        if: matrix.postgres == '16'
+        run: bash scripts/test-core-coverage.sh --with-postgres
       - name: PostgreSQL HTTP and restart smoke test
         if: matrix.postgres == '16'
         run: bash scripts/smoke-postgres.sh
