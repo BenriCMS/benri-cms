@@ -11,7 +11,7 @@ vi.mock('../../api/client', async importOriginal => { const client = await impor
 vi.mock('../../i18n', async importOriginal => ({ ...await importOriginal<typeof import('../../i18n')>(), useI18n: () => locale }));
 vi.mock('../../contexts/ThemeContext', () => ({ useTheme: () => ({ themeRevision: 1, themeColors: {} }) }));
 vi.mock('../../contexts/AdminPreferencesContext', () => ({ useAdminPreferences: () => ({ resolvedColorMode: 'light' }) }));
-vi.mock('../form/RichTextEditor', () => ({ default: () => <div data-rich-text-editor /> }));
+vi.mock('../form/RichTextEditor', () => ({ default: ({ value, onChange }: { value: string; onChange: (value: string) => void }) => <textarea data-rich-text-editor value={value} onChange={event => onChange(event.target.value)} /> }));
 
 let host: HTMLDivElement;
 let root: Root;
@@ -310,5 +310,105 @@ describe('LayoutCanvas additional inline text', () => {
     expect(view.onFooterDataChange).toHaveBeenCalledWith({ logo_text: 'Updated', copyright_text: 'Kept' });
     act(() => { element.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })); element.textContent = 'Discard'; element.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); });
     expect(view.onFooterDataChange).toHaveBeenCalledTimes(1); expect(element.textContent).toBe('Updated');
+  });
+});
+
+function changeTextarea(element: HTMLTextAreaElement, value: string) {
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(element, value);
+    element.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
+
+describe('LayoutCanvas rich content editing boundaries', () => {
+  it('opens an empty text block for editing and preserves its other fields when its HTML changes', async () => {
+    const data = { content: '<p><br></p>', color: '#123456' };
+    const view = await mount('text-block', '', data, { selectedNodeId: 'block-1' });
+    const placeholder = host.querySelector('.text-block-empty-placeholder')!;
+    act(() => placeholder.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+    expect(view.onNodeSelect).toHaveBeenCalledWith('block-1');
+    const editor = host.querySelector<HTMLTextAreaElement>('[data-rich-text-editor]')!;
+    expect(editor.value).toBe('<p><br></p>');
+    changeTextarea(editor, '<p>Written text</p>');
+    expect(view.onBlockUpdate).toHaveBeenCalledWith('block-1', { ...data, content: '<p>Written text</p>' });
+    click(host.querySelector('.layout-block-rich-text-editor-save'));
+    expect(host.querySelector('[data-rich-text-editor]')).toBeNull();
+  });
+
+  it('opens a populated text block from rendered markup and keeps editing gestures inside the editor', async () => {
+    const view = await mount('text-block', '<div data-text-block-editable="content"><p>Original</p></div>', { content: '<p>Original</p>' }, { selectedNodeId: 'block-1' });
+    act(() => view.shadow.querySelector('[data-text-block-editable]')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+    const editor = host.querySelector('.layout-block-rich-text-editor')!;
+    const outerGesture = vi.fn(); window.addEventListener('keydown', outerGesture);
+    await act(async () => {
+      editor.dispatchEvent(new KeyboardEvent('keyup', { key: 'a', bubbles: true }));
+      editor.dispatchEvent(new KeyboardEvent('keypress', { key: 'a', charCode: 97, bubbles: true }));
+      editor.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      editor.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+      editor.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      editor.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+      editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    });
+    expect(outerGesture).not.toHaveBeenCalled();
+    expect(host.querySelector('[data-rich-text-editor]')).toBeNull();
+    expect(view.onBlockUpdate).not.toHaveBeenCalled();
+    window.removeEventListener('keydown', outerGesture);
+  });
+
+  it('edits the selected tab content while retaining labels and other tab panels', async () => {
+    const data = { items: [{ label: 'First', content: '<p>One</p>' }, { label: 'Second', content: '<p>Two</p>' }], orientation: 'vertical' };
+    const markup = '<section data-tabs><div data-tabs-list><button data-tab-trigger data-tab-index="0">First</button><button data-tab-trigger data-tab-index="1">Second</button></div><div data-tab-panel data-tab-index="0"><div data-tabs-edit="content">One</div></div><div data-tab-panel data-tab-index="1"><div data-tabs-edit="content">Two</div></div></section>';
+    const view = await mount('tabs', markup, data, { selectedNodeId: 'block-1' });
+    const content = view.shadow.querySelectorAll('[data-tabs-edit="content"]')[1];
+    act(() => content.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })));
+    expect(host.querySelector('.tabs-canvas-content-editor__heading')?.textContent).toContain('Second');
+    const editor = host.querySelector<HTMLTextAreaElement>('[data-rich-text-editor]')!;
+    expect(editor.value).toBe('<p>Two</p>');
+    changeTextarea(editor, '<p>Updated second panel</p>');
+    expect(view.onBlockUpdate).toHaveBeenCalledWith('block-1', { ...data, items: [data.items[0], { label: 'Second', content: '<p>Updated second panel</p>' }] });
+    await act(async () => editor.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })));
+    expect(host.querySelector('[data-rich-text-editor]')).toBeNull();
+  });
+
+  it.each(['Escape', 'Save & close'])('closes a schema-driven inline editor with %s without selecting its parent', async closeWith => {
+    const editablePlugin = { ...plugin('custom'), schema: { type: 'object', properties: { title: { type: 'string', title: 'Title' } } }, ui_config: { inline_editing: true } } as Plugin;
+    const view = await mount('custom', '', { title: 'Original' }, { selectedNodeId: 'block-1', plugins: [editablePlugin] });
+    const field = host.querySelector<HTMLInputElement>('input')!;
+    expect(field.value).toBe('Original');
+    act(() => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field, 'Edited'); field.dispatchEvent(new Event('input', { bubbles: true })); });
+    expect(view.onBlockUpdate).toHaveBeenCalledWith('block-1', { title: 'Edited' });
+    if (closeWith === 'Escape') act(() => field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    else click(host.querySelector('.layout-block-inline-editor-save'));
+    expect(view.onNodeSelect).toHaveBeenCalledWith(null);
+  });
+});
+
+describe('LayoutCanvas Feature Grid card reordering', () => {
+  const markup = '<section class="feature-grid"><article class="feature-grid__item" data-index="0"><h3 data-feature-grid-item-element-key="title">Title</h3><p data-feature-grid-item-element-key="description">Description</p></article><article class="feature-grid__item" data-index="1"><h3 data-feature-grid-item-element-key="title">Other</h3></article></section>';
+  const data = { features: [{ title: 'Title', description: 'Description' }, { title: 'Other', description: 'Other description' }] };
+  function drag(element: HTMLElement, name: string, transfer: DataTransfer) {
+    const event = new Event(name, { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'dataTransfer', { value: transfer }); element.dispatchEvent(event); return event;
+  }
+  it('reorders card content consistently across features and clears drag feedback', async () => {
+    const view = await mount('feature-grid', markup, data);
+    const from = view.shadow.querySelector<HTMLElement>('[data-feature-grid-item-element-key="description"]')!;
+    const target = view.shadow.querySelector<HTMLElement>('[data-feature-grid-item-element-key="title"]')!;
+    const transfer = new DataTransfer();
+    act(() => { drag(from, 'dragstart', transfer); drag(target, 'dragenter', transfer); drag(target, 'dragleave', transfer); drag(target, 'dragover', transfer); drag(target, 'drop', transfer); drag(from, 'dragend', transfer); });
+    expect(view.onBlockUpdate).toHaveBeenCalledWith('block-1', expect.objectContaining({ card_element_order: ['icon', 'description', 'title', 'link'] }));
+    const updated = view.onBlockUpdate.mock.calls[0][1];
+    expect(updated.features[0].element_order).toEqual(updated.features[1].element_order);
+    expect(updated.features[1].title).toBe('Other');
+    expect(target.classList.contains('feature-grid-editor-drop-target')).toBe(false);
+    expect(from.classList.contains('feature-grid-editor-dragging')).toBe(false);
+  });
+  it.each(['not JSON', JSON.stringify({ featureIndex: 1, key: 'description' })])('ignores malformed or foreign-card drag data: %s', async payload => {
+    const view = await mount('feature-grid', markup, data);
+    const target = view.shadow.querySelector<HTMLElement>('[data-feature-grid-item-element-key="title"]')!;
+    const transfer = new DataTransfer(); transfer.setData('application/x-feature-grid-card-element', payload);
+    act(() => { drag(target, 'dragenter', transfer); drag(target, 'drop', transfer); });
+    expect(view.onBlockUpdate).not.toHaveBeenCalled();
+    expect(target.classList.contains('feature-grid-editor-drop-target')).toBe(false);
   });
 });

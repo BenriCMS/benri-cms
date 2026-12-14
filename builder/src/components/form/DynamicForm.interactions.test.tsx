@@ -2,25 +2,30 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Simulate } from 'react-dom/test-utils';
+import { themesApi } from '../../api/client';
 import DynamicForm from './DynamicForm';
 
+const controls = vi.hoisted(() => ({ colors: [] as any[], icons: [] as any[], media: [] as any[] }));
 vi.mock('../../i18n', () => ({ useI18n: () => ({ language: 'en', text: (message: string) => message }) }));
 vi.mock('../../contexts/ThemeContext', () => ({ useTheme: () => ({ themeColors: {} }) }));
 vi.mock('./RichTextEditor', () => ({ default: () => null }));
-vi.mock('./MediaPicker', () => ({ default: () => null }));
-vi.mock('../ui', () => ({ ColorPicker: () => null, GradientPicker: () => null, SpacingControl: () => null, VisualSelect: () => null, IconPicker: () => null }));
+vi.mock('./MediaPicker', () => ({ default: (props: any) => { controls.media.push(props); return null; } }));
+vi.mock('../../utils/fontCatalog', async (importOriginal) => ({ ...(await importOriginal<typeof import('../../utils/fontCatalog')>()), installFontCatalogLink: vi.fn() }));
+vi.mock('../ui', () => ({ ColorPicker: (props: any) => { controls.colors.push(props); return null; }, GradientPicker: () => null, SpacingControl: () => null, VisualSelect: () => null, IconPicker: (props: any) => { controls.icons.push(props); return null; } }));
 vi.mock('../ui/primitives', () => ({ Input: (props: any) => <input {...props} />, Textarea: (props: any) => <textarea {...props} />, NativeSelect: (props: any) => <select {...props} /> }));
 
 let host: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
   (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  controls.colors.length = 0; controls.icons.length = 0; controls.media.length = 0;
   host = document.createElement('div'); document.body.append(host); root = createRoot(host);
 });
-afterEach(() => { act(() => root.unmount()); host.remove(); });
-function mount(properties: any, data: any = {}, fields: any = {}) {
+afterEach(() => { act(() => root.unmount()); host.remove(); vi.restoreAllMocks(); });
+function mount(properties: any, data: any = {}, fields: any = {}, ui: any = {}) {
   const onChange = vi.fn();
-  act(() => root.render(<DynamicForm schema={{ properties }} uiConfig={{ fields }} data={data} onChange={onChange} />));
+  act(() => root.render(<DynamicForm schema={{ properties }} uiConfig={{ fields, ...ui }} data={data} onChange={onChange} />));
   return onChange;
 }
 function click(text: string, index = 0) {
@@ -92,5 +97,110 @@ describe('stateful form interactions', () => {
     const fixed = [...host.querySelectorAll('button')].find((button) => button.textContent?.includes('Fixed'))!;
     act(() => fixed.click());
     expect(onChange).toHaveBeenCalledWith({ position: 'fixed', title: 'Keep' }, { position: 'fixed' });
+  });
+});
+
+
+describe('form array and preference updates', () => {
+  it('moves complete object items and ignores dropping onto the same item', () => {
+    const items = [{ label: 'One', payload: { retained: true } }, { label: 'Two', payload: { retained: false } }];
+    const onChange = mount({ items: { type: 'array', items: { type: 'object', properties: { label: { type: 'string' } } } } }, { items, title: 'Saved' });
+    const handles = host.querySelectorAll('.array-object-drag-handle');
+    const dataTransfer = { effectAllowed: '', dropEffect: '', setData: vi.fn(), getData: () => 'items:0' };
+    act(() => Simulate.dragStart(handles[0], { dataTransfer } as any));
+    expect(dataTransfer.setData).toHaveBeenCalledWith('text/plain', 'items:0');
+    const rows = host.querySelectorAll('.array-object-item');
+    act(() => Simulate.drop(rows[0], { dataTransfer } as any));
+    expect(onChange).not.toHaveBeenCalled();
+    act(() => Simulate.dragStart(handles[0], { dataTransfer } as any));
+    act(() => { Simulate.dragOver(rows[1], { dataTransfer } as any); Simulate.dragEnter(rows[1], { dataTransfer } as any); });
+    expect(rows[1].className).toContain('drop-target');
+    act(() => Simulate.drop(rows[1], { dataTransfer } as any));
+    expect(onChange).toHaveBeenLastCalledWith({ items: [items[1], items[0]], title: 'Saved' }, { items: [items[1], items[0]] });
+    act(() => Simulate.dragEnd(handles[0], { dataTransfer } as any));
+    expect([...rows].every((row) => !row.className.includes('dragging'))).toBe(true);
+  });
+  it('ignores a foreign drag before a form array drag starts', () => {
+    const items = [{ label: 'One' }, { label: 'Two' }];
+    const onChange = mount({ items: { type: 'array', items: { type: 'object', properties: { label: { type: 'string' } } } } }, { items });
+    const row = host.querySelector('.array-object-item')!;
+    const dataTransfer = { dropEffect: 'none' };
+    act(() => { Simulate.dragOver(row, { dataTransfer } as any); Simulate.dragEnter(row, { dataTransfer } as any); Simulate.drop(row, { dataTransfer } as any); });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(dataTransfer.dropEffect).toBe('none');
+  });
+  it('updates ordinary checkbox fields in both directions', () => {
+    const onChange = mount({ enabled: { type: 'boolean' } }, { enabled: false, title: 'Saved' });
+    const input = host.querySelector('input[type="checkbox"]')!;
+    act(() => Simulate.change(input, { target: { checked: true } } as any));
+    expect(onChange).toHaveBeenLastCalledWith({ enabled: true, title: 'Saved' }, { enabled: true });
+    act(() => Simulate.change(input, { target: { checked: false } } as any));
+    expect(onChange).toHaveBeenLastCalledWith({ enabled: false, title: 'Saved' }, { enabled: false });
+  });
+  it('updates boolean switch fields through their accessible control', () => {
+    const onChange = mount({ enabled: { type: 'boolean', description: 'Toggle this option' } }, { enabled: false, title: 'Saved' }, { enabled: { type: 'switch' } });
+    const control = host.querySelector<HTMLElement>('[role="switch"]')!;
+    expect(control).not.toBeNull();
+    act(() => control.click());
+    expect(onChange).toHaveBeenCalledWith({ enabled: true, title: 'Saved' }, { enabled: true });
+  });
+  it('emits color changes while retaining authored values', () => {
+    const onChange = mount({ text_color: { type: 'string' } }, { text_color: '#000000', title: 'Saved' });
+    act(() => controls.colors[0].onChange('#abcdef'));
+    expect(onChange).toHaveBeenCalledWith({ text_color: '#abcdef', title: 'Saved' }, { text_color: '#abcdef' });
+  });
+  it('loads a custom site font and saves its font stack', async () => {
+    vi.spyOn(themesApi, 'getActiveConfig').mockResolvedValue({ custom_font: { source: 'google', family: 'Custom Family' } } as any);
+    const onChange = mount({ font_family: { type: 'string' } }, { font_family: 'inherit', title: 'Saved' }, { font_family: { type: 'font-select' } });
+    await act(async () => { await Promise.resolve(); });
+    const select = host.querySelector('select')!;
+    expect([...select.options].some((option) => option.textContent === 'Custom Family')).toBe(true);
+    const stack = "'Custom Family', var(--theme-font-body)";
+    act(() => Simulate.change(select, { target: { value: stack } } as any));
+    expect(onChange).toHaveBeenCalledWith({ font_family: stack, title: 'Saved' }, { font_family: stack });
+  });
+  it('keeps built-in fonts available when the theme request fails', async () => {
+    vi.spyOn(themesApi, 'getActiveConfig').mockRejectedValue(new Error('Theme unavailable'));
+    mount({ font_family: { type: 'string' } }, {}, { font_family: { type: 'font-select' } });
+    await act(async () => { await Promise.resolve(); });
+    expect(host.querySelector('select')!.options.length).toBeGreaterThan(1);
+    expect(host.textContent).toContain('Use site font');
+  });
+  it('does not apply an asynchronous font response after unmounting', async () => {
+    let resolve!: (value: any) => void;
+    vi.spyOn(themesApi, 'getActiveConfig').mockImplementation(() => new Promise((complete) => { resolve = complete; }));
+    mount({ font_family: { type: 'string' } }, {}, { font_family: { type: 'font-select' } });
+    act(() => root.render(<div>Different editor</div>));
+    await act(async () => { resolve({ custom_font: { family: 'Late font' } }); await Promise.resolve(); });
+    expect(host.textContent).toBe('Different editor');
+  });
+  it('updates nested media and icons without replacing their parent data', () => {
+    const entry = { label: 'Parent', children: [{ image_url: '/old.png', icon: 'star', label: 'Child' }] };
+    const onChange = mount({ entries: { type: 'array', items: { type: 'object', properties: { label: { type: 'string' }, children: { type: 'array', items: { type: 'object', properties: { image_url: { type: 'string' }, icon: { type: 'string' }, label: { type: 'string' } } } } } } } }, { entries: [entry], title: 'Saved' });
+    act(() => controls.media[0].onChange('/new.png'));
+    expect(onChange.mock.lastCall?.[0].entries).toEqual([{ ...entry, children: [{ image_url: '/new.png', icon: 'star', label: 'Child' }] }]);
+    act(() => controls.icons[controls.icons.length - 1].onChange('moon'));
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ title: 'Saved', entries: [{ label: 'Parent', children: [{ image_url: '/new.png', icon: 'moon', label: 'Child' }] }] });
+  });
+  it('keeps enum array none exclusive and restores it when the last option is cleared', () => {
+    const onChange = mount({ options: { type: 'array', items: { enum: ['none', 'one', 'two'] } } }, { options: ['none'] });
+    const check = (index: number) => host.querySelectorAll('input[type="checkbox"]')[index];
+    act(() => Simulate.change(check(1)));
+    expect(onChange.mock.lastCall?.[0].options).toEqual(['one']);
+    act(() => Simulate.change(check(2)));
+    expect(onChange.mock.lastCall?.[0].options).toEqual(['one', 'two']);
+    act(() => Simulate.change(check(0)));
+    expect(onChange.mock.lastCall?.[0].options).toEqual(['none']);
+    act(() => Simulate.change(check(1))); act(() => Simulate.change(check(1)));
+    expect(onChange.mock.lastCall?.[0].options).toEqual(['none']);
+  });
+  it('keeps collapsible groups in sync with native disclosure changes', () => {
+    mount({ title: { type: 'string' } }, {}, {}, { groups: { content: { fields: ['title'], collapsible: true, label: 'Content' } } });
+    const details = host.querySelector('details')!;
+    expect(details.open).toBe(false);
+    act(() => { details.open = true; details.dispatchEvent(new Event('toggle', { bubbles: true })); });
+    expect(details.open).toBe(true);
+    act(() => { details.open = false; details.dispatchEvent(new Event('toggle', { bubbles: true })); });
+    expect(details.open).toBe(false);
   });
 });

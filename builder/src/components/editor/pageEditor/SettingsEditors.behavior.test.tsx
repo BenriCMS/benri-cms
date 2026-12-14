@@ -2,6 +2,15 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import FaqSettingsEditor from './editors/FaqSettingsEditor';
+import FaqCanvasControls from './editors/FaqCanvasControls';
+import ContentGridSettingsEditor from './editors/ContentGridSettingsEditor';
+import StepsSettingsEditor from './editors/StepsSettingsEditor';
+import faqManifest from '../../../../../plugins/faq/plugin.json';
+import gridManifest from '../../../../../plugins/content-grid/plugin.json';
+import stepsManifest from '../../../../../plugins/steps/plugin.json';
+import FeatureGridSettingsEditor from './editors/FeatureGridSettingsEditor';
+import featureGridManifest from '../../../../../plugins/feature-grid/plugin.json';
 import CardSettingsEditor from './editors/CardSettingsEditor';
 import FooterSettingsEditor from './editors/FooterSettingsEditor';
 import { Simulate } from 'react-dom/test-utils';
@@ -24,13 +33,14 @@ import cardManifest from '../../../../../plugins/card/plugin.json';
 import footerManifest from '../../../../../plugins/footer/plugin.json';
 import ctaManifest from '../../../../../plugins/cta-section/plugin.json';
 
-const captures = vi.hoisted(() => ({ forms: [] as any[], trees: [] as any[], rows: [] as any[], media: [] as any[], sliders: [] as any[], richtext: [] as any[], colors: [] as any[] }));
+const captures = vi.hoisted(() => ({ forms: [] as any[], trees: [] as any[], rows: [] as any[], media: [] as any[], sliders: [] as any[], richtext: [] as any[], colors: [] as any[], icons: [] as any[], nested: [] as any[] }));
 vi.mock('../../../i18n', () => ({ useI18n: () => ({ language: 'en', text: (message: string, values?: Record<string, unknown>) => message.replace(/\{(\w+)\}/g, (_, key) => String(values?.[key] ?? key)) }) }));
 vi.mock('../../../contexts/ThemeContext', () => ({ useTheme: () => ({ themeColors: { primary: '#123456', text: '#111111' } }) }));
 vi.mock('../../form/DynamicForm', () => ({ default: (props: any) => { captures.forms.push(props); return <div data-testid="form">{Object.keys(props.schema.properties ?? {}).join(',')}</div>; } }));
+vi.mock('./NestedLayoutElements', () => ({ default: (props: any) => { captures.nested.push(props); return <div data-testid="nested-layout" />; } }));
 vi.mock('./AdvancedToggle', () => ({ default: (props: any) => <button onClick={() => props.onChange(!props.isSelected)}>Toggle advanced</button> }));
 vi.mock('./PageVisibilityToggle', () => ({ default: (props: any) => <button onClick={() => props.onChange(true)}>Hide on page</button> }));
-vi.mock('../../ui', () => ({ VisualSelect: (props: any) => <button onClick={() => props.onChange('top-right')}>Choose badge position</button> }));
+vi.mock('../../ui', () => ({ IconPicker: (props: any) => { captures.icons.push(props); return null; }, VisualSelect: (props: any) => <button onClick={() => props.onChange('top-right')}>Choose badge position</button> }));
 vi.mock('../../ui/ColorPicker', () => ({ default: (props: any) => { captures.colors.push(props); return null; } }));
 vi.mock('../../form/MediaPicker', () => ({ default: (props: any) => { captures.media.push(props); return null; } }));
 vi.mock('../../form/RichTextEditor', () => ({ default: (props: any) => { captures.richtext.push(props); return null; } }));
@@ -47,7 +57,7 @@ let host: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
   (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
-  captures.forms.length = 0; captures.trees.length = 0; captures.rows.length = 0; captures.media.length = 0; captures.sliders.length = 0; captures.richtext.length = 0; captures.colors.length = 0;
+  captures.forms.length = 0; captures.trees.length = 0; captures.rows.length = 0; captures.media.length = 0; captures.sliders.length = 0; captures.richtext.length = 0; captures.colors.length = 0; captures.icons.length = 0; captures.nested.length = 0;
   host = document.createElement('div'); document.body.append(host); root = createRoot(host);
 });
 afterEach(() => { act(() => root.unmount()); host.remove(); });
@@ -606,5 +616,390 @@ describe('Comparison table data editing', () => {
     expect(labels).toContain('Comparison point label');
     changeLabeled('Comparison point label', 'Updated point'); expect(onChange.mock.lastCall?.[0].features[0].label).toBe('Updated point');
     click('Remove comparison point'); expect(onChange.mock.lastCall?.[0].features).toHaveLength(0);
+  });
+});
+
+
+function featureGrid(target: any, data: any) {
+  const onChange = vi.fn(), onTargetChange = vi.fn(), onDelete = vi.fn();
+  act(() => root.render(<FeatureGridSettingsEditor plugin={featureGridManifest as any} data={data} target={target} onChange={onChange} onTargetChange={onTargetChange} onDelete={onDelete} />));
+  return { onChange, onTargetChange, onDelete };
+}
+function lastRow(label: string) {
+  const rows = captures.rows.filter((row) => row.label === label);
+  expect(rows.length).toBeGreaterThan(0);
+  return rows[rows.length - 1];
+}
+function dragBetweenRows(fromLabel: string, toLabel: string, key: string) {
+  const dataTransfer = { effectAllowed: '', dropEffect: '', setData: vi.fn(), getData: () => key };
+  const start = lastRow(fromLabel);
+  act(() => start.onDragStart({ dataTransfer }));
+  act(() => { lastRow(toLabel).onDragOver({ preventDefault() {}, dataTransfer }); lastRow(toLabel).onDragEnter({ preventDefault() {} }); });
+  act(() => lastRow(toLabel).onDrop({ preventDefault() {}, dataTransfer }));
+  act(() => lastRow(fromLabel).onDragEnd());
+  expect(dataTransfer.setData).toHaveBeenCalledWith('text/plain', key);
+}
+describe('Feature Grid authored content', () => {
+  const features = [
+    { title: 'First', description: 'First description', icon: 'star', icon_type: 'emoji', link_text: 'Read one', link_url: '/one' },
+    { title: 'Second', description: 'Second description', icon: 'moon', icon_type: 'emoji', link_text: 'Read two', link_url: '/two' },
+  ];
+  const data = { section_title: 'Grid title', section_subtitle: 'Grid eyebrow', section_description: 'Grid description', features, retained: true };
+  it.each(['general', 'title', 'subtitle', 'description'])('applies only the changed fields from %s settings', (type) => {
+    const { onChange } = featureGrid({ type }, data);
+    act(() => lastForm().onChange({ ...lastForm().data, retained: false, section_title: 'New title' }, { section_title: 'New title' }));
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ section_title: 'New title', retained: true, features });
+  });
+  it.each([['image', 'image_scale', 150], ['title', 'title_color', '#123456'], ['description', 'description', 'Edited description'], ['link', 'link_url', '/new']])('updates selected card %s while retaining sibling content', (element, field, value) => {
+    const { onChange } = featureGrid({ type: 'feature', index: 99, element }, data);
+    act(() => lastForm().onChange({ title: 'Stale title', [field]: value }, { [field]: value }));
+    expect(onChange.mock.lastCall?.[0].features).toEqual([features[0], { ...features[1], [field]: value }]);
+  });
+  it('updates icon type and image crop without replacing the selected card', () => {
+    const { onChange } = featureGrid({ type: 'feature', index: 0, element: 'icon' }, { ...data, features: [{ ...features[0], icon_type: 'image' }, features[1]] });
+    act(() => captures.icons[0].onChange('new-icon'));
+    expect(onChange.mock.lastCall?.[0].features[0]).toMatchObject({ title: 'First', icon: 'new-icon', icon_type: 'image' });
+    act(() => captures.icons[0].onChangeWithType('moon', 'phosphor'));
+    expect(onChange.mock.lastCall?.[0].features[0]).toMatchObject({ title: 'First', icon: 'moon', icon_type: 'phosphor' });
+    act(() => lastForm().onChange({}, { icon_image_scale: 120 }));
+    expect(onChange.mock.lastCall?.[0].features[0]).toMatchObject({ title: 'First', icon_image_scale: 120 });
+  });
+  it('adds a card with the existing shared element order', () => {
+    const { onChange, onTargetChange } = featureGrid({ type: 'elements' }, { ...data, card_element_order: ['title', 'icon', 'description', 'link'] });
+    clickSelector('[aria-label="Add feature"]');
+    const next = onChange.mock.lastCall?.[0];
+    expect(next.features).toHaveLength(3);
+    expect(next.features.slice(0, 2)).toEqual(features);
+    expect(next.features[2].element_order).toEqual(['title', 'icon', 'description', 'link']);
+    expect(next.element_order).toContain('feature:2');
+    expect(onTargetChange).toHaveBeenLastCalledWith({ type: 'feature', index: 2, element: 'elements' });
+  });
+  it.each([['Eyebrow text', 'section_subtitle'], ['Heading', 'section_title'], ['Description', 'section_description']])('removes %s without dropping the cards', (label, field) => {
+    const { onChange } = featureGrid({ type: 'elements' }, data);
+    click(`Delete row ${label}`);
+    expect(onChange.mock.lastCall?.[0][field]).toBe('');
+    expect(onChange.mock.lastCall?.[0].features).toEqual(features);
+  });
+  it('deletes the first card and renumbers its saved order entries', () => {
+    const { onChange, onTargetChange } = featureGrid({ type: 'elements' }, { ...data, element_order: ['feature:1', 'title', 'feature:0', 'description', 'subtitle'] });
+    click('Delete row Card');
+    // The first visible row is the second saved card, so deleting it leaves card 0.
+    expect(onChange.mock.lastCall?.[0].features).toEqual([features[0]]);
+    expect(onChange.mock.lastCall?.[0].element_order).toEqual(['title', 'feature:0', 'description', 'subtitle']);
+    expect(onTargetChange).toHaveBeenCalledWith({ type: 'elements' });
+  });
+  it.each([['Eyebrow text', 'subtitle'], ['Heading', 'title'], ['Description', 'description'], ['Card', 'feature']])('opens %s settings from the element list', (label, type) => {
+    const { onTargetChange } = featureGrid({ type: 'elements' }, data);
+    click(`Edit row ${label}`);
+    expect(onTargetChange.mock.lastCall?.[0].type).toBe(type);
+  });
+  it('moves top-level content through the element drag callbacks', () => {
+    const { onChange } = featureGrid({ type: 'elements' }, { ...data, element_order: ['subtitle', 'title', 'description', 'feature:0', 'feature:1'] });
+    dragBetweenRows('Heading', 'Eyebrow text', 'title');
+    expect(onChange.mock.lastCall?.[0].element_order.slice(0, 2)).toEqual(['title', 'subtitle']);
+  });
+  it('reorders card elements consistently across all cards', () => {
+    const { onChange } = featureGrid({ type: 'feature', index: 0, element: 'elements' }, data);
+    dragBetweenRows('Heading', 'Icon', 'title');
+    const next = onChange.mock.lastCall?.[0];
+    expect(next.card_element_order.slice(0, 2)).toEqual(['title', 'icon']);
+    expect(next.features.map((feature: any) => feature.element_order)).toEqual([next.card_element_order, next.card_element_order]);
+    expect(next.features.map((feature: any) => feature.title)).toEqual(['First', 'Second']);
+  });
+  it('adds image slots to the shared structure without modifying card content', () => {
+    const { onChange, onTargetChange } = featureGrid({ type: 'feature', index: 0, element: 'elements' }, data);
+    clickSelector('[aria-label="Add image"]');
+    const next = onChange.mock.lastCall?.[0];
+    expect(next.card_element_order).toContain('image');
+    expect(next.features.every((feature: any) => feature.element_order.includes('image'))).toBe(true);
+    expect(onTargetChange).toHaveBeenLastCalledWith({ type: 'feature', index: 0, element: 'image' });
+  });
+  it.each([['Icon', 'icon'], ['Heading', 'title'], ['Description', 'description'], ['Link', 'link_url']])('removes a selected card %s while preserving other cards', (label, field) => {
+    const { onChange, onTargetChange } = featureGrid({ type: 'feature', index: 0, element: 'elements' }, data);
+    click(`Edit row ${label}`); expect(onTargetChange.mock.lastCall?.[0]).toMatchObject({ type: 'feature', index: 0 });
+    click(`Delete row ${label}`);
+    expect(onChange.mock.lastCall?.[0].features[0][field]).toBe('');
+    expect(onChange.mock.lastCall?.[0].features[1]).toEqual(features[1]);
+  });
+  it('removes the shared image slot but clears only the selected image', () => {
+    const withImages = features.map((feature, index) => ({ ...feature, image: `/image-${index}.png`, image_alt: `Alt ${index}` }));
+    const { onChange } = featureGrid({ type: 'feature', index: 0, element: 'elements' }, { ...data, features: withImages });
+    click('Delete row Image');
+    expect(onChange.mock.lastCall?.[0].features[0]).toMatchObject({ image: '', image_alt: '' });
+    expect(onChange.mock.lastCall?.[0].features[1].image).toBe('/image-1.png');
+    expect(onChange.mock.lastCall?.[0].card_element_order).not.toContain('image');
+  });
+});
+
+describe('Footer layout and ordering', () => {
+  const data = {
+    logo_text: 'Brand', logo_image_url: '/logo.png', tagline: 'Tagline',
+    link_columns: [{ title: 'First column', links: [{ label: 'One', url: '/one' }, { label: 'Two', url: '/two' }] }, { title: 'Second column', links: [{ label: 'Other', url: '/other' }] }],
+    legal_links: [{ label: 'Privacy', url: '/privacy' }], copyright_text: 'Copyright',
+    social_enabled: true, social_links: [{ platform: 'github', url: '/github' }],
+    newsletter_enabled: true, divider_enabled: true,
+  };
+  it('moves brand content while retaining its authored order', () => {
+    const { onChange } = footer({ type: 'elements' }, { ...data, brand_element_order: ['logo', 'brandName', 'description'] });
+    dragBetweenRows('Description', 'Logo image', 'brand:description');
+    expect(onChange.mock.lastCall?.[0].brand_element_order).toEqual(['description', 'logo', 'brandName']);
+    expect(onChange.mock.lastCall?.[0].logo_text).toBe('Brand');
+  });
+  it('moves link columns without mixing their links', () => {
+    const { onChange, onTargetChange } = footer({ type: 'elements' }, data);
+    const row = captures.rows.find((row) => row.textContent === 'First column');
+    act(() => row.onDrop({ preventDefault() {}, dataTransfer: { getData: () => 'link-column:1' } }));
+    expect(onChange.mock.lastCall?.[0].link_columns).toEqual([...data.link_columns].reverse());
+    expect(onTargetChange).toHaveBeenLastCalledWith({ type: 'links', index: 0 });
+  });
+  it('moves links within their own column and ignores links from another column', () => {
+    const { onChange, onTargetChange } = footer({ type: 'elements' }, data);
+    const row = captures.rows.find((row) => row.label === 'Link' && row.textContent === 'Two');
+    act(() => row.onDrop({ preventDefault() {}, dataTransfer: { getData: () => 'link-item:1:0' } }));
+    expect(onChange).not.toHaveBeenCalled();
+    act(() => row.onDrop({ preventDefault() {}, dataTransfer: { getData: () => 'link-item:0:0' } }));
+    expect(onChange.mock.lastCall?.[0].link_columns[0].links).toEqual([...data.link_columns[0].links].reverse());
+    expect(onChange.mock.lastCall?.[0].link_columns[1]).toEqual(data.link_columns[1]);
+    expect(onTargetChange).toHaveBeenLastCalledWith({ type: 'links', index: 0, linkIndex: 1 });
+  });
+  it('moves legal links relative to copyright', () => {
+    const { onChange } = footer({ type: 'elements' }, { ...data, legal_element_order: ['copyright', 'link:0'] });
+    dragBetweenRows('Legal link', 'Copyright', 'legal:link:0');
+    expect(onChange.mock.lastCall?.[0].legal_element_order).toEqual(['link:0', 'copyright']);
+  });
+  it.each([['Brand', 'brand'], ['Link list', 'links'], ['Copyright and legal links', 'legal'], ['Social links', 'social'], ['Newsletter', 'newsletter'], ['Separator', 'separator']])('moves top-level %s relative to other footer sections', (label, key) => {
+    const initial = ['brand', 'links', 'social', 'newsletter', 'separator', 'legal'];
+    const { onChange } = footer({ type: 'elements' }, { ...data, element_order: initial });
+    const target = key === 'brand' ? 'Copyright and legal links' : 'Brand';
+    const targetKey = key === 'brand' ? 'legal' : 'brand';
+    dragBetweenRows(label, target, `section:${key}`);
+    const expected = [...initial]; expected.splice(expected.indexOf(key), 1); expected.splice(expected.indexOf(targetKey), 0, key);
+    expect(onChange.mock.lastCall?.[0].element_order).toEqual(expected);
+  });
+  it('edits row columns and alignment without changing its children', () => {
+    const row = { id: 'row1', type: 'row', children: ['brand', 'links'], columns: 2, justify: 'start' };
+    const { onChange } = footer({ type: 'layout', id: 'row1' }, { ...data, layout_elements: [row] });
+    const selects = host.querySelectorAll('select');
+    act(() => Simulate.change(selects[0], { target: { value: '3' } } as any));
+    expect(onChange.mock.lastCall?.[0].layout_elements).toEqual([{ ...row, columns: 3 }]);
+    act(() => Simulate.change(selects[1], { target: { value: 'space-between' } } as any));
+    expect(onChange.mock.lastCall?.[0].layout_elements).toEqual([{ ...row, justify: 'space-between' }]);
+  });
+  it('drops sections into a footer row and removes the row without deleting its children', () => {
+    const row = { id: 'row1', type: 'row', children: [] };
+    const { onChange, onTargetChange } = footer({ type: 'elements' }, { ...data, layout_elements: [row] });
+    const brand = lastRow('Brand');
+    const transfer = { setData: vi.fn(), getData: () => 'section:brand', dropEffect: '', effectAllowed: '' };
+    act(() => brand.onDragStart({ dataTransfer: transfer }));
+    const slots = host.querySelector('.plugin-layout-slots')!;
+    act(() => { Simulate.dragOver(slots, { dataTransfer: transfer } as any); Simulate.dragEnter(slots, { dataTransfer: transfer } as any); });
+    act(() => Simulate.drop(slots, { dataTransfer: transfer } as any));
+    expect(onChange.mock.lastCall?.[0].layout_elements[0].children).toContain('brand');
+    click('Edit row Row'); expect(onTargetChange).toHaveBeenCalledWith({ type: 'layout', id: 'row1' });
+    click('Delete row Row');
+    expect(onChange.mock.lastCall?.[0].layout_elements).toEqual([]);
+    expect(onChange.mock.lastCall?.[0].logo_text).toBe('Brand');
+  });
+  it('applies a footer preset without replacing authored content', () => {
+    const { onChange } = footer({ type: 'general' }, data);
+    const preset = [...host.querySelectorAll<HTMLButtonElement>('.editor-style-preset')].find((button) => button.querySelector('.editor-style-preset-label')?.textContent === 'Dark')!;
+    act(() => preset.click());
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ logo_text: 'Brand', background_color: '#0f172a', heading_color: '#f8fafc', link_columns: data.link_columns });
+    expect(lastForm().schema.properties).not.toHaveProperty('layout');
+    const custom = [...host.querySelectorAll<HTMLButtonElement>('.editor-style-preset')].find((button) => button.querySelector('.editor-style-preset-label')?.textContent === 'Custom')!;
+    act(() => custom.click());
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(lastForm().schema.properties).toHaveProperty('layout');
+    click('General');
+  });
+});
+
+
+describe('Tab and gallery ordering controls', () => {
+  const items = [{ label: 'One', content: '<p>One</p>', media_type: 'video', video_url: '/one.mp4', video_title: 'Video one' }, { label: 'Two', content: '<p>Two</p>', media_type: 'image', image_url: '/two.png', image_alt: 'Image two' }];
+  it('updates tab video metadata, media position and type independently', () => {
+    const onChange = vi.fn();
+    act(() => root.render(<TabsSettingsEditor plugin={tabsManifest as any} data={{ items, retained: true }} onChange={onChange} onDelete={vi.fn()} />));
+    for (const [label, field, value] of [['Video URL', 'video_url', '/new.mp4'], ['Video title', 'video_title', 'Edited video'], ['Position', 'media_position', 'below'], ['Media type', 'media_type', 'none']]) {
+      changeLabeled(label, value);
+      expect(onChange.mock.lastCall?.[0].items).toEqual([{ ...items[0], [field]: value }, items[1]]);
+      expect(onChange.mock.lastCall?.[0].retained).toBe(true);
+    }
+    changeLabeled('Alternative text', 'Edited image alt');
+    expect(onChange.mock.lastCall?.[0].items[1]).toMatchObject({ label: 'Two', image_alt: 'Edited image alt' });
+    const radios = host.querySelectorAll('input[type="radio"]');
+    act(() => Simulate.change(radios[1]));
+    expect(onChange.mock.lastCall?.[0].default_tab).toBe(1);
+  });
+  it('uses keyboard move controls while keeping the default tab attached to its content', () => {
+    const onChange = vi.fn();
+    act(() => root.render(<TabsSettingsEditor plugin={tabsManifest as any} data={{ items, default_tab: 0 }} onChange={onChange} onDelete={vi.fn()} />));
+    click('Move down');
+    expect(onChange.mock.lastCall?.[0].items).toEqual([items[1], items[0]]);
+    expect(onChange.mock.lastCall?.[0].default_tab).toBe(1);
+    const up = [...host.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent?.trim() === 'Move up' && !button.disabled)!;
+    act(() => up.click());
+    expect(onChange.mock.lastCall?.[0].items).toEqual([items[1], items[0]]);
+  });
+  it('reorders tabs by drag and keeps the selected default content', () => {
+    const onChange = vi.fn();
+    act(() => root.render(<TabsSettingsEditor plugin={tabsManifest as any} data={{ items, default_tab: 0 }} onChange={onChange} onDelete={vi.fn()} />));
+    const handle = host.querySelector('.tabs-settings-editor__drag')!;
+    const target = host.querySelectorAll('.tabs-settings-editor__item')[1];
+    const dataTransfer = { setData: vi.fn(), getData: () => '0', dropEffect: '', effectAllowed: '' };
+    act(() => Simulate.dragStart(handle, { dataTransfer } as any));
+    act(() => { Simulate.dragOver(target, { dataTransfer } as any); Simulate.dragEnter(target, { dataTransfer } as any); });
+    expect(target.className).toContain('drop-target');
+    act(() => Simulate.drop(target, { dataTransfer } as any));
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ items: [items[1], items[0]], default_tab: 1 });
+    act(() => Simulate.dragEnd(handle, { dataTransfer } as any));
+    expect(dataTransfer.setData).toHaveBeenCalledWith('text/plain', '0');
+  });
+  it('reorders gallery metadata together with each image', () => {
+    const images = [{ url: '/one.png', caption: 'One' }, { url: '/two.png', caption: 'Two', image_scale: 120 }];
+    const onChange = vi.fn();
+    act(() => root.render(<GallerySettingsEditor plugin={galleryManifest as any} data={{ images }} target={{ type: 'general' }} onTargetChange={vi.fn()} onChange={onChange} onDelete={vi.fn()} />));
+    const handle = host.querySelector('.gallery-settings-editor__drag')!;
+    const target = host.querySelectorAll('.gallery-settings-editor__item')[1];
+    const dataTransfer = { setData: vi.fn(), getData: () => '0', dropEffect: '', effectAllowed: '' };
+    act(() => Simulate.dragStart(handle, { dataTransfer } as any));
+    act(() => { Simulate.dragOver(target, { dataTransfer } as any); Simulate.dragEnter(target, { dataTransfer } as any); });
+    act(() => Simulate.drop(target, { dataTransfer } as any));
+    expect(onChange.mock.lastCall?.[0].images).toEqual([images[1], images[0]]);
+    act(() => Simulate.dragEnd(handle, { dataTransfer } as any));
+    expect(dataTransfer.setData).toHaveBeenCalledWith('text/plain', '0');
+    changeLabeled('Caption', 'Edited caption');
+    expect(onChange.mock.lastCall?.[0].images).toEqual([{ ...images[0], caption: 'Edited caption' }, images[1]]);
+  });
+});
+
+
+describe('FAQ sidebar editing', () => {
+  const data = { heading: 'Saved heading', categories: [{ name: 'General', visible: true }, { name: 'Advanced', visible: false }], items: [{ question: 'One?', answer: '<p>One</p>', category: 'General' }, { question: 'Two?', answer: '<p>Two</p>', category: 'Advanced' }] };
+  function faq() {
+    const onChange = vi.fn();
+    act(() => root.render(<FaqSettingsEditor plugin={faqManifest as any} data={data} onChange={onChange} />));
+    return onChange;
+  }
+  it('updates only fields reported as changed by section and item forms', () => {
+    const onChange = faq();
+    act(() => lastForm().onChange({ heading: 'Stale' }, { question_color: '#abcdef' }));
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ heading: 'Saved heading', question_color: '#abcdef', items: data.items });
+    click('Elements'); click('Edit row Question 1');
+    expect(lastForm().data).toEqual(data.items[0]);
+    act(() => lastForm().onChange({ answer: 'Stale' }, { question: 'Edited?' }));
+    expect(onChange.mock.lastCall?.[0].items).toEqual([{ ...data.items[0], question: 'Edited?' }, data.items[1]]);
+    expect(lastForm().uiConfig.fields.category.options).toContainEqual({ value: 'Advanced', label: 'Advanced' });
+    const back = [...host.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent?.trim() === 'Elements')!;
+    act(() => back.click());
+    expect(host.textContent).toContain('Edit row Question 2');
+  });
+  it('adds and deletes questions without changing the existing answer HTML', () => {
+    const onChange = faq(); click('Elements');
+    click('+ Add question');
+    expect(onChange.mock.lastCall?.[0].items).toHaveLength(3);
+    expect(onChange.mock.lastCall?.[0].items.slice(0, 2)).toEqual(data.items);
+    expect(onChange.mock.lastCall?.[0].items[2]).toMatchObject({ question: 'New question', initially_open: false });
+    click('Delete row Question 1');
+    expect(onChange.mock.lastCall?.[0].items).toEqual([data.items[1]]);
+  });
+  it('reorders questions using the keyboard controls', () => {
+    const onChange = faq(); click('Elements');
+    const down = [...host.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent?.trim() === 'Move down' && !button.disabled)!;
+    act(() => down.click()); expect(onChange.mock.lastCall?.[0].items).toEqual([...data.items].reverse());
+    const up = [...host.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent?.trim() === 'Move up' && !button.disabled)!;
+    act(() => up.click()); expect(onChange.mock.lastCall?.[0].items).toEqual([...data.items].reverse());
+  });
+  it('renames categories in associated questions and removes category references safely', () => {
+    const onChange = faq(); click('Elements');
+    const categories = [...host.querySelectorAll<HTMLButtonElement>('button')].find((button) => button.textContent?.startsWith('Categories'))!;
+    act(() => categories.click());
+    const input = host.querySelector('input[value="General"]') ?? host.querySelector('input');
+    act(() => Simulate.change(input!, { target: { value: 'Renamed' } } as any));
+    expect(onChange.mock.lastCall?.[0].categories[0].name).toBe('Renamed');
+    expect(onChange.mock.lastCall?.[0].items[0].category).toBe('Renamed');
+    click('Hide'); expect(onChange.mock.lastCall?.[0].categories[0].visible).toBe(false);
+    click('Show'); expect(onChange.mock.lastCall?.[0].categories[1].visible).toBe(true);
+    click('Remove category');
+    expect(onChange.mock.lastCall?.[0].categories).toEqual([data.categories[1]]);
+    expect(onChange.mock.lastCall?.[0].items[0].category).toBe('');
+    click('+ Add category');
+    expect(onChange.mock.lastCall?.[0].categories).toHaveLength(3);
+    expect(onChange.mock.lastCall?.[0].show_categories).toBe(true);
+  });
+});
+
+describe('FAQ canvas controls', () => {
+  const data = { items: [{ question: 'One?', category: '', initially_open: false }, { question: 'Two?', category: '', initially_open: true }], categories: [{ name: 'General' }, { name: 'Advanced', visible: false }] };
+  it('routes item actions and preserves data when assigning a category', () => {
+    const onAction = vi.fn(), onItemsChange = vi.fn();
+    act(() => root.render(<FaqCanvasControls data={data} target={{ type: 'item', index: 0, container: host }} onAction={onAction} onItemsChange={onItemsChange} />));
+    for (const [label, action] of [['Closed by default', 'toggle-initial'], ['Edit answer', 'edit-answer'], ['Duplicate', 'duplicate'], ['Remove', 'remove']]) {
+      click(label); expect(onAction).toHaveBeenLastCalledWith(action, 0);
+    }
+    act(() => Simulate.change(host.querySelector('select')!, { target: { value: 'General' } } as any));
+    expect(onItemsChange).toHaveBeenCalledWith([{ ...data.items[0], category: 'General' }, data.items[1]]);
+    clickSelector('[aria-label="Move down"]');
+    expect(onItemsChange).toHaveBeenLastCalledWith([...data.items].reverse());
+    const drag = [...host.querySelectorAll('button')].find((button) => button.textContent === 'Drag')!;
+    const setData = vi.fn(); act(() => Simulate.dragStart(drag, { dataTransfer: { setData } } as any));
+    expect(setData).toHaveBeenCalledWith('application/x-benri-faq-item', '0');
+  });
+  it('moves later questions upwards', () => {
+    const onItemsChange = vi.fn();
+    act(() => root.render(<FaqCanvasControls data={data} target={{ type: 'item', index: 1, container: host }} onAction={vi.fn()} onItemsChange={onItemsChange} />));
+    clickSelector('[aria-label="Move up"]');
+    expect(onItemsChange).toHaveBeenCalledWith([...data.items].reverse());
+  });
+  it('routes category actions with their selected index', () => {
+    const onAction = vi.fn();
+    act(() => root.render(<FaqCanvasControls data={data} target={{ type: 'category', index: 1, container: host }} onAction={onAction} onItemsChange={vi.fn()} />));
+    clickSelector('[aria-label="Move up"]'); expect(onAction).toHaveBeenLastCalledWith('up', 1);
+    click('Show'); expect(onAction).toHaveBeenLastCalledWith('toggle-category', 1);
+    click('Remove category'); expect(onAction).toHaveBeenLastCalledWith('remove-category', 1);
+    act(() => root.render(<FaqCanvasControls data={data} target={{ type: 'category', index: 0, container: host }} onAction={onAction} onItemsChange={vi.fn()} />));
+    clickSelector('[aria-label="Move down"]'); expect(onAction).toHaveBeenLastCalledWith('down', 0);
+  });
+  it('routes section actions without a question index', () => {
+    const onAction = vi.fn();
+    act(() => root.render(<FaqCanvasControls data={{ items: [] }} target={{ type: 'section', container: host }} onAction={onAction} onItemsChange={vi.fn()} />));
+    for (const [label, action] of [['+ Add question', 'add'], ['+ Add eyebrow label', 'add-label'], ['+ Add description', 'add-description'], ['+ Add category', 'add-category']]) {
+      click(label); expect(onAction).toHaveBeenLastCalledWith(action, undefined);
+    }
+  });
+});
+
+describe('Nested layout settings', () => {
+  const block = { id: 'grid', type: 'block', plugin: 'content-grid', data: { columns: 2, retained: true }, children: [{ id: 'child', type: 'block', plugin: 'card', data: { title: 'Saved' } }] } as any;
+  it.each(['grid', 'steps'])('routes %s changes and retains nested cards', (kind) => {
+    const onChange = vi.fn(), onDelete = vi.fn(), onElementSelect = vi.fn(), onElementMove = vi.fn(), onElementDelete = vi.fn();
+    const shared = { block, onChange, onDelete, onElementSelect, onElementMove, onElementDelete };
+    act(() => root.render(kind === 'grid' ? <ContentGridSettingsEditor {...shared} gridPlugin={gridManifest as any} plugins={[cardManifest as any]} /> : <StepsSettingsEditor {...shared} plugin={stepsManifest as any} cardPlugin={cardManifest as any} />));
+    act(() => lastForm().onChange({ columns: 3 }));
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ columns: 3, retained: true });
+    if (kind === 'grid') { click('Toggle advanced'); expect(host.textContent).toContain('Advanced'); click('Remove whole grid'); }
+    else click('Remove steps');
+    expect(onDelete).toHaveBeenCalledOnce();
+    click(kind === 'grid' ? 'Elements' : 'Cards');
+    const nested = captures.nested[captures.nested.length - 1];
+    expect(nested.children).toEqual(block.children);
+    act(() => { nested.onSelect('child'); nested.onMove('child', 0); nested.onDelete('child'); });
+    expect(onElementSelect).toHaveBeenCalledWith('child'); expect(onElementMove).toHaveBeenCalledWith('child', 0); expect(onElementDelete).toHaveBeenCalledWith('child');
+    click('General'); expect(host.querySelector('[data-testid="form"]')).not.toBeNull();
+  });
+  it('routes slider nested selections, moves and deletion callbacks', () => {
+    const onElementSelect = vi.fn(), onElementMove = vi.fn(), onElementDelete = vi.fn(), onTargetChange = vi.fn();
+    act(() => root.render(<SliderSettingsEditor plugin={sliderManifest as any} data={{}} target={{ type: 'elements' }} onTargetChange={onTargetChange} onChange={vi.fn()} onDelete={vi.fn()} children={block.children} onElementSelect={onElementSelect} onElementMove={onElementMove} onElementDelete={onElementDelete} />));
+    const nested = captures.nested[captures.nested.length - 1];
+    act(() => { nested.onSelect('child'); nested.onMove('child', 1); nested.onDelete('child'); });
+    expect(onElementSelect).toHaveBeenCalledWith('child'); expect(onElementMove).toHaveBeenCalledWith('child', 1); expect(onElementDelete).toHaveBeenCalledWith('child');
+    click('General'); expect(onTargetChange).toHaveBeenCalledWith({ type: 'general' });
+  });
+  it('preserves slider data when editing advanced animation settings', () => {
+    const onChange = vi.fn(), onDelete = vi.fn();
+    act(() => root.render(<SliderSettingsEditor plugin={sliderManifest as any} data={{ retained: true }} target={{ type: 'general' }} onTargetChange={vi.fn()} onChange={onChange} onDelete={onDelete} />));
+    click('Toggle advanced'); act(() => lastForm().onChange({ animation_css: '.slide {opacity:1}' }));
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ animation_css: '.slide {opacity:1}', retained: true });
+    click('Delete Slider'); expect(onDelete).toHaveBeenCalledOnce();
   });
 });
