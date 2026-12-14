@@ -14,7 +14,8 @@ jobs:
       fail-fast: false
       matrix:
         postgres: ["15", "16", "17"]
-    runs-on: ubuntu-latest
+    # Keep runtime package installation on a fixed LTS image as latest migrates.
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:${{ matrix.postgres }}
