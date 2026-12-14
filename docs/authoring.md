@@ -31,6 +31,16 @@ edited from the canvas; the settings panel covers the remaining schema fields.
 Use component-specific controls for nested slides, cards, and grids. The same
 stable component ID identifies its renderer, defaults, styles, and editing hooks.
 
+Sections in free page layouts can be duplicated immediately after their source,
+or copied and pasted onto another page. Each copy receives fresh layout IDs and
+retains its own nested content/styles. Paste uses the system clipboard when
+available, with a same-tab session fallback. Shared navigation/footer and
+plugin-owned slots use their existing dedicated controls.
+
+Section and Text Block background pickers expose opacity. The rich-text
+**Highlight color** picker also supports opacity for selected words. Background
+transparency does not change text opacity. Older opaque colors remain valid.
+
 Choose **Save Page**, reload the editor to verify persistence, and open the
 configured path on Core's public origin. A page save updates the live stored
 layout; the project has no separate page draft/publish stage or page-version

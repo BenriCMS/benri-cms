@@ -71,3 +71,20 @@ ciemny. Zapisz stronę i sprawdź przełącznik na publicznej stronie; przegląd
 odwiedzającego zapamięta jego wybór jasnego lub ciemnego wyglądu.
 Publiczny przełącznik ma ikonę słońca i księżyca. Usuń element z nawigacji, aby go ukryć.
 Sprawdź własne kolory w obu wariantach.
+
+## Ponowne użycie sekcji
+
+Zaznacz sekcję na podglądzie lub w drzewie elementów. **Powiel sekcję** wstawia
+niezależną kopię bezpośrednio za nią. Aby użyć sekcji na innej stronie, wybierz
+**Kopiuj sekcję**, otwórz stronę docelową i wybierz **Wklej sekcję** w nagłówku
+edytora. Kopia zachowuje tekst, obrazy, odnośniki i układ, ale otrzymuje nowe
+identyfikatory edytora. Zapisz stronę docelową, aby opublikować zmiany. Przeglądarka
+może poprosić o dostęp do schowka; bez niego kopiowanie działa między stronami
+otwieranymi w tej samej karcie.
+
+## Przezroczyste tło tekstu
+
+Wybierz kolor tła sekcji lub bloku tekstowego i zmień **Nieprzezroczystość**.
+Zmienia to samo tło, bez wygaszania tekstu. Aby wyróżnić wybrane słowa, zaznacz je
+w edytorze tekstu, otwórz **Kolor wyróżnienia** i ustaw kolor oraz
+nieprzezroczystość. Wyróżnienie zachowuje przezroczystość po zapisaniu.
