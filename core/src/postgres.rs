@@ -72,3 +72,7 @@ fn pool_value(name: &str, default: u32) -> Result<u32> {
         Err(error) => Err(error).with_context(|| format!("Could not read {name}")),
     }
 }
+
+#[cfg(test)]
+#[path = "postgres/connection_tests.rs"]
+mod connection_tests;

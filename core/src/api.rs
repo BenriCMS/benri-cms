@@ -1278,9 +1278,7 @@ fn valid_public_url(value: &str) -> bool {
 }
 
 #[cfg(test)]
-fn valid_seo_settings(settings: &Value) -> bool {
-    valid_seo_settings_for_environment(settings, false)
-}
+use cookie_consent_tests::valid_seo_settings;
 
 fn valid_seo_settings_for_environment(settings: &Value, production: bool) -> bool {
     let Some(object) = settings.as_object() else {
@@ -3581,42 +3579,12 @@ mod cookie_consent_tests {
 }
 
 #[cfg(test)]
-mod page_site_elements_tests {
-    use super::*;
-
-    #[test]
-    fn editors_can_preserve_but_not_substitute_page_site_elements() {
-        let plain = json!({"root": {}});
-        let original = json!({"root": {}, "localization": {"site_elements": {"navigation": {"logo_text": "Legacy"}}}});
-        let changed = json!({"root": {}, "localization": {"site_elements": {"navigation": {"logo_text": "Replacement"}}}});
-        assert!(can_write_page_site_elements("editor", &plain, None));
-        assert!(!can_write_page_site_elements("editor", &original, None));
-        assert!(can_write_page_site_elements(
-            "editor",
-            &original,
-            Some(&original)
-        ));
-        assert!(!can_write_page_site_elements(
-            "editor",
-            &changed,
-            Some(&original)
-        ));
-        assert!(!can_write_page_site_elements(
-            "editor",
-            &plain,
-            Some(&original)
-        ));
-        assert!(can_write_page_site_elements(
-            "admin",
-            &changed,
-            Some(&original)
-        ));
-    }
-}
+#[path = "api/page_site_elements_tests.rs"]
+mod page_site_elements_tests;
 
 #[cfg(test)]
-mod page_write_result_tests {
-    use super::*;
+#[path = "api/page_write_result_tests.rs"]
+mod page_write_result_tests;
 
     #[test]
     fn save_success_requires_an_affected_row_and_conflicts_are_distinct() {
