@@ -1,3 +1,4 @@
+import axios from 'axios';
 import AccordionSection from '../ui/AccordionSection';
 import { ActionButton, Input, Textarea, NativeSelect } from '../ui/primitives';
 import { getPluginLabel, useI18n } from '../../i18n';
@@ -315,6 +316,8 @@ export default function PageEditor() {
     Record<string, any>
   >({});
   const [siteFooterData, setSiteFooterData] = useState<Record<string, any>>({});
+  const loadedPagePaletteRevisionRef = useRef(0);
+  const loadedSitePaletteRevisionRef = useRef(0);
   const savedSiteNavigationRef = useRef<Record<string, any>>({});
   const savedSiteFooterRef = useRef<Record<string, any>>({});
   const siteNavigationEditedRef = useRef(false);
@@ -417,6 +420,8 @@ export default function PageEditor() {
   const loadData = async () => {
     const load = pageLoadScopeRef.current.begin();
     loadedPageIdRef.current = undefined;
+    loadedPagePaletteRevisionRef.current = 0;
+    loadedSitePaletteRevisionRef.current = 0;
     setSaving(false);
     try {
       setLoading(true);
@@ -457,6 +462,7 @@ export default function PageEditor() {
       if (id && id !== 'new') {
         const pageData = await pagesApi.get(id);
         if (!load.isCurrent()) return;
+        loadedPagePaletteRevisionRef.current = pageData.palette_revision ?? 0;
         setPage(pageData);
         setPagePath(pageData.path || '');
         setPageTitle(pageData.layout?.title || '');
@@ -495,6 +501,7 @@ export default function PageEditor() {
         const defaults = await siteElementsApi.get();
         if (!load.isCurrent()) return null;
         const data = { ...defaults, ...legacy };
+        loadedSitePaletteRevisionRef.current = defaults.palette_revision ?? 0;
         savedSiteNavigationRef.current = data.navigation || {};
         savedSiteFooterRef.current = data.footer || {};
         if (!siteNavigationEditedRef.current) setSiteNavigationData(data.navigation || {});
@@ -1550,7 +1557,7 @@ export default function PageEditor() {
         siteElementChanges.footer = footerData;
       }
       if (Object.keys(siteElementChanges).length > 0 && !layout.localization?.site_elements) {
-        await siteElementsApi.update(siteElementChanges);
+        await siteElementsApi.update(siteElementChanges, { paletteRevision: loadedSitePaletteRevisionRef.current });
         if (!load.isCurrent()) return false;
         if (siteElementChanges.navigation) savedSiteNavigationRef.current = navigationData;
         if (siteElementChanges.footer) savedSiteFooterRef.current = footerData;
@@ -1579,7 +1586,7 @@ export default function PageEditor() {
         navigate(`/pages/${pageId}`);
       } else {
         // Update existing page
-        await pagesApi.update(id, layoutWithTitle, pagePath);
+        await pagesApi.update(id, layoutWithTitle, pagePath, loadedPagePaletteRevisionRef.current);
         if (!load.isCurrent()) return false;
         setPage((prev) => (prev ? { ...prev, path: pagePath } : null));
       }
@@ -1587,6 +1594,13 @@ export default function PageEditor() {
     } catch (error) {
       if (!load.isCurrent()) return false;
       console.error('Failed to save page:', error);
+      if (axios.isAxiosError(error) && error.response?.status === 409) {
+        const conflictMessage = text('This draft conflicts with the current site settings. Your draft is still open. Copy any unsaved changes before reloading the editor.');
+        alert(siteElementsSaved
+          ? text('Site settings were saved, but the page could not be saved.') + '\n\n' + conflictMessage
+          : conflictMessage);
+        return false;
+      }
       alert(saveStage === 'site'
         ? text("Failed to save navigation or footer settings. The page was not saved.")
         : siteElementsSaved

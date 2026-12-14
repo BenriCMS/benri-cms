@@ -79,3 +79,20 @@ it('loads theme and template resources through their separate scopes', async () 
  await templatesApi.get('home'); expect(axios.get).toHaveBeenLastCalledWith('/api/templates/home');
  await templatesApi.getFromTheme('benri', 'home'); expect(axios.get).toHaveBeenLastCalledWith('/api/themes/benri/templates/home');
 });
+
+it('sends palette draft revisions as request metadata, including zero, without altering layouts', async () => {
+ const layout: PageLayout = { title: 'Draft', root: { type: 'container', id: 'root', flex: { display: 'flex', flexDirection: 'column', flexWrap: 'nowrap', justifyContent: 'flex-start', alignItems: 'stretch' }, children: [] } };
+ await pagesApi.update('home', layout, undefined, 0); expect(axios.put).toHaveBeenLastCalledWith('/api/pages/home', { layout, palette_revision: 0 });
+ await pagesApi.update('home', layout, '/edited', 7); expect(axios.put).toHaveBeenLastCalledWith('/api/pages/home', { layout, path: '/edited', palette_revision: 7 });
+ expect(layout).not.toHaveProperty('palette_revision');
+});
+it('preserves loaded shared-element palette versions and forwards them separately from authored settings', async () => {
+ vi.mocked(axios.get).mockResolvedValueOnce({ data: { navigation: { title: 'Brand' }, footer: {}, palette_revision: 0 } });
+ await expect(siteElementsApi.get()).resolves.toEqual({ navigation: { title: 'Brand' }, footer: {}, palette_revision: 0 });
+ vi.mocked(axios.get).mockResolvedValueOnce({ data: { navigation: {}, footer: { text: 'Footer' }, palette_revision: 12 } });
+ await expect(siteElementsApi.get()).resolves.toEqual({ navigation: {}, footer: { text: 'Footer' }, palette_revision: 12 });
+ await siteElementsApi.update({ navigation: { text_color: '#123456' } }, { paletteRevision: 0 });
+ expect(axios.put).toHaveBeenLastCalledWith('/api/site-elements', { navigation: { text_color: '#123456' }, palette_revision: 0 });
+ await siteElementsApi.update({ footer: { text: 'Footer' } }, { paletteRevision: 12 });
+ expect(axios.put).toHaveBeenLastCalledWith('/api/site-elements', { footer: { text: 'Footer' }, palette_revision: 12 });
+});

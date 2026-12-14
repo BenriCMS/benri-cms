@@ -63,12 +63,12 @@ afterEach(() => { act(() => root.unmount()); host.remove(); vi.restoreAllMocks()
 describe('PageEditor persistence', () => {
   it('loads the page and saves its layout and current route without rewriting unchanged global settings', async () => {
     await mount(); await click('Save Page');
-    expect(api.update).toHaveBeenCalledWith('existing', page.layout, '/about');
+    expect(api.update).toHaveBeenCalledWith('existing', page.layout, '/about', 0);
     expect(api.siteUpdate).not.toHaveBeenCalled();
   });
   it('saves edited path and title', async () => {
     await mount(); await input('page-path', '/new-route'); await input('page-title', 'New title'); await click('Save Page');
-    expect(api.update).toHaveBeenCalledWith('existing', expect.objectContaining({ title: 'New title' }), '/new-route');
+    expect(api.update).toHaveBeenCalledWith('existing', expect.objectContaining({ title: 'New title' }), '/new-route', 0);
   });
   it('rejects a route without the leading slash', async () => {
     await mount(); await input('page-path', 'invalid'); await click('Save Page');
@@ -91,7 +91,7 @@ describe('PageEditor persistence', () => {
   it('preserves page-local legacy navigation when saving', async () => {
     page.layout!.localization = { site_elements: { navigation: { brand_name: 'Legacy brand' }, footer: { copyright: 'Legacy' } } };
     await mount(); await click('Save Page');
-    expect(api.update).toHaveBeenCalledWith('existing', expect.objectContaining({ localization: page.layout!.localization }), '/about'); expect(api.siteUpdate).not.toHaveBeenCalled();
+    expect(api.update).toHaveBeenCalledWith('existing', expect.objectContaining({ localization: page.layout!.localization }), '/about', 0); expect(api.siteUpdate).not.toHaveBeenCalled();
   });
   it('removes legacy navigation and footer blocks from editable page content', async () => {
     if (page.layout!.root?.type === 'container') page.layout!.root.children.push({ type: 'block', id: 'old-navigation', plugin: 'nav-bar', data: {} }, { type: 'block', id: 'old-footer', plugin: 'footer', data: {} });
@@ -138,7 +138,7 @@ describe('PageEditor layout actions', () => {
   });
   it('persists edited global navigation before the page', async () => {
     await mount(); act(() => state.canvas!.onNavbarDataChange!({ brand_name: 'New brand' })); await click('Save Page');
-    expect(api.siteUpdate).toHaveBeenCalledWith(expect.objectContaining({ navigation: expect.objectContaining({ brand_name: 'New brand' }) })); expect(api.siteUpdate.mock.invocationCallOrder[0]).toBeLessThan(api.update.mock.invocationCallOrder[0]);
+    expect(api.siteUpdate).toHaveBeenCalledWith(expect.objectContaining({ navigation: expect.objectContaining({ brand_name: 'New brand' }) }), { paletteRevision: 0 }); expect(api.siteUpdate.mock.invocationCallOrder[0]).toBeLessThan(api.update.mock.invocationCallOrder[0]);
   });
 });
 
@@ -186,7 +186,7 @@ describe('PageEditor block sidebar selection', () => {
     await mount(); act(() => state.layers!.onNodeSelect('target'));
     expect(host.querySelector('.page-editor-sidebar--open')).not.toBeNull();
     expect(state.canvas!.selectedNodeId).toBe('target');
-    await click('Save Page'); expect(api.update).toHaveBeenCalledWith('existing', page.layout, '/about');
+    await click('Save Page'); expect(api.update).toHaveBeenCalledWith('existing', page.layout, '/about', 0);
   });
   it('selects and deselects the root container without allowing root deletion', async () => {
     await mount(); act(() => state.layers!.onNodeSelect('root')); expect(state.canvas!.selectedNodeId).toBe('root'); shortcut('Delete'); expect(confirm).not.toHaveBeenCalled();
@@ -226,7 +226,7 @@ function deferred<T>() {
 describe('PageEditor asynchronous load and save boundaries', () => {
   it('keeps the newer page when an earlier route finishes loading later', async () => {
     const oldRequest = deferred<Page>();
-    const nextPage: Page = { id: 'next', path: '/next', layout: { title: 'Next page', root: { ...initialRoot(), id: 'next-root' } } };
+    const nextPage: Page = { palette_revision: 8, id: 'next', path: '/next', layout: { title: 'Next page', root: { ...initialRoot(), id: 'next-root' } } };
     api.get.mockImplementation((id: string) => id === 'existing' ? oldRequest.promise : Promise.resolve(nextPage));
     await mount();
     expect(host.textContent).toContain('Loading...');
@@ -235,20 +235,24 @@ describe('PageEditor asynchronous load and save boundaries', () => {
     await act(async () => oldRequest.resolve(page));
     expect(state.canvas!.root.id).toBe('next-root');
     await click('Save Page');
-    expect(api.update).toHaveBeenCalledWith('next', nextPage.layout, '/next');
+    expect(api.update).toHaveBeenCalledWith('next', nextPage.layout, '/next', 8);
   });
 
   it('does not replace the new page navigation with an old settings response', async () => {
-    const oldSettings = deferred<{ navigation: Record<string, unknown>; footer: Record<string, unknown> }>();
-    api.siteGet.mockReturnValueOnce(oldSettings.promise).mockResolvedValue({ navigation: { brand_name: 'Next brand' }, footer: { copyright: 'Next footer' } });
+    const oldSettings = deferred<{ palette_revision?: number; navigation: Record<string, unknown>; footer: Record<string, unknown> }>();
+    api.siteGet.mockReturnValueOnce(oldSettings.promise).mockResolvedValue({ palette_revision: 19, navigation: { brand_name: 'Next brand' }, footer: { copyright: 'Next footer' } });
     await mount();
     state.id = 'next';
-    api.get.mockResolvedValue({ id: 'next', path: '/next', layout: { title: 'Next page', root: initialRoot() } });
+    api.get.mockResolvedValue({ palette_revision: 17, id: 'next', path: '/next', layout: { title: 'Next page', root: initialRoot() } });
     await mount();
     expect(state.canvas!.siteNavigationData).toEqual({ brand_name: 'Next brand' });
-    await act(async () => oldSettings.resolve({ navigation: { brand_name: 'Stale brand' }, footer: {} }));
+    await act(async () => oldSettings.resolve({ palette_revision: 3, navigation: { brand_name: 'Stale brand' }, footer: {} }));
     expect(state.canvas!.siteNavigationData).toEqual({ brand_name: 'Next brand' });
     expect(state.canvas!.siteFooterData).toEqual({ copyright: 'Next footer' });
+    act(() => state.canvas!.onNavbarDataChange!({ brand_name: 'Edited next brand' }));
+    await click('Save Page');
+    expect(api.siteUpdate).toHaveBeenCalledWith(expect.objectContaining({ navigation: { brand_name: 'Edited next brand' } }), { paletteRevision: 19 });
+    expect(api.update.mock.lastCall?.[3]).toBe(17);
   });
 
   it('does not navigate to a newly created page after the user has left its route', async () => {
@@ -279,7 +283,7 @@ describe('PageEditor asynchronous load and save boundaries', () => {
   it('retries only the page after successfully saving global settings', async () => {
     await mount(); act(() => state.canvas!.onFooterDataChange!({ copyright: 'Edited footer' }));
     api.update.mockRejectedValueOnce(new Error('offline')); await click('Save Page');
-    expect(api.siteUpdate).toHaveBeenCalledWith({ footer: { copyright: 'Edited footer' } });
+    expect(api.siteUpdate).toHaveBeenCalledWith({ footer: { copyright: 'Edited footer' } }, { paletteRevision: 0 });
     expect(alert).toHaveBeenCalledWith('Site settings were saved, but the page could not be saved.');
     await click('Save Page'); expect(api.siteUpdate).toHaveBeenCalledTimes(1); expect(api.update).toHaveBeenCalledTimes(2);
   });
@@ -297,7 +301,7 @@ describe('PageEditor asynchronous load and save boundaries', () => {
     page.layout!.localization = { site_elements: { navigation: { brand_name: 'Legacy brand' }, footer: { copyright: 'Legacy footer' } }, language: 'pl' };
     await mount(); act(() => state.canvas!.onFooterDataChange!({ copyright: 'Edited legacy footer' })); await click('Save Page');
     expect(api.siteUpdate).not.toHaveBeenCalled();
-    expect(api.update).toHaveBeenCalledWith('existing', expect.objectContaining({ localization: { language: 'pl', site_elements: { navigation: { brand_name: 'Legacy brand' }, footer: { copyright: 'Edited legacy footer' } } } }), '/about');
+    expect(api.update).toHaveBeenCalledWith('existing', expect.objectContaining({ localization: { language: 'pl', site_elements: { navigation: { brand_name: 'Legacy brand' }, footer: { copyright: 'Edited legacy footer' } } } }), '/about', 0);
   });
 });
 
@@ -431,13 +435,81 @@ describe('PageEditor page-specific SEO', () => {
     expect(host.querySelector('[aria-label="Search result preview"]')?.textContent).toContain('Search title');
     expect(host.querySelector('[aria-label="Social sharing preview"]')?.textContent).toContain('Shared title');
     await click('Save Page');
-    expect(api.update).toHaveBeenCalledWith('existing', expect.objectContaining({ seo: { title: 'Search title', description: 'Search description', social_title: 'Shared title', social_description: 'Shared description', canonical_url: 'https://example.test/about', social_image: '/uploads/social.png', index: false, follow: false, include_in_sitemap: false, sitemap_priority: 0.8, change_frequency: 'weekly' } }), '/about');
+    expect(api.update).toHaveBeenCalledWith('existing', expect.objectContaining({ seo: { title: 'Search title', description: 'Search description', social_title: 'Shared title', social_description: 'Shared description', canonical_url: 'https://example.test/about', social_image: '/uploads/social.png', index: false, follow: false, include_in_sitemap: false, sitemap_priority: 0.8, change_frequency: 'weekly' } }), '/about', 0);
   });
   it('restores inherited SEO settings and keeps the browser title independent', async () => {
     page.layout!.seo = { index: false, follow: false, include_in_sitemap: false, sitemap_priority: 0.8, change_frequency: 'weekly' };
     await mountSeo(); await changePageField('page-browser-title', 'Browser override');
     await changePageField('seo-index', 'inherit'); await changePageField('seo-follow', 'inherit'); await changePageField('seo-sitemap-inclusion', 'inherit'); await changePageField('seo-sitemap-priority', ''); await changePageField('seo-change-frequency', '');
     await click('Save Page');
-    expect(api.update).toHaveBeenCalledWith('existing', expect.objectContaining({ browser_title: 'Browser override', seo: { index: undefined, follow: undefined, include_in_sitemap: undefined, sitemap_priority: undefined, change_frequency: undefined } }), '/about');
+    expect(api.update).toHaveBeenCalledWith('existing', expect.objectContaining({ browser_title: 'Browser override', seo: { index: undefined, follow: undefined, include_in_sitemap: undefined, sitemap_priority: undefined, change_frequency: undefined } }), '/about', 0);
+  });
+});
+
+
+describe('PageEditor palette draft revisions', () => {
+  const conflict = { isAxiosError: true, response: { status: 409, data: { error: 'Site palette changed' } } };
+  const notice = 'This draft conflicts with the current site settings. Your draft is still open. Copy any unsaved changes before reloading the editor.';
+
+  it('saves page and shared-element drafts with their independent loaded palette versions', async () => {
+    page.palette_revision = 7;
+    api.siteGet.mockResolvedValue({ palette_revision: 9, navigation: { brand_name: 'Site', text_color: '#111111' }, footer: { copyright: 'Saved' } });
+    await mount();
+    // Later responses or cache mutations cannot upgrade this already-loaded draft.
+    page.palette_revision = 10;
+    await input('page-title', 'Unsaved title');
+    act(() => state.canvas!.onNavbarDataChange!({ brand_name: 'Edited site', text_color: '#111111' }));
+    await click('Save Page');
+    expect(api.siteUpdate).toHaveBeenCalledWith(expect.objectContaining({ navigation: { brand_name: 'Edited site', text_color: '#111111' } }), { paletteRevision: 9 });
+    expect(api.update).toHaveBeenCalledWith('existing', expect.objectContaining({ title: 'Unsaved title' }), '/about', 7);
+    expect(api.update.mock.lastCall?.[1]).not.toHaveProperty('palette_revision');
+    expect(api.siteUpdate.mock.lastCall?.[0].navigation).not.toHaveProperty('palette_revision');
+  });
+
+  it('retains a stale page draft and asks for reload without fetching or silently retrying at a newer version', async () => {
+    page.palette_revision = 4;
+    await mount(); await input('page-title', 'Authored draft');
+    api.update.mockRejectedValue(conflict);
+    await click('Save Page');
+    expect(alert).toHaveBeenCalledWith(notice);
+    expect(host.querySelector<HTMLInputElement>('#page-title')!.value).toBe('Authored draft');
+    expect(api.update).toHaveBeenCalledTimes(1);
+    expect(api.get).toHaveBeenCalledTimes(1);
+    expect(api.siteGet).toHaveBeenCalledTimes(1);
+    expect(state.navigate).not.toHaveBeenCalled();
+    await click('Save Page');
+    expect(api.update.mock.calls.map(call => call[3])).toEqual([4, 4]);
+  });
+
+  it('retains navigation edits and stops before the page save when the shared palette version conflicts', async () => {
+    api.siteGet.mockResolvedValue({ palette_revision: 6, navigation: { brand_name: 'Saved site' }, footer: { copyright: 'Saved' } });
+    await mount();
+    const draft = { brand_name: 'Authored navigation', text_color: '#112233' };
+    act(() => state.canvas!.onNavbarDataChange!(draft));
+    api.siteUpdate.mockRejectedValue(conflict);
+    await click('Save Page');
+    expect(alert).toHaveBeenCalledWith(notice);
+    expect(api.update).not.toHaveBeenCalled();
+    expect(state.canvas!.siteNavigationData).toEqual(draft);
+    expect(api.siteUpdate.mock.lastCall?.[1]).toEqual({ paletteRevision: 6 });
+    expect(api.siteGet).toHaveBeenCalledTimes(1);
+    await click('Save Page');
+    expect(api.siteUpdate.mock.calls.map(call => call[1])).toEqual([{ paletteRevision: 6 }, { paletteRevision: 6 }]);
+  });
+
+  it('keeps the original page version after a shared-settings save succeeds and a palette change rejects the page', async () => {
+    page.palette_revision = 11;
+    api.siteGet.mockResolvedValue({ palette_revision: 11, navigation: { brand_name: 'Saved site' }, footer: { copyright: 'Saved' } });
+    await mount();
+    act(() => state.canvas!.onFooterDataChange!({ copyright: 'Authored footer' }));
+    api.update.mockRejectedValue(conflict);
+    await click('Save Page');
+    expect(api.siteUpdate).toHaveBeenCalledWith({ footer: { copyright: 'Authored footer' } }, { paletteRevision: 11 });
+    expect(alert).toHaveBeenCalledWith('Site settings were saved, but the page could not be saved.\n\n' + notice);
+    expect(state.canvas!.siteFooterData).toEqual({ copyright: 'Authored footer' });
+    await click('Save Page');
+    expect(api.siteUpdate).toHaveBeenCalledTimes(1);
+    expect(api.update.mock.calls.map(call => call[3])).toEqual([11, 11]);
+    expect(api.get).toHaveBeenCalledTimes(1);
   });
 });

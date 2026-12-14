@@ -893,3 +893,6 @@ fn decode_uri_component(s: &str) -> String {
 
     result
 }
+
+#[cfg(test)]
+mod postgres_palette_draft_tests;

@@ -72,3 +72,30 @@ fn pool_value(name: &str, default: u32) -> Result<u32> {
         Err(error) => Err(error).with_context(|| format!("Could not read {name}")),
     }
 }
+
+/// Acquire the same transaction lock used by palette apply/reset before any
+/// draft write, then compare its loaded palette revision while holding the lock.
+pub(crate) async fn check_palette_revision(
+    transaction: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    expected: Option<u64>,
+) -> Result<()> {
+    use crate::settings_repository::{
+        PALETTE_LOCK_KEY1, PALETTE_LOCK_KEY2, PALETTE_REVISION_SETTING, PaletteChanged,
+    };
+    sqlx::query("SELECT pg_advisory_xact_lock($1, $2)")
+        .bind(PALETTE_LOCK_KEY1)
+        .bind(PALETTE_LOCK_KEY2)
+        .execute(&mut **transaction)
+        .await?;
+    if let Some(expected) = expected {
+        let raw: Option<String> = sqlx::query_scalar("SELECT value FROM settings WHERE key = $1")
+            .bind(PALETTE_REVISION_SETTING)
+            .fetch_optional(&mut **transaction)
+            .await?;
+        let current = raw.map(|raw| raw.parse::<u64>()).transpose()?.unwrap_or(0);
+        if current != expected {
+            return Err(PaletteChanged.into());
+        }
+    }
+    Ok(())
+}

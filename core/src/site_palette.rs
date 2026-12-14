@@ -193,7 +193,18 @@ fn apply_object(
             }
             let roles: Vec<_> = object
                 .iter()
-                .filter(|(k, v)| color_key(k) && v.as_str().is_some_and(|s| !s.is_empty()))
+                .filter(|(key, value)| {
+                    color_key(key)
+                        && value.as_str().is_some_and(|s| !s.is_empty())
+                        // A color-named field may select a semantic mode rather
+                        // than contain a color, e.g. CTA auto/light/dark.
+                        && !schema
+                            .and_then(|s| s.get("properties"))
+                            .and_then(|properties| properties.get(*key))
+                            .and_then(|field| field.get("enum"))
+                            .and_then(Value::as_array)
+                            .is_some_and(|choices| choices.contains(value))
+                })
                 .map(|(key, _)| (key.clone(), role(key, path, plugin, object)))
                 .collect();
             for (key, role) in roles {
@@ -262,7 +273,7 @@ pub(crate) fn apply_layout(layout: &mut Value, colors: &Value) {
                     for (name, value) in properties {
                         if let Some(css) = value.as_str().filter(|s| !s.is_empty()) {
                             if matches!(name.as_str(), "background" | "background-color") {
-                                if !css.contains("url(") {
+                                if !css.to_ascii_lowercase().contains("url(") {
                                     *value = Value::String(
                                         palette_color(colors, "background").to_string(),
                                     );
@@ -334,7 +345,9 @@ fn recolor_rich_text(html: &str, colors: &Value) -> String {
                         };
                         let role = match property.trim().to_ascii_lowercase().as_str() {
                             "color" | "-webkit-text-fill-color" => "text",
-                            "background" | "background-color" if !value.contains("url(") => {
+                            "background" | "background-color"
+                                if !value.to_ascii_lowercase().contains("url(") =>
+                            {
                                 "background"
                             }
                             "border-color" => "border",
@@ -459,6 +472,26 @@ mod tests {
     }
 
     #[test]
+    fn preserves_cta_text_modes_and_recolors_nested_button_colors() {
+        for mode in [None, Some("auto"), Some("light"), Some("dark")] {
+            let mut data = json!({
+                "title": "Authored title",
+                "buttons": [{"text": "Keep this label", "url": "/contact", "color": "red", "text_color": "yellow"}]
+            });
+            if let Some(mode) = mode {
+                data["text_color"] = json!(mode);
+            }
+            apply_component(&mut data, &colors(), "cta-section");
+            assert_eq!(data["text_color"], mode.unwrap_or("auto"));
+            assert_eq!(data["title"], "Authored title");
+            assert_eq!(data["buttons"][0]["text"], "Keep this label");
+            assert_eq!(data["buttons"][0]["url"], "/contact");
+            assert_eq!(data["buttons"][0]["color"], "#123456");
+            assert_eq!(data["buttons"][0]["text_color"], "#fafafa");
+        }
+    }
+
+    #[test]
     fn resets_schema_defaults_and_shared_localized_elements() {
         let mut layout = json!({"localization":{"site_elements":{"navigation":{"logo_text":"Kot", "logo_text_color":"red"}, "footer":{"text_color":"red"}}}});
         apply_layout(&mut layout, &colors());
@@ -479,6 +512,30 @@ mod tests {
         assert!(changed.contains("font-family: &quot;Lato&quot;"));
         assert!(changed.contains("background:url(/red.png)"));
         assert!(changed.contains("color: #112233"));
+    }
+
+    #[test]
+    fn rich_text_preserves_case_insensitive_background_urls_and_other_background_parts() {
+        for function in ["url", "URL", "Url", "uRl"] {
+            let background =
+                format!("background:{function}(/authored.png) center / cover no-repeat red");
+            let html =
+                format!("<p style='{background};color:red;font-weight:700'>Authored text</p>");
+            let changed = recolor_rich_text(&html, &colors());
+            assert!(changed.contains(&background), "{changed}");
+            assert!(changed.contains("color: #112233"));
+            assert!(changed.contains("font-weight:700"));
+            assert!(changed.contains("Authored text"));
+        }
+    }
+
+    #[test]
+    fn layout_background_images_keep_their_full_css_declaration() {
+        let background = "URL(/authored.png) center / cover no-repeat red";
+        let mut layout = json!({"root":{"type":"container", "style":{"background":background, "color":"red"}, "children":[]}});
+        apply_layout(&mut layout, &colors());
+        assert_eq!(layout["root"]["style"]["background"], background);
+        assert_eq!(layout["root"]["style"]["color"], "#112233");
     }
 
     #[test]
