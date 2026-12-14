@@ -7,7 +7,7 @@ impl Fixture {
         let root =
             std::env::temp_dir().join(format!("benri-theme-events-{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(root.join("light/plugin_styles")).unwrap();
-        Self(root)
+        Self(root.canonicalize().unwrap())
     }
 }
 impl Drop for Fixture {
