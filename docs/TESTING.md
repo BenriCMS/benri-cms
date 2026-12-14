@@ -88,8 +88,12 @@ must not inflate the production percentage. Shared crates and external plugin
 Rust/WASM implementations are separate coverage scopes.
 
 The PostgreSQL 16 CI job runs this combined unit/database coverage command and
-enforces the 85% production line threshold. PostgreSQL 15 and 17 retain their
-ordinary unit and database contract checks.
+enforces the 85% production line threshold. Coverage failures are retained and
+made fatal by a final gate after runtime verification, so a tooling or coverage
+failure cannot skip HTTP restart, authentication or cookie-consent checks.
+PostgreSQL 15 and 17 retain their ordinary unit and database contract checks.
+The contract step is limited to 10 minutes; startup subprocesses have individual
+deadlines and fixture database lock/statement timeouts.
 
 Add `--with-wasm` to include the two ignored homepage/navigation fixtures after
 building the components listed in their test annotations. The root-only image
