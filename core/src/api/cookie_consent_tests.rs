@@ -1,9 +1,8 @@
 use super::{
     cookie_consent_defaults, seo_defaults, valid_consent_integrations,
-    valid_cookie_consent_settings, valid_page_seo,
-    valid_seo_settings_for_environment,
+    valid_cookie_consent_settings, valid_page_seo, valid_seo_settings_for_environment,
 };
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 pub(super) fn valid_seo_settings(settings: &Value) -> bool {
     valid_seo_settings_for_environment(settings, false)
@@ -13,8 +12,14 @@ pub(super) fn valid_seo_settings(settings: &Value) -> bool {
 fn ico_upload_detection_and_media_serving_use_icon_mime() {
     let mut bytes = vec![0_u8; 22];
     bytes[..6].copy_from_slice(&[0, 0, 1, 0, 1, 0]);
-    assert_eq!(super::detect_image_type(&bytes), Some(("ico", "image/x-icon")));
-    assert_eq!(super::content_type_for_filename("favicon.ico"), Some("image/x-icon"));
+    assert_eq!(
+        super::detect_image_type(&bytes),
+        Some(("ico", "image/x-icon"))
+    );
+    assert_eq!(
+        super::content_type_for_filename("favicon.ico"),
+        Some("image/x-icon")
+    );
     assert_eq!(super::detect_image_type(&bytes[..6]), None);
     bytes[4] = 0;
     assert_eq!(super::detect_image_type(&bytes), None);
@@ -164,7 +169,8 @@ fn seo_settings_reject_untrusted_origins_and_template_tokens() {
     assert!(!valid_seo_settings(&settings));
 
     let mut settings = seo_defaults();
-    settings["robots_extra"] = json!("User-agent: ExampleBot\nAllow: /public/\nDisallow: /private/");
+    settings["robots_extra"] =
+        json!("User-agent: ExampleBot\nAllow: /public/\nDisallow: /private/");
     assert!(valid_seo_settings(&settings));
 }
 
@@ -184,4 +190,17 @@ fn page_seo_validates_bounds_and_public_urls() {
     assert!(!valid_page_seo(&json!({
         "seo": { "sitemap_priority": 2.0 }
     })));
+}
+
+#[test]
+fn copied_palette_colors_allow_unrelated_consent_settings_edits() {
+    for palette in [
+        json!({"primary":"#abc", "background":"#fff8", "text":"rgb(1, 2, 3)", "text_muted":"hsl(240, 100%, 50%)", "border":"var(--custom-border)", "surface":"navy"}),
+        json!({"primary":"rgba(255, 0, 0, 0.5)", "background":"#12345678", "text":"black", "text_muted":"currentColor", "border":"transparent", "surface":"#eee"}),
+    ] {
+        let mut settings = cookie_consent_defaults();
+        crate::site_palette::apply_component(&mut settings, &palette, "cookie-consent");
+        settings["title"] = json!("A later unrelated banner edit");
+        assert!(valid_cookie_consent_settings(&settings), "{settings}");
+    }
 }

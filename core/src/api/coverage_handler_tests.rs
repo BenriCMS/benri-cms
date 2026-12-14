@@ -8,6 +8,10 @@ struct ControlledSettings {
     mode: AtomicU8,
 }
 impl SettingsRepository for ControlledSettings {
+    fn apply_site_palette(&self, colors: &Value, reset: bool) -> anyhow::Result<()> {
+        if self.mode.load(Ordering::Relaxed) == 2 { anyhow::bail!("settings write unavailable"); }
+        self.inner.apply_site_palette(colors, reset)
+    }
     fn get_setting(&self, key: &str) -> anyhow::Result<Option<String>> {
         if self.mode.load(Ordering::Relaxed) == 1 && key != INSTALLED_OPTIONAL_PLUGINS_SETTING { anyhow::bail!("settings read unavailable"); }
         self.inner.get_setting(key)
@@ -172,14 +176,26 @@ async fn date_display_saves_only_normalized_fields_and_rejects_unknown_formats()
 #[tokio::test]
 async fn theme_color_and_font_changes_replace_their_own_settings() {
     let fixture = Fixture::new(json!({})).await;
-    let (state, _) = controlled_state(&fixture);
+    let (state, settings) = controlled_state(&fixture);
     for invalid in [json!([]), json!({"primary":false}), json!({"primary":"red;display:none"})] {
         assert_eq!(put_theme_color_overrides(State(state.clone()), Json(invalid)).await.unwrap_err(), StatusCode::BAD_REQUEST);
     }
     let _ = put_theme_color_overrides(State(state.clone()), Json(json!({"primary":"#abcdef"}))).await.unwrap();
-    assert_eq!(fixture.settings.get_setting(THEME_COLOR_OVERRIDES_SETTING).unwrap().as_deref(), Some(r##"{"primary":"#abcdef"}"##));
+    let source = serde_json::to_value(&fixture.themes.get_active_theme().await.unwrap().config.colors).unwrap();
+    let mut expected = source.clone();
+    expected["primary"] = json!("#abcdef");
+    let saved: Value = serde_json::from_str(&fixture.settings.get_setting(THEME_COLOR_OVERRIDES_SETTING).unwrap().unwrap()).unwrap();
+    assert_eq!(saved, expected);
+    assert_eq!(get_theme_config(State(state.clone())).await.unwrap().0["colors"], expected);
+    settings.mode.store(2, Ordering::Relaxed);
+    assert_eq!(put_theme_color_overrides(State(state.clone()), Json(json!({"primary":"#112233"}))).await.unwrap_err(), StatusCode::INTERNAL_SERVER_ERROR);
+    assert_eq!(delete_theme_color_overrides(State(state.clone())).await.unwrap_err(), StatusCode::INTERNAL_SERVER_ERROR);
+    let unchanged: Value = serde_json::from_str(&fixture.settings.get_setting(THEME_COLOR_OVERRIDES_SETTING).unwrap().unwrap()).unwrap();
+    assert_eq!(unchanged, saved);
+    settings.mode.store(0, Ordering::Relaxed);
     let _ = delete_theme_color_overrides(State(state.clone())).await.unwrap();
     assert!(fixture.settings.get_setting(THEME_COLOR_OVERRIDES_SETTING).unwrap().is_none());
+    assert_eq!(get_theme_config(State(state.clone())).await.unwrap().0["colors"], source);
     let _ = put_google_font(State(state.clone()), Json(GoogleFontRequest { family:"  Source Sans 3  ".into() })).await.unwrap();
     assert_eq!(fixture.settings.get_setting(THEME_CUSTOM_FONT_SETTING).unwrap().as_deref(), Some(r#"{"source":"google","family":"Source Sans 3"}"#));
     let _ = put_theme_site_font(State(state.clone()), Json("inter".into())).await.unwrap();
@@ -189,6 +205,16 @@ async fn theme_color_and_font_changes_replace_their_own_settings() {
     assert!(fixture.settings.get_setting(THEME_SITE_FONT_SETTING).unwrap().is_none());
     assert_eq!(put_theme_site_font(State(state.clone()), Json("untrusted".into())).await.unwrap_err(), StatusCode::BAD_REQUEST);
     assert_eq!(put_google_font(State(state.clone()), Json(GoogleFontRequest { family:"bad;name".into() })).await.unwrap_err(), StatusCode::BAD_REQUEST);
+}
+
+#[tokio::test]
+async fn palette_updates_require_an_active_theme() {
+    let fixture = Fixture::new(json!({})).await;
+    let (mut state, _) = controlled_state(&fixture);
+    state.theme_registry = Arc::new(crate::theme::ThemeRegistry::new(fixture.directory.join("empty-themes")).unwrap());
+    assert_eq!(put_theme_color_overrides(State(state.clone()), Json(json!({"primary":"#abcdef"}))).await.unwrap_err(), StatusCode::CONFLICT);
+    assert_eq!(delete_theme_color_overrides(State(state)).await.unwrap_err(), StatusCode::CONFLICT);
+    assert!(fixture.settings.get_setting(THEME_COLOR_OVERRIDES_SETTING).unwrap().is_none());
 }
 
 #[tokio::test]
