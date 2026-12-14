@@ -1128,3 +1128,15 @@ fn error(status: StatusCode, message: &str) -> Response {
 #[cfg(test)]
 #[path = "auth_authorization_tests.rs"]
 mod authorization_tests;
+
+#[cfg(test)]
+#[path = "auth_credential_tests.rs"]
+mod credential_tests;
+
+#[cfg(test)]
+#[path = "auth_handler_tests.rs"]
+mod handler_tests;
+
+#[cfg(test)]
+#[path = "auth_lifecycle_tests.rs"]
+mod lifecycle_tests;

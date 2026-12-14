@@ -14,6 +14,9 @@ fn demo_session_survives_inactivity_until_absolute_expiry() {
 
 #[test]
 fn regular_session_keeps_configured_idle_expiry() {
-    assert_eq!(session_idle_window(7 * 24 * 60 * 60, 60 * 60, false), 60 * 60);
+    assert_eq!(
+        session_idle_window(7 * 24 * 60 * 60, 60 * 60, false),
+        60 * 60
+    );
     assert_eq!(session_idle_window(24 * 60 * 60, 15 * 60, false), 15 * 60);
 }

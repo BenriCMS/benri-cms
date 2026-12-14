@@ -1,9 +1,13 @@
 use super::{
     cookie_consent_defaults, seo_defaults, valid_consent_integrations,
-    valid_cookie_consent_settings, valid_page_seo, valid_seo_settings,
+    valid_cookie_consent_settings, valid_page_seo,
     valid_seo_settings_for_environment,
 };
-use serde_json::json;
+use serde_json::{json, Value};
+
+pub(super) fn valid_seo_settings(settings: &Value) -> bool {
+    valid_seo_settings_for_environment(settings, false)
+}
 
 #[test]
 fn ico_upload_detection_and_media_serving_use_icon_mime() {

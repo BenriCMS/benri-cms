@@ -3,6 +3,8 @@
 mod blocks;
 #[cfg(test)]
 mod builtin_tests;
+#[cfg(test)]
+mod test_support;
 
 mod api;
 mod audit;
@@ -93,7 +95,10 @@ async fn main() -> Result<()> {
         .with_target(true)
         .init();
 
-    let command = std::env::args().skip(1).collect::<Vec<_>>();
+    run(std::env::args().skip(1).collect()).await
+}
+
+async fn run(command: Vec<String>) -> Result<()> {
     if command.first().map(String::as_str) == Some("init-starter-site") {
         return starter_site::initialize(&command[1..]).await;
     }
@@ -132,6 +137,35 @@ async fn main() -> Result<()> {
         );
     }
 
+    let app_state = application_state().await?;
+    start_session_cleanup(
+        app_state.security_db.clone(),
+        app_state.http_security.session_idle_seconds,
+    );
+    let http_security = app_state.http_security.clone();
+
+    // Build router
+    let admin_dir = resolve_admin_dir(http_security.production)?;
+    let app = build_router(app_state, admin_dir);
+
+    // Start server
+    let port = std::env::var("CMS_PORT")
+        .ok()
+        .and_then(|value| value.parse::<u16>().ok())
+        .unwrap_or(8080);
+    let bind_address: std::net::IpAddr = std::env::var("CMS_BIND_ADDRESS")
+        .unwrap_or_else(|_| "0.0.0.0".to_string())
+        .parse()?;
+    let addr = SocketAddr::new(bind_address, port);
+    info!("Server listening on {}", addr);
+
+    let listener = tokio::net::TcpListener::bind(addr).await?;
+    axum::serve(listener, app).await?;
+
+    Ok(())
+}
+
+async fn application_state() -> Result<AppState> {
     info!("Starting BenriCMS Core...");
 
     let http_security = Arc::new(http_security::HttpSecurityConfig::from_env()?);
@@ -291,16 +325,14 @@ async fn main() -> Result<()> {
         http_security: http_security.clone(),
         mailer,
     };
-    start_session_cleanup(
-        app_state.security_db.clone(),
-        app_state.http_security.session_idle_seconds,
-    );
+    Ok(app_state)
+}
 
-    // Build router
-    let admin_dir = resolve_admin_dir(http_security.production)?;
+fn build_router(app_state: AppState, admin_dir: PathBuf) -> Router {
+    let http_security = app_state.http_security.clone();
     let admin_index = admin_dir.join("index.html");
 
-    let app = Router::new()
+    Router::new()
         .merge(auth::trial::routes())
         .nest_service(
             "/admin",
@@ -524,23 +556,7 @@ async fn main() -> Result<()> {
             app_state.clone(),
             http_security::enforce,
         ))
-        .with_state(app_state);
-
-    // Start server
-    let port = std::env::var("CMS_PORT")
-        .ok()
-        .and_then(|value| value.parse::<u16>().ok())
-        .unwrap_or(8080);
-    let bind_address: std::net::IpAddr = std::env::var("CMS_BIND_ADDRESS")
-        .unwrap_or_else(|_| "0.0.0.0".to_string())
-        .parse()?;
-    let addr = SocketAddr::new(bind_address, port);
-    info!("Server listening on {}", addr);
-
-    let listener = tokio::net::TcpListener::bind(addr).await?;
-    axum::serve(listener, app).await?;
-
-    Ok(())
+        .with_state(app_state)
 }
 
 async fn add_noindex_response_header(
@@ -793,52 +809,16 @@ fn build_extension_response(
 
 /// Parse query string into HashMap (simple implementation)
 fn parse_query_string(query: &str) -> std::collections::HashMap<String, String> {
-    query
-        .split('&')
-        .filter_map(|pair| {
-            let mut parts = pair.splitn(2, '=');
-            let key = parts.next()?;
-            let value = parts.next().unwrap_or("");
-            // Simple URL decoding for common characters
-            let key = decode_uri_component(key);
-            let value = decode_uri_component(value);
-            if key.is_empty() {
-                None
-            } else {
-                Some((key, value))
-            }
-        })
+    url::form_urlencoded::parse(query.as_bytes())
+        .filter(|(key, _)| !key.is_empty())
+        .map(|(key, value)| (key.into_owned(), value.into_owned()))
         .collect()
 }
 
-/// Simple URL decoding with fast path for clean strings
-fn decode_uri_component(s: &str) -> String {
-    // Fast path: if no encoding characters, return as-is (no allocation)
-    if !s.bytes().any(|b| b == b'%' || b == b'+') {
-        return s.to_string();
-    }
+#[cfg(test)]
+#[path = "main/router_tests.rs"]
+mod router_tests;
 
-    let mut result = String::with_capacity(s.len());
-    let mut chars = s.chars().peekable();
-
-    while let Some(c) = chars.next() {
-        if c == '%' {
-            // Try to parse hex digits
-            let hex: String = chars.by_ref().take(2).collect();
-            if hex.len() == 2 {
-                if let Ok(byte) = u8::from_str_radix(&hex, 16) {
-                    result.push(byte as char);
-                    continue;
-                }
-            }
-            result.push('%');
-            result.push_str(&hex);
-        } else if c == '+' {
-            result.push(' ');
-        } else {
-            result.push(c);
-        }
-    }
-
-    result
-}
+#[cfg(test)]
+#[path = "main/startup_tests.rs"]
+mod startup_tests;

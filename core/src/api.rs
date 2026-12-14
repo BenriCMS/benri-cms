@@ -1268,9 +1268,7 @@ fn valid_public_url(value: &str) -> bool {
 }
 
 #[cfg(test)]
-fn valid_seo_settings(settings: &Value) -> bool {
-    valid_seo_settings_for_environment(settings, false)
-}
+use cookie_consent_tests::valid_seo_settings;
 
 fn valid_seo_settings_for_environment(settings: &Value, production: bool) -> bool {
     let Some(object) = settings.as_object() else {
@@ -3368,3 +3366,23 @@ mod page_site_elements_tests;
 #[cfg(test)]
 #[path = "api/page_write_result_tests.rs"]
 mod page_write_result_tests;
+
+#[cfg(test)]
+#[path = "api/coverage_validation_tests.rs"]
+mod coverage_validation_tests;
+
+#[cfg(test)]
+#[path = "api/coverage_handler_tests.rs"]
+mod coverage_handler_tests;
+
+#[cfg(test)]
+#[path = "api/coverage_upload_tests.rs"]
+mod coverage_upload_tests;
+
+#[cfg(test)]
+#[path = "api/content_handler_tests.rs"]
+mod content_handler_tests;
+
+#[cfg(test)]
+#[path = "api/presentation_tests.rs"]
+mod presentation_tests;

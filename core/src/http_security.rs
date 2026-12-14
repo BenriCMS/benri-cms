@@ -225,3 +225,11 @@ fn env_positive_i64(name: &str, default: i64) -> Result<i64> {
 #[cfg(test)]
 #[path = "http_security_tests.rs"]
 mod tests;
+
+
+#[cfg(test)]
+#[path = "http_security_request_tests.rs"]
+mod request_tests;
+
+#[cfg(test)]
+pub(crate) use request_tests::test_config;

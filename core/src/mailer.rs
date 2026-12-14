@@ -271,3 +271,11 @@ fn url_encode_token(token: &str) -> String {
         })
         .collect()
 }
+
+
+#[cfg(test)]
+#[path = "mailer_tests.rs"]
+mod tests;
+
+#[cfg(test)]
+pub(crate) use tests::test_mailer;
