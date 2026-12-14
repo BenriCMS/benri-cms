@@ -1,9 +1,12 @@
 use super::*;
-use std::process::Command;
+use anyhow::Context;
+use std::time::Duration;
+use tokio::process::Command;
 
 fn child(case: &str, directory: &std::path::Path) -> Command {
     let mut command = Command::new(std::env::current_exe().unwrap());
     command
+        .kill_on_drop(true)
         .env_clear()
         .current_dir(directory)
         .args([
@@ -18,8 +21,25 @@ fn child(case: &str, directory: &std::path::Path) -> Command {
     command
 }
 
-fn succeeds(command: &mut Command) {
-    let output = command.output().unwrap();
+async fn child_output(command: &mut Command, timeout: Duration) -> Result<std::process::Output> {
+    let case = command
+        .as_std()
+        .get_envs()
+        .find(|(key, _)| *key == "BENRI_STARTUP_CASE")
+        .and_then(|(_, value)| value)
+        .unwrap()
+        .to_string_lossy()
+        .into_owned();
+    tokio::time::timeout(timeout, command.output())
+        .await
+        .with_context(|| format!("Startup subprocess '{case}' did not exit within {timeout:?}"))?
+        .with_context(|| format!("Could not run startup subprocess '{case}'"))
+}
+
+async fn succeeds(command: &mut Command) {
+    let output = child_output(command, Duration::from_secs(120))
+        .await
+        .unwrap();
     assert!(
         output.status.success(),
         "{}\n{}",
@@ -32,6 +52,7 @@ fn succeeds(command: &mut Command) {
 async fn startup_environment_contract() {
     if let Ok(case) = std::env::var("BENRI_STARTUP_CASE") {
         match case.as_str() {
+            "slow-child" => tokio::time::sleep(Duration::from_secs(60)).await,
             "commands" => {
                 for (args, expected) in [
                     (vec!["unknown"], "Unknown command"),
@@ -123,7 +144,7 @@ async fn startup_environment_contract() {
     }
     let directory = std::env::temp_dir().join(format!("benri-startup-{}", uuid::Uuid::new_v4()));
     std::fs::create_dir_all(&directory).unwrap();
-    succeeds(&mut child("commands", &directory));
+    succeeds(&mut child("commands", &directory)).await;
     for (name, plugins, uploads, admin) in [
         ("fallback", None, "uploads", "../builder/dist"),
         ("local", Some("plugins"), "uploads", "builder/dist"),
@@ -152,10 +173,10 @@ async fn startup_environment_contract() {
                 .env("CMS_UPLOADS_DIR", uploads)
                 .env("CMS_ADMIN_DIR", admin);
         }
-        succeeds(&mut command);
+        succeeds(&mut command).await;
     }
     std::fs::write(directory.join("file"), "not a directory").unwrap();
-    succeeds(child("uploads-error", &directory).env("CMS_UPLOADS_DIR", "file/nested"));
+    succeeds(child("uploads-error", &directory).env("CMS_UPLOADS_DIR", "file/nested")).await;
     std::fs::remove_dir_all(directory).unwrap();
 }
 
@@ -172,7 +193,9 @@ async fn postgres_application_startup_contract() {
     let mut isolated = url::Url::parse(&url).unwrap();
     isolated
         .query_pairs_mut()
-        .append_pair("options[search_path]", &schema);
+        .append_pair("options[search_path]", &schema)
+        .append_pair("options[statement_timeout]", "10000")
+        .append_pair("options[lock_timeout]", "10000");
     let database = postgres::PostgresDatabase::connect(isolated.as_str())
         .await
         .unwrap();
@@ -193,7 +216,9 @@ async fn postgres_application_startup_contract() {
         .env("CMS_THEMES_DIR", repository.join("themes"))
         .env("CMS_UPLOADS_DIR", directory.join("uploads"))
         .env("CMS_BIND_ADDRESS", "invalid-address");
-    let output = command.output().unwrap();
+    let output = child_output(&mut command, Duration::from_secs(120))
+        .await
+        .unwrap();
     let mut production = child("production", &directory);
     production
         .env("DATABASE_URL", isolated.as_str())
@@ -201,7 +226,9 @@ async fn postgres_application_startup_contract() {
         .env("CMS_PUBLIC_URL", "https://example.test")
         .env("CMS_ALLOWED_ORIGINS", "https://example.test")
         .env("CMS_TRUST_PROXY", "true");
-    let production_output = production.output().unwrap();
+    let production_output = child_output(&mut production, Duration::from_secs(120))
+        .await
+        .unwrap();
     database.pool().close().await;
     sqlx::query(&format!("DROP SCHEMA {schema} CASCADE"))
         .execute(admin.pool())
@@ -216,4 +243,20 @@ async fn postgres_application_startup_contract() {
             String::from_utf8_lossy(&output.stderr)
         );
     }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn startup_subprocess_timeout_is_bounded_and_identifies_the_case() {
+    let directory = std::env::temp_dir();
+    let error = child_output(
+        &mut child("slow-child", &directory),
+        Duration::from_millis(100),
+    )
+    .await
+    .unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .contains("Startup subprocess 'slow-child' did not exit")
+    );
 }
