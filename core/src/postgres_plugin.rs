@@ -651,3 +651,7 @@ fn validate_record_fields(
 #[cfg(test)]
 #[path = "postgres_plugin/integration_tests.rs"]
 mod integration_tests;
+
+#[cfg(test)]
+#[path = "postgres_plugin/record_tests.rs"]
+mod record_tests;
