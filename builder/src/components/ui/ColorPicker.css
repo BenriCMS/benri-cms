@@ -6,7 +6,7 @@
   border: 1px solid #dbe1ea; border-radius: 8px; background: #fff; color: #334155; cursor: pointer;
   font: inherit; transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.color-picker-preview:hover, .color-picker-preview[aria-expanded='true'] { border-color: #8b5cf6; box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1); }
+.color-picker-preview:hover, .color-picker-preview:focus-visible, .color-picker-preview[aria-expanded='true'] { border-color: #8b5cf6; box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1); }
 .color-picker-preview-swatch { width: 24px; height: 24px; flex: 0 0 auto; border: 1px solid rgba(15, 23, 42, 0.14); border-radius: 50%; }
 .color-picker-value { overflow: hidden; font-size: 0.875rem; text-overflow: ellipsis; white-space: nowrap; }
 

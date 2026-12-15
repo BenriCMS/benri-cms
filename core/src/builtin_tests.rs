@@ -769,3 +769,21 @@ async fn public_font_loading_follows_site_choice_and_rendered_rich_text() {
         assert!(html.contains("Zażółć gęślą jaźń"));
     }
 }
+
+#[tokio::test]
+async fn legacy_appearance_values_cannot_escape_the_public_stylesheet() {
+    let fixture = Fixture::new(json!({"title":"Safe page", "root":{"type":"container","children":[]}})).await;
+    fixture.settings.set_setting(crate::api::THEME_COLOR_OVERRIDES_SETTING, &json!({
+        "primary":"red/*</StYlE><img src=x onerror=alert(1)>*/"
+    }).to_string()).unwrap();
+    // Exercise the final HTML boundary independently of the color validator.
+    fixture.settings.set_setting(crate::api::THEME_CUSTOM_FONT_SETTING, &json!({
+        "source":"google", "family":"</StYlE><img src=x onerror=alert(2)>"
+    }).to_string()).unwrap();
+    fixture.settings.set_setting(crate::api::COOKIE_CONSENT_SETTING, &json!({"unclassified_script_policy":"block"}).to_string()).unwrap();
+    let html = fixture.renderer.render_page("fixture", HashMap::new(), HashMap::new(), false).await.unwrap();
+    assert!(!html.contains("</StYlE>"));
+    assert!(!html.contains("<img src=x"));
+    assert!(html.contains("\\3c /StYlE>"));
+    assert!(html.contains("Safe page"));
+}

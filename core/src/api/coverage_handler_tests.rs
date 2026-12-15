@@ -238,3 +238,26 @@ async fn not_found_settings_require_a_real_page_and_can_be_cleared() {
     let _ = put_not_found_page(State(state.clone()), Json(NotFoundPageSettings { page_id:None })).await.unwrap();
     assert!(get_not_found_page(State(state)).await.unwrap().0.page_id.is_none());
 }
+
+#[tokio::test]
+async fn palette_updates_require_an_active_theme() {
+    let fixture = Fixture::new(json!({})).await;
+    let (mut state, _) = controlled_state(&fixture);
+    state.theme_registry = Arc::new(crate::theme::ThemeRegistry::new(fixture.directory.join("empty-themes")).unwrap());
+    assert_eq!(put_theme_color_overrides(State(state.clone()), Json(json!({"primary":"#abcdef"}))).await.unwrap_err(), StatusCode::CONFLICT);
+    assert_eq!(delete_theme_color_overrides(State(state)).await.unwrap_err(), StatusCode::CONFLICT);
+    assert!(fixture.settings.get_setting(THEME_COLOR_OVERRIDES_SETTING).unwrap().is_none());
+}
+
+#[tokio::test]
+async fn rejected_palette_markup_does_not_change_settings_or_revision() {
+    let fixture = Fixture::new(json!({})).await;
+    let (state, _) = controlled_state(&fixture);
+    fixture.settings.set_setting(COOKIE_CONSENT_SETTING, &cookie_consent_defaults().to_string()).unwrap();
+    let before = fixture.settings.list_settings().unwrap();
+    for value in ["not-a-color", "red/*</StYlE><img src=x onerror=alert(1)>*/"] {
+        assert_eq!(put_theme_color_overrides(State(state.clone()), Json(json!({"primary":value}))).await.unwrap_err(), StatusCode::BAD_REQUEST);
+        assert_eq!(fixture.settings.list_settings().unwrap(), before);
+        assert_eq!(fixture.settings.palette_revision().unwrap(), 0);
+    }
+}

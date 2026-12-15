@@ -111,9 +111,16 @@ export default function ColorPicker({
   const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
+  const previewRef = useRef<HTMLButtonElement>(null);
   const customTileRef = useRef<HTMLButtonElement>(null);
   const hexInputRef = useRef<HTMLInputElement>(null);
+  const pendingFocus = useRef<'palette' | 'custom' | 'hex'>('palette');
+  const restoreFocusOnClose = useRef(false);
+
+  const closeAndRestoreFocus = () => {
+    restoreFocusOnClose.current = true;
+    setIsOpen(false);
+  };
 
   useEffect(() => {
     const parsed = hexToHsv(currentColor);
@@ -144,8 +151,19 @@ export default function ColorPicker({
   }, [isOpen, customOpen, palette.length]);
 
   useLayoutEffect(() => {
-    if (!isOpen) return;
-    (customOpen ? hexInputRef.current : customTileRef.current)?.focus();
+    if (!isOpen) {
+      if (restoreFocusOnClose.current) {
+        restoreFocusOnClose.current = false;
+        previewRef.current?.focus();
+      }
+      return;
+    }
+    if (pendingFocus.current === 'hex') hexInputRef.current?.focus();
+    else if (pendingFocus.current === 'custom') customTileRef.current?.focus();
+    else {
+      const selected = dropdownRef.current?.querySelector<HTMLButtonElement>('.color-picker-palette-tile[aria-pressed="true"]');
+      (selected ?? dropdownRef.current?.querySelector<HTMLButtonElement>('.color-picker-palette-tile'))?.focus();
+    }
   }, [isOpen, customOpen]);
 
   useEffect(() => {
@@ -159,8 +177,7 @@ export default function ColorPicker({
     };
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setIsOpen(false);
-        triggerRef.current?.focus();
+        closeAndRestoreFocus();
       }
     };
     document.addEventListener('keydown', closeOnEscape);
@@ -223,10 +240,10 @@ export default function ColorPicker({
     <div className="color-picker" ref={containerRef}>
       {label && <label className="color-picker-label">{label}</label>}
       <button
-        ref={triggerRef}
         type="button"
         className="color-picker-preview"
-        onClick={() => { setCustomOpen(false); setIsOpen((open) => !open); }}
+        ref={previewRef}
+        onClick={() => { pendingFocus.current = 'palette'; setCustomOpen(false); setIsOpen((open) => !open); }}
         aria-label={text("Open color picker")}
         aria-expanded={isOpen}
       >
@@ -257,16 +274,16 @@ export default function ColorPicker({
                     title={`${text(PALETTE_LABELS[key] || key)}: ${color}`}
                     aria-label={`${text(PALETTE_LABELS[key] || key)}: ${color}`}
                     aria-pressed={currentColor.toLowerCase() === color.toLowerCase()}
-                    onClick={() => { onChange(color); setIsOpen(false); triggerRef.current?.focus(); }}
+                    onClick={() => { onChange(color); closeAndRestoreFocus(); }}
                   />
                 ))}
                 <button
-                  ref={customTileRef}
                   type="button"
                   className="color-picker-palette-tile color-picker-palette-custom"
+                  ref={customTileRef}
                   aria-label={text("Choose a custom color")}
                   title={text("Choose a custom color")}
-                  onClick={() => setCustomOpen(true)}
+                  onClick={() => { pendingFocus.current = 'hex'; setCustomOpen(true); }}
                 >
                   <span aria-hidden="true">+</span>
                 </button>
@@ -274,7 +291,7 @@ export default function ColorPicker({
             </>
           ) : (
             <>
-              <ActionButton variant="ghost" size="sm" className="color-picker-back" onClick={() => setCustomOpen(false)}>
+              <ActionButton variant="ghost" size="sm" className="color-picker-back" onClick={() => { pendingFocus.current = 'custom'; setCustomOpen(false); }}>
                 {text("Back to site colors")}
               </ActionButton>
               <div
@@ -344,7 +361,7 @@ export default function ColorPicker({
           {(defaultColor || value) && (
             <div className="color-picker-actions">
               {defaultColor && value !== defaultColor && <button type="button" onClick={() => onChange(defaultColor)}>{text("Reset")}</button>}
-              {value && <button type="button" onClick={() => { setIsOpen(false); triggerRef.current?.focus(); onChange(''); }}>{text("Clear color")}</button>}
+              {value && <button type="button" onClick={() => { onChange(''); closeAndRestoreFocus(); }}>{text("Clear color")}</button>}
             </div>
           )}
         </div>,

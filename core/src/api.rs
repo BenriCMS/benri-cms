@@ -76,10 +76,10 @@ fn merge_color_values(base: &Value, overrides: Option<&Value>) -> Value {
 }
 
 fn is_safe_css_color(value: &str) -> bool {
-    !value.is_empty()
-        && !value
-            .chars()
-            .any(|c| matches!(c, ';' | '{' | '}' | '\n' | '\r'))
+    use lightningcss::{traits::Parse, values::color::CssColor};
+    // CSS comments can contain HTML end tags even after a valid parsed color.
+    !value.chars().any(|c| c.is_control() || matches!(c, '<' | '>'))
+        && CssColor::parse_string(value).is_ok()
 }
 
 pub(crate) fn site_appearance_css(
@@ -903,6 +903,7 @@ pub async fn put_theme_color_overrides(
     }) {
         return Err(StatusCode::BAD_REQUEST);
     }
+    let _theme_guard = state.theme_registry.lock_site_palette().await;
     let theme = state.theme_registry.get_active_theme().await
         .ok_or(StatusCode::CONFLICT)?;
     let source = serde_json::to_value(&theme.config.colors)
@@ -928,6 +929,7 @@ pub async fn put_theme_color_overrides(
 pub async fn delete_theme_color_overrides(
     State(state): State<AppState>,
 ) -> Result<Json<Value>, StatusCode> {
+    let _theme_guard = state.theme_registry.lock_site_palette().await;
     let theme = state.theme_registry.get_active_theme().await
         .ok_or(StatusCode::CONFLICT)?;
     let colors = serde_json::to_value(&theme.config.colors)

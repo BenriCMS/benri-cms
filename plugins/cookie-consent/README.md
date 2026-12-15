@@ -120,3 +120,17 @@ Development references: [plugin guide](../README.md),
 [setup](../../docs/development.md), [testing](../../docs/TESTING.md),
 [documentation index](../../docs/README.md), and
 [contributing](../../CONTRIBUTING.md).
+
+When theme inheritance is disabled, Accept and Save labels automatically use
+black or white text for contrast against the configured primary button color.
+This also keeps light site palettes readable after Apply or Reset.
+
+Policy links keep the primary color when it contrasts with the banner background
+at 4.5:1 or better; otherwise they use black or white text for readability.
+
+With theme inheritance enabled, the browser checks the rendered primary and banner
+colors and maintains readable policy-link and primary-button text as appearance
+or theme styles change. This necessary UI code does not grant optional consent.
+
+Consent policy links and primary buttons disable inherited theme transitions so
+contrast corrections take effect immediately, including during appearance changes.

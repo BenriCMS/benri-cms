@@ -6,7 +6,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
-use tokio::sync::RwLock;
+use tokio::sync::{Mutex, MutexGuard, RwLock};
 
 // Lazy-initialized CSS minifier with production settings
 static CSS_MINIFIER: std::sync::LazyLock<mni::Minifier> =
@@ -594,6 +594,7 @@ pub struct ThemeRegistry {
     themes_dir: PathBuf,
     themes: Arc<RwLock<HashMap<String, Theme>>>,
     active_theme_id: Arc<RwLock<Option<String>>>,
+    palette_update_lock: Mutex<()>,
     revision: AtomicU64,
 }
 
@@ -609,8 +610,14 @@ impl ThemeRegistry {
             themes_dir,
             themes: Arc::new(RwLock::new(HashMap::new())),
             active_theme_id: Arc::new(RwLock::new(None)),
+            palette_update_lock: Mutex::new(()),
             revision: AtomicU64::new(0),
         })
+    }
+
+    /// Keep a palette's selected theme stable through its content transaction.
+    pub async fn lock_site_palette(&self) -> MutexGuard<'_, ()> {
+        self.palette_update_lock.lock().await
     }
 
     pub fn revision(&self) -> u64 {
@@ -620,6 +627,7 @@ impl ThemeRegistry {
     /// Load themes as one snapshot. Keep last-good copies of failed themes and
     /// report them so hot reload cannot claim a failed edit was applied.
     pub async fn load_themes(&self) -> Result<ThemeLoadReport> {
+        let _palette_guard = self.lock_site_palette().await;
         let mut report = ThemeLoadReport::default();
         let mut pending = HashMap::new();
         for entry in fs::read_dir(&self.themes_dir)? {
@@ -719,6 +727,7 @@ impl ThemeRegistry {
 
     /// Set the active theme
     pub async fn set_active_theme(&self, id: &str) -> Result<()> {
+        let _palette_guard = self.lock_site_palette().await;
         let themes = self.themes.read().await;
         if !themes.contains_key(id) {
             return Err(anyhow::anyhow!("Theme '{}' not found", id));

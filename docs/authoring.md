@@ -67,7 +67,10 @@ including shared navigation/footer, consent colors, nested blocks and rich-text
 color formatting. This replaces earlier element color choices; text, links and
 media remain intact. You can choose custom element colors afterward. The color
 picker opens with the saved site palette; the **+** tile opens custom colors.
+Site palette values must parse as individual CSS colors (hex, named colors, or
+color functions); arbitrary CSS and unresolved `var(...)` references are rejected.
 Raw HTML source and custom stylesheets remain authored code and are not rewritten.
+Backgrounds containing image URLs or quoted `image-set(...)` layers stay intact.
 Gradient backgrounds use the primary and secondary palette colors after applying
 a palette. Back up the database before applying a palette to a site whose earlier
 color choices you may want to recover.
@@ -75,8 +78,9 @@ color choices you may want to recover.
 If site colors change while a page or shared navigation/footer draft is open,
 Builder keeps the draft but refuses to save it over the new palette. Copy any
 unsaved changes before reloading the editor, then reapply them to the new colors.
-Colors copied into saved Cookie Consent settings must use six-digit hex values;
-an incompatible palette is rejected without changing saved content or settings.
+Colors copied into saved Cookie Consent settings are normalized to six-digit hex
+values. Invalid consent settings reject the palette change without changing saved
+content or settings.
 
 Published pages request Google Fonts only for selected theme/site fonts and
 font choices found in rendered content, including rich text and shared site

@@ -185,6 +185,7 @@ def main() -> None:
             original_revision = settings["revision"]
             settings["position"] = "center"
             settings["title"] = "Privacy choices"
+            settings["unclassified_script_policy"] = "block"
             status, saved = admin.request(
                 "PUT", "/api/plugins/cookie-consent/settings", settings
             )
@@ -198,6 +199,51 @@ def main() -> None:
                 "PUT", "/api/plugins/cookie-consent/settings", settings
             )
             require(status == 409, f"stale settings update returned {status}")
+
+            palette_before = admin.request("GET", "/api/theme/config")[1]
+            for unsafe_color in [
+                "not-a-color",
+                "red/*</StYlE><img src=x onerror=window.__paletteExecuted=1>*/",
+                "</style><script>window.__paletteExecuted=1</script>",
+            ]:
+                status, _ = admin.request("PUT", "/api/theme/colors", {"primary": unsafe_color})
+                require(status == 400, f"unsafe palette was accepted: {status}")
+                require(admin.request("GET", "/api/theme/config")[1] == palette_before,
+                        "rejected palette changed theme settings")
+
+            # Palette updates must keep the actual WASM-rendered Accept and Save
+            # controls readable even when theme inheritance is disabled.
+            saved["inherit_theme"] = False
+            status, _ = admin.request("PUT", "/api/plugins/cookie-consent/settings", saved)
+            require(status == 200, "could not disable consent theme inheritance")
+            for primary, background, normalized, foreground, link in [
+                ("#ffffcc", "#ffffff", "#ffffcc", "#000", "#000"),
+                ("#123456", "#ffffff", "#123456", "#fff", "#123456"),
+                ("#fff", "#fff", "#ffffff", "#000", "#000"),
+                ("black", "black", "#000000", "#fff", "#fff"),
+            ]:
+                status, _ = admin.request("PUT", "/api/theme/colors", {"primary": primary, "background": background})
+                require(status == 200, f"palette application returned {status}")
+                status, rendered = admin.html("/cookie-test")
+                require(status == 200, f"palette page returned {status}")
+                require(
+                    f"--consent-primary:{normalized};--consent-primary-text:{foreground};--consent-link:{link};" in rendered,
+                    "consent primary button text does not contrast with the applied palette",
+                )
+                require(
+                    ".cms-consent a{color:var(--consent-link,var(--consent-primary))}" in rendered,
+                    "consent policy link does not consume its contrasting color",
+                )
+                require(
+                    "color:var(--consent-primary-text,#fff)" in rendered,
+                    "consent primary buttons do not consume their contrasting text color",
+                )
+            status, _ = admin.request("DELETE", "/api/theme/colors")
+            require(status == 200, f"palette reset returned {status}")
+            require(
+                "--consent-primary-text:" in admin.html("/cookie-test")[1],
+                "reset banner lost its contrasting button text",
+            )
 
             integrations = {
                 "revision": 0,
@@ -303,8 +349,22 @@ def main() -> None:
                 and restored.get("title") == "Privacy choices",
                 "configuration did not survive uninstall/reinstall",
             )
+            restored["inherit_theme"] = True
+            status, _ = admin.request("PUT", "/api/plugins/cookie-consent/settings", restored)
+            require(status == 200, "could not enable inherited consent colors")
+            # Simulate a legacy value that bypassed API validation. The final
+            # stylesheet boundary must protect HTML independently of validation.
+            legacy_font = json.dumps({"source": "google", "family": "</StYlE><img id=palette-escape src=x onerror=window.__paletteExecuted=1>"})
+            run("psql", DATABASE_URL, "-v", "ON_ERROR_STOP=1", "-c",
+                "INSERT INTO settings (key,value,updated_at) VALUES ('theme_custom_font','"
+                + legacy_font.replace("'", "''") + "',0) ON CONFLICT (key) DO UPDATE SET value=EXCLUDED.value")
+            status, _ = admin.request("PUT", "/api/theme/colors", {
+                "primary": "#fff", "background": "#fff", "surface_elevated": "#fff"
+            })
+            require(status == 200, "short-hex inherited palette was rejected")
             browser_environment = os.environ.copy()
             browser_environment["COOKIE_E2E_URL"] = BASE_URL + "/cookie-test"
+            browser_environment["COOKIE_E2E_INHERITED_CONTRAST"] = "1"
             subprocess.run(
                 ["node", "builder/scripts/cookie-consent-e2e.mjs"],
                 cwd=REPO,

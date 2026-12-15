@@ -243,6 +243,11 @@ and non-cacheable fallback redirects.
 | GET | `/api/templates`, `/api/templates/:template_id` | Active-theme templates |
 | GET | `/api/themes/:theme_id/templates/:template_id` | Specific theme template |
 
+`PUT /api/theme/colors` accepts an object of individual CSS color strings (hex,
+named colors, or color functions). Non-color values, unresolved `var(...)`
+references, control characters, and HTML tag delimiters return 400 before any
+palette or content changes are committed.
+
 Theme list is `{ "themes": [...], "active_theme_id": "..." }`; template list
 is `{ "templates": [...] }`. A template response contains starter `layout`,
 name, description and icon, plus optional `site_elements` defaults containing

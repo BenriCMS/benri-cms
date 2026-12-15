@@ -174,30 +174,32 @@ async fn postgres_settings_contract() {
         Some("1")
     );
 
-    // Theme colors support CSS syntax, but Cookie Consent stores only hex.
-    // Reject the complete transaction rather than persisting a consent row
-    // that its dedicated editor cannot save afterward.
-    let settings_before = repository.list_settings().unwrap();
-    for color in [
-        "red",
-        "rgb(10, 20, 30)",
-        "rgba(10, 20, 30, 0.5)",
-        "hsl(120, 50%, 50%)",
-    ] {
-        let mut invalid_palette = palette.clone();
-        invalid_palette["text"] = json!(color);
-        for overrides in [Some(&invalid_palette), None] {
-            let error = repository
-                .apply_site_palette(&invalid_palette, overrides)
-                .unwrap_err();
-            assert!(error.is::<InvalidConsentPalette>(), "{error:#}");
-            assert_eq!(
-                database.get_page(&page_id).unwrap().unwrap().1,
-                saved_layout
-            );
-            assert_eq!(repository.list_settings().unwrap(), settings_before);
-        }
+    // CSS palette colors are normalized before committing consent settings.
+    for color in ["red", "rgb(10, 20, 30)", "rgba(10, 20, 30, 0.5)", "hsl(120, 50%, 50%)"] {
+        let mut css_palette = palette.clone();
+        css_palette["text"] = json!(color);
+        repository.apply_site_palette(&css_palette, Some(&css_palette)).unwrap();
+        let mut consent: serde_json::Value = serde_json::from_str(
+            &repository.get_setting(crate::api::COOKIE_CONSENT_SETTING).unwrap().unwrap()
+        ).unwrap();
+        consent["title"] = json!("An unrelated banner edit");
+        assert!(crate::api::valid_cookie_consent_settings(&consent));
     }
+    let revision_before_reset = repository.palette_revision().unwrap();
+    // Other invalid consent fields still roll the complete transaction back.
+    let valid_consent = repository.get_setting(crate::api::COOKIE_CONSENT_SETTING).unwrap().unwrap();
+    let mut invalid_consent: serde_json::Value = serde_json::from_str(&valid_consent).unwrap();
+    invalid_consent["title"] = json!(false);
+    repository.set_setting(crate::api::COOKIE_CONSENT_SETTING, &invalid_consent.to_string()).unwrap();
+    let settings_before = repository.list_settings().unwrap();
+    let layout_before = database.get_page(&page_id).unwrap().unwrap().1;
+    for overrides in [Some(&palette), None] {
+        let error = repository.apply_site_palette(&palette, overrides).unwrap_err();
+        assert!(error.is::<InvalidConsentPalette>(), "{error:#}");
+        assert_eq!(repository.list_settings().unwrap(), settings_before);
+        assert_eq!(database.get_page(&page_id).unwrap().unwrap().1, layout_before);
+    }
+    repository.set_setting(crate::api::COOKIE_CONSENT_SETTING, &valid_consent).unwrap();
     let reset_palette = json!({"text": "#556677", "primary": "#aabbcc", "background": "#ffffff"});
     repository.apply_site_palette(&reset_palette, None).unwrap();
     assert_eq!(
@@ -215,7 +217,7 @@ async fn postgres_settings_contract() {
             .get_setting(crate::settings_repository::PALETTE_REVISION_SETTING)
             .unwrap()
             .as_deref(),
-        Some("2")
+        Some((revision_before_reset + 1).to_string().as_str())
     );
     repository
         .delete_setting(crate::api::COOKIE_CONSENT_SETTING)

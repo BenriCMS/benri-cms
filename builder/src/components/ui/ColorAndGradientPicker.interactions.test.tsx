@@ -20,6 +20,30 @@ async function color(value = '#FF0000', defaultColor = '#FFFFFF', custom = true)
 async function gradient(value = '') { function Harness() { const [draft, setDraft] = useState(value); return <GradientPicker value={draft} label="Gradient" themeColors={{ primary: '#123456', secondary: '#ABCDEF' }} onChange={(next) => { changed(next); setDraft(next); }} />; } await act(async () => root.render(<Harness />)); }
 
 describe('solid color selection', () => {
+  it('keeps focus on usable controls when switching views, selecting a palette color, and dismissing', async () => {
+    await color('#FF0000', '#FFFFFF', false);
+    expect(document.activeElement).toBe(query('.color-picker-palette-tile'));
+    const custom = query<HTMLButtonElement>('[aria-label="Choose a custom color"]');
+    await act(async () => custom.focus());
+    await click(custom);
+    expect(document.activeElement).toBe(query('[aria-label="Hex color"]'));
+    expect(changed).not.toHaveBeenCalled();
+    const back = query<HTMLButtonElement>('.color-picker-back');
+    await act(async () => back.focus());
+    await click(back);
+    expect(document.activeElement).toBe(query('[aria-label="Choose a custom color"]'));
+    const swatch = query<HTMLButtonElement>('[aria-label="Secondary: #ABCDEF"]');
+    await act(async () => swatch.focus());
+    await click(swatch);
+    expect(changed).toHaveBeenLastCalledWith('#ABCDEF');
+    expect(document.activeElement).toBe(query('.color-picker-preview'));
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    await click(query('.color-picker-preview'));
+    expect(document.activeElement).toBe(query('[aria-label="Secondary: #ABCDEF"]'));
+    await act(async () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    expect(document.activeElement).toBe(query('.color-picker-preview'));
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+  });
   it('opens the saved site palette first, applies a suggested color, and resets to palette on reopen', async () => {
     await color('#FF0000', '#FFFFFF', false);
     expect(document.querySelector('.color-picker-saturation')).toBeNull();
@@ -107,6 +131,7 @@ describe('solid color selection', () => {
     expect(changed).toHaveBeenLastCalledWith('#FFFFFF');
     await click([...document.querySelectorAll('button')].find((item) => item.textContent === 'Clear color')!);
     expect(changed).toHaveBeenLastCalledWith(''); expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.activeElement).toBe(query('.color-picker-preview'));
   });
   it('closes on an outside click but keeps the picker open during internal interaction', async () => {
     await color(); await act(async () => query('[role="dialog"]').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))); expect(document.querySelector('[role="dialog"]')).not.toBeNull();
