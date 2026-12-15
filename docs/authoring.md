@@ -68,6 +68,7 @@ color formatting. This replaces earlier element color choices; text, links and
 media remain intact. You can choose custom element colors afterward. The color
 picker opens with the saved site palette; the **+** tile opens custom colors.
 Raw HTML source and custom stylesheets remain authored code and are not rewritten.
+Backgrounds containing image URLs or quoted `image-set(...)` layers stay intact.
 Gradient backgrounds use the primary and secondary palette colors after applying
 a palette. Back up the database before applying a palette to a site whose earlier
 color choices you may want to recover.

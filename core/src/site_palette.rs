@@ -60,7 +60,8 @@ fn has_gradient(value: &str) -> bool {
 }
 
 fn has_background_image(value: &str) -> bool {
-    value.to_ascii_lowercase().contains("url(")
+    let value = value.to_ascii_lowercase();
+    value.contains("url(") || value.contains("image-set(")
 }
 
 fn palette_color<'a>(colors: &'a Value, role: &str) -> &'a str {

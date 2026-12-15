@@ -279,3 +279,25 @@ fn recolors_rich_text_without_changing_markup_or_embedded_code() {
     apply_component(&mut custom, &colors(), "raw-html");
     assert_eq!(custom, original);
 }
+
+#[test]
+fn preserves_quoted_image_set_layers_with_gradients_during_apply_and_reset() {
+    for image_set in ["image-set", "IMAGE-SET", "-webkit-image-set"] {
+        let background = format!("linear-gradient(red, blue), {image_set}(\"/photo.webp\" 1x, '/photo@2x.webp' 2x)");
+        for field in ["background", "backgroundImage", "background-image"] {
+            let mut layout = json!({"root":{"type":"container", "style":{
+                field: background, "color":"red"
+            }, "children":[]}});
+            for palette in [colors(), json!({"primary":"#abcdef", "secondary":"#fedcba", "text":"#010203"})] {
+                apply_layout(&mut layout, &palette);
+                assert_eq!(layout["root"]["style"][field], background);
+                assert_eq!(layout["root"]["style"]["color"], palette["text"]);
+            }
+        }
+        let html = format!("<p style='background:linear-gradient(red, blue), {image_set}(\"/photo.webp\" 1x);color:red'>Keep text</p>");
+        let recolored = recolor_rich_text(&html, &colors());
+        assert!(recolored.contains(&format!("{image_set}(&quot;/photo.webp&quot; 1x)")), "{recolored}");
+        assert!(recolored.contains("linear-gradient(red, blue)"));
+        assert!(recolored.contains("color: #112233"));
+    }
+}
