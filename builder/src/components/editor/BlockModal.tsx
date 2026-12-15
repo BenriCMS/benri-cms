@@ -1,5 +1,5 @@
 import { getPluginLabel, useI18n } from '../../i18n';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Plugin } from '../../api/client';
 import DynamicForm from '../form/DynamicForm';
 import './BlockModal.css';
@@ -16,7 +16,11 @@ interface BlockModalProps {
   onDelete: () => void;
 }
 
-export default function BlockModal({
+export default function BlockModal(props: BlockModalProps) {
+  return <BlockModalContent key={props.block.id} {...props} />;
+}
+
+function BlockModalContent({
   block,
   plugin,
   onUpdate,
@@ -27,11 +31,6 @@ export default function BlockModal({
   const [formData, setFormData] = useState<Record<string, any>>(
     block.data || {}
   );
-
-  // Reset form data when block changes
-  useEffect(() => {
-    setFormData(block.data || {});
-  }, [block.id]);
 
   const handleSave = () => {
     onUpdate(formData);

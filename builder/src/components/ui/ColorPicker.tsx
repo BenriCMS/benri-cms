@@ -107,7 +107,7 @@ export default function ColorPicker({
   const [hsv, setHsv] = useState<HsvColor>(() =>
     hexToHsv(currentColor) ?? { h: 0, s: 0, v: 0 }
   );
-  const [hexInput, setHexInput] = useState(currentColor.toUpperCase());
+  const [hexInput, setHexInput] = useState(hexToHsv(currentColor) ? currentColor.toUpperCase() : '');
   const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -126,8 +126,12 @@ export default function ColorPicker({
     const parsed = hexToHsv(currentColor);
     if (parsed) {
       setHsv((previous) => ({ ...parsed, h: parsed.s ? parsed.h : previous.h }));
-      setHexInput(currentColor.toUpperCase());
+    } else {
+      setHsv({ h: 0, s: 0, v: 0 });
     }
+    // CSS palette values need not have a hex representation. Retire the
+    // previous draft so merely focusing or leaving this input cannot commit it.
+    setHexInput(parsed ? currentColor.toUpperCase() : '');
   }, [currentColor]);
 
   const updateDropdownPosition = () => {
@@ -210,13 +214,13 @@ export default function ColorPicker({
     const normalized = hexInput.startsWith('#') ? hexInput : `#${hexInput}`;
     const parsed = hexToHsv(normalized);
     if (!parsed) {
-      setHexInput(currentColor.toUpperCase());
+      setHexInput(hexToHsv(currentColor) ? currentColor.toUpperCase() : '');
       return;
     }
     const hex = `#${normalized.replace('#', '').toUpperCase()}`;
     setHsv((previous) => ({ ...parsed, h: parsed.s ? parsed.h : previous.h }));
     setHexInput(hex);
-    onChange(hex);
+    if (hex !== currentColor.toUpperCase()) onChange(hex);
   };
 
   const pickFromScreen = async () => {

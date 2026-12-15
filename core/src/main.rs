@@ -820,5 +820,7 @@ fn parse_query_string(query: &str) -> std::collections::HashMap<String, String> 
 mod router_tests;
 
 #[cfg(test)]
+mod postgres_palette_draft_tests;
+#[cfg(test)]
 #[path = "main/startup_tests.rs"]
 mod startup_tests;

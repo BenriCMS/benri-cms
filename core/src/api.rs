@@ -13,7 +13,7 @@ use tracing::Instrument;
 use crate::AppState;
 
 const SITE_NAVIGATION_SETTING: &str = "site_navigation";
-const SITE_FOOTER_SETTING: &str = "site_footer_block";
+pub(crate) const SITE_FOOTER_SETTING: &str = "site_footer_block";
 pub(crate) const INSTALLED_OPTIONAL_PLUGINS_SETTING: &str = "installed_optional_plugins";
 pub(crate) const DISABLED_OPTIONAL_PLUGINS_SETTING: &str = "disabled_optional_plugins";
 const OPTIONAL_PLUGIN_VERSIONS_SETTING: &str = "optional_plugin_versions";
@@ -908,11 +908,17 @@ pub async fn put_theme_color_overrides(
         .ok_or(StatusCode::CONFLICT)?;
     let source = serde_json::to_value(&theme.config.colors)
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-    let colors = merge_color_values(&source, Some(&colors));
+    let resolved_colors = merge_color_values(&source, Some(&colors));
     state
         .settings_db
-        .apply_site_palette(&colors, false)
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+        .apply_site_palette(&resolved_colors, Some(&colors))
+        .map_err(|error| {
+            if error.is::<crate::settings_repository::InvalidConsentPalette>() {
+                StatusCode::BAD_REQUEST
+            } else {
+                StatusCode::INTERNAL_SERVER_ERROR
+            }
+        })?;
     if let Ok(mut cache) = THEME_CSS_CACHE.write() {
         cache.clear();
     }
@@ -930,8 +936,14 @@ pub async fn delete_theme_color_overrides(
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     state
         .settings_db
-        .apply_site_palette(&colors, true)
-        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+        .apply_site_palette(&colors, None)
+        .map_err(|error| {
+            if error.is::<crate::settings_repository::InvalidConsentPalette>() {
+                StatusCode::BAD_REQUEST
+            } else {
+                StatusCode::INTERNAL_SERVER_ERROR
+            }
+        })?;
     if let Ok(mut cache) = THEME_CSS_CACHE.write() {
         cache.clear();
     }
@@ -1620,7 +1632,7 @@ fn valid_ga4_measurement_id(value: &str) -> bool {
             .all(|character| character.is_ascii_uppercase() || character.is_ascii_digit())
 }
 
-fn valid_cookie_consent_settings(value: &Value) -> bool {
+pub(crate) fn valid_cookie_consent_settings(value: &Value) -> bool {
     let Some(settings) = value.as_object() else {
         return false;
     };
@@ -2675,11 +2687,18 @@ pub async fn get_page(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<Json<Value>, StatusCode> {
+    // Read the revision before the document: a concurrent palette application
+    // may make this token stale, but can never label old content with a new token.
+    let palette_revision = state
+        .settings_db
+        .palette_revision()
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     match state.content_db.get_page(&id) {
         Ok(Some((path, layout))) => Ok(Json(json!({
             "id": id,
             "path": path,
             "layout": layout,
+            "palette_revision": palette_revision,
         }))),
         Ok(None) => Err(StatusCode::NOT_FOUND),
         Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
@@ -2703,8 +2722,12 @@ fn page_write_result(result: anyhow::Result<u64>) -> Result<(), StatusCode> {
     match result {
         Ok(0) => Err(StatusCode::NOT_FOUND),
         Ok(_) => Ok(()),
-        Err(error) if error.is::<crate::content_repository::ProtectedSiteElementsChanged>()
-            || error.is::<crate::settings_repository::StaleSitePalette>() => Err(StatusCode::CONFLICT),
+        Err(error)
+            if error.is::<crate::content_repository::ProtectedSiteElementsChanged>()
+                || error.is::<crate::settings_repository::PaletteChanged>() =>
+        {
+            Err(StatusCode::CONFLICT)
+        }
         Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
     }
 }
@@ -2763,9 +2786,20 @@ pub async fn update_page(
     Path(id): Path<String>,
     Json(payload): Json<Value>,
 ) -> Result<Json<Value>, StatusCode> {
+    let revision = request_palette_revision(&payload)?;
+    if state
+        .settings_db
+        .palette_revision()
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
+        != revision
+    {
+        return Err(StatusCode::CONFLICT);
+    }
     let layout = payload.get("layout").ok_or(StatusCode::BAD_REQUEST)?;
-    if !valid_page_seo(layout) || !crate::site_identity::valid_browser_title(layout)
-        || !crate::site_appearance::valid_appearance(layout) {
+    if !valid_page_seo(layout)
+        || !crate::site_identity::valid_browser_title(layout)
+        || !crate::site_appearance::valid_appearance(layout)
+    {
         return Err(StatusCode::BAD_REQUEST);
     }
 
@@ -2779,24 +2813,39 @@ pub async fn update_page(
         .get_page(&id)
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?
         .ok_or(StatusCode::NOT_FOUND)?;
-    if saved.1.get("_site_palette_revision") != layout.get("_site_palette_revision") {
-        return Err(StatusCode::CONFLICT);
-    }
     if !can_write_page_site_elements(&user.role, layout, Some(&saved.1)) {
         return Err(StatusCode::FORBIDDEN);
     }
 
     let mut enriched_layout = layout.clone();
-    crate::iframe_accessibility::enrich_layout(&mut enriched_layout, Some(&saved.1), user.role == "admin").await;
+    crate::iframe_accessibility::enrich_layout(
+        &mut enriched_layout,
+        Some(&saved.1),
+        user.role == "admin",
+    )
+    .await;
     // Check the final enriched value, not just the submitted document.
     if !can_write_page_site_elements(&user.role, &enriched_layout, Some(&saved.1)) {
         return Err(StatusCode::FORBIDDEN);
     }
     let write = if user.role == "admin" {
-        state.content_db.update_page_full(&id, path, &enriched_layout)
+        state
+            .content_db
+            .update_page_full_at_palette_revision(&id, path, &enriched_layout, revision)
     } else {
-        let expected = saved.1.get("localization").and_then(|value| value.get("site_elements"));
-        state.content_db.update_page_preserving_site_elements(&id, path, &enriched_layout, expected)
+        let expected = saved
+            .1
+            .get("localization")
+            .and_then(|value| value.get("site_elements"));
+        state
+            .content_db
+            .update_page_preserving_site_elements_at_palette_revision(
+                &id,
+                path,
+                &enriched_layout,
+                expected,
+                revision,
+            )
     };
     page_write_result(write)?;
     // Invalidate route cache (path might have changed)
@@ -2920,7 +2969,18 @@ pub async fn put_site_identity(
     Ok(Json(value))
 }
 
+fn request_palette_revision(payload: &Value) -> Result<u64, StatusCode> {
+    match payload.get("palette_revision") {
+        None => Ok(0),
+        Some(value) => value.as_u64().ok_or(StatusCode::BAD_REQUEST),
+    }
+}
+
 pub async fn get_site_elements(State(state): State<AppState>) -> Result<Json<Value>, StatusCode> {
+    let palette_revision = state
+        .settings_db
+        .palette_revision()
+        .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     let navigation = match state.settings_db.get_setting(SITE_NAVIGATION_SETTING) {
         Ok(Some(raw)) => serde_json::from_str::<Value>(&raw).unwrap_or_else(|_| json!({})),
         Ok(None) => json!({}),
@@ -2939,7 +2999,9 @@ pub async fn get_site_elements(State(state): State<AppState>) -> Result<Json<Val
         }
     };
 
-    Ok(Json(json!({ "navigation": navigation, "footer": footer })))
+    Ok(Json(
+        json!({ "navigation": navigation, "footer": footer, "palette_revision": palette_revision }),
+    ))
 }
 
 pub async fn put_site_elements(
@@ -2951,23 +3013,30 @@ pub async fn put_site_elements(
         Some(Value::Bool(value)) => *value,
         Some(_) => return Err(StatusCode::BAD_REQUEST),
     };
-    if let Some(navigation) = payload.get("navigation") {
-        save_site_element(&*state.settings_db, SITE_NAVIGATION_SETTING, navigation, only_if_missing)
-            .map_err(|e| {
-                tracing::error!("put_site_elements navigation: {}", e);
-                if e.is::<crate::settings_repository::StaleSitePalette>() { StatusCode::CONFLICT }
-                else { StatusCode::INTERNAL_SERVER_ERROR }
-            })?;
+    let revision = request_palette_revision(&payload)?;
+    let mut elements = Vec::new();
+    for (field, key) in [
+        ("navigation", SITE_NAVIGATION_SETTING),
+        ("footer", SITE_FOOTER_SETTING),
+    ] {
+        if let Some(value) = payload.get(field) {
+            elements.push((
+                key.to_string(),
+                serde_json::to_string(value).map_err(|_| StatusCode::BAD_REQUEST)?,
+            ));
+        }
     }
-
-    if let Some(footer) = payload.get("footer") {
-        save_site_element(&*state.settings_db, SITE_FOOTER_SETTING, footer, only_if_missing)
-            .map_err(|e| {
-                tracing::error!("put_site_elements footer: {}", e);
-                if e.is::<crate::settings_repository::StaleSitePalette>() { StatusCode::CONFLICT }
-                else { StatusCode::INTERNAL_SERVER_ERROR }
-            })?;
-    }
+    state
+        .settings_db
+        .save_site_elements(&elements, only_if_missing, revision)
+        .map_err(|error| {
+            if error.is::<crate::settings_repository::PaletteChanged>() {
+                StatusCode::CONFLICT
+            } else {
+                tracing::error!(%error, "Could not save site elements");
+                StatusCode::INTERNAL_SERVER_ERROR
+            }
+        })?;
 
     state.renderer.invalidate_cache();
     Ok(StatusCode::NO_CONTENT)
@@ -2986,14 +3055,7 @@ pub(crate) fn save_site_element(
     if only_if_missing {
         settings.compare_and_set_setting(key, None, &raw)?;
     } else {
-        let current = settings.get_setting(key)?;
-        let saved: Option<Value> = current.as_deref().map(serde_json::from_str).transpose()?;
-        if saved.as_ref().and_then(|v| v.get("_site_palette_revision")) != value.get("_site_palette_revision") {
-            return Err(crate::settings_repository::StaleSitePalette.into());
-        }
-        if !settings.compare_and_set_setting(key, current.as_deref(), &raw)? {
-            return Err(crate::settings_repository::StaleSitePalette.into());
-        }
+        settings.set_setting(key, &raw)?;
     }
     Ok(())
 }

@@ -111,31 +111,17 @@ impl ContentRepository for PostgresDatabase {
 
     fn update_page_full(&self, id: &str, path: Option<&str>, layout: &Value) -> Result<u64> {
         self.block_on(async {
-            let row = sqlx::query(
-                "WITH current AS MATERIALIZED (
-                     SELECT id, layout FROM pages WHERE id = $1 FOR UPDATE
-                 ), updated AS (
-                     UPDATE pages SET path = COALESCE($2, pages.path),
-                         layout = $3, updated_at = $4
-                     FROM current
-                     WHERE pages.id = current.id
-                       AND (current.layout -> '_site_palette_revision')
-                           IS NOT DISTINCT FROM ($3::jsonb -> '_site_palette_revision')
-                     RETURNING pages.id
-                 )
-                 SELECT (SELECT count(*) FROM updated) AS affected,
-                        EXISTS (SELECT 1 FROM current) AS present",
+            Ok(sqlx::query(
+                "UPDATE pages
+                 SET path = COALESCE($2, path), layout = $3, updated_at = $4
+                 WHERE id = $1",
             )
             .bind(id)
             .bind(path)
             .bind(layout)
             .bind(chrono::Utc::now().timestamp())
-            .fetch_one(self.pool()).await?;
-            let affected: i64 = row.get("affected");
-            if affected == 0 && row.get::<bool, _>("present") {
-                return Err(crate::settings_repository::StaleSitePalette.into());
-            }
-            Ok(affected as u64)
+            .execute(self.pool())
+            .await?.rows_affected())
         })
     }
 
@@ -153,16 +139,12 @@ impl ContentRepository for PostgresDatabase {
                          layout = $3, updated_at = $4
                      FROM current
                      WHERE pages.id = current.id
-                       AND (current.layout -> '_site_palette_revision')
-                           IS NOT DISTINCT FROM ($3::jsonb -> '_site_palette_revision')
                        AND (current.layout #> '{localization,site_elements}')
                            IS NOT DISTINCT FROM $5::jsonb
                      RETURNING pages.id
                  )
                  SELECT (SELECT count(*) FROM updated) AS affected,
-                        EXISTS (SELECT 1 FROM current) AS present,
-                        (SELECT (layout -> '_site_palette_revision')
-                            IS DISTINCT FROM ($3::jsonb -> '_site_palette_revision') FROM current) AS stale_palette",
+                        EXISTS (SELECT 1 FROM current) AS present",
             )
             .bind(id)
             .bind(path)
@@ -172,15 +154,41 @@ impl ContentRepository for PostgresDatabase {
             .fetch_one(self.pool()).await?;
             let affected: i64 = row.get("affected");
             if affected == 0 && row.get::<bool, _>("present") {
-                if row.get::<bool, _>("stale_palette") {
-                    return Err(crate::settings_repository::StaleSitePalette.into());
-                }
                 return Err(crate::content_repository::ProtectedSiteElementsChanged.into());
             }
             Ok(affected as u64)
         })
     }
 
+    fn update_page_full_at_palette_revision(
+        &self,
+        id: &str,
+        path: Option<&str>,
+        layout: &Value,
+        revision: u64,
+    ) -> Result<u64> {
+        self.block_on(write_page_at_palette_revision(
+            self, id, path, layout, revision, None,
+        ))
+    }
+
+    fn update_page_preserving_site_elements_at_palette_revision(
+        &self,
+        id: &str,
+        path: Option<&str>,
+        layout: &Value,
+        expected: Option<&Value>,
+        revision: u64,
+    ) -> Result<u64> {
+        self.block_on(write_page_at_palette_revision(
+            self,
+            id,
+            path,
+            layout,
+            revision,
+            Some(expected),
+        ))
+    }
     fn delete_page(&self, id: &str) -> Result<()> {
         self.block_on(async {
             sqlx::query("DELETE FROM pages WHERE id = $1")
@@ -338,3 +346,42 @@ impl ContentRepository for PostgresDatabase {
 #[cfg(test)]
 #[path = "postgres_content/integration_tests.rs"]
 mod integration_tests;
+
+async fn write_page_at_palette_revision(
+    database: &PostgresDatabase,
+    id: &str,
+    path: Option<&str>,
+    layout: &Value,
+    revision: u64,
+    protected: Option<Option<&Value>>,
+) -> Result<u64> {
+    let mut transaction = database.pool().begin().await?;
+    crate::postgres::check_palette_revision(&mut transaction, Some(revision)).await?;
+    // Outer Some enables the editor permission guard; inner None means the
+    // original document had no legacy site-elements subtree.
+    if let Some(expected) = protected {
+        let current: Option<Value> =
+            sqlx::query_scalar("SELECT layout FROM pages WHERE id = $1 FOR UPDATE")
+                .bind(id)
+                .fetch_optional(&mut *transaction)
+                .await?;
+        let Some(current) = current else {
+            return Ok(0);
+        };
+        if current.pointer("/localization/site_elements") != expected {
+            return Err(crate::content_repository::ProtectedSiteElementsChanged.into());
+        }
+    }
+    let affected = sqlx::query(
+        "UPDATE pages SET path = COALESCE($2, path), layout = $3, updated_at = $4 WHERE id = $1",
+    )
+    .bind(id)
+    .bind(path)
+    .bind(layout)
+    .bind(chrono::Utc::now().timestamp())
+    .execute(&mut *transaction)
+    .await?
+    .rows_affected();
+    transaction.commit().await?;
+    Ok(affected)
+}

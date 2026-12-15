@@ -114,12 +114,6 @@ and [email delivery](email-delivery.md).
 204 with no body. Do not rely on every missing update/delete target returning
 404: individual handlers and repositories determine that behavior.
 
-Palette applications stamp an opaque `_site_palette_revision` on saved layouts
-and shared navigation/footer objects. Clients must round-trip this marker when
-updating loaded content. A draft holding an older marker is rejected with 409
-instead of restoring pre-palette colors; reload and reconcile the draft before
-retrying. The page comparison and shared-setting compare-and-set are atomic.
-
 Use the current tree format for new pages:
 
 ```json

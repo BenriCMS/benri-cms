@@ -158,6 +158,7 @@ const translations: Record<string, string> = {
   "Failed to save navigation or footer settings. The page was not saved.": "Nie udało się zapisać ustawień nawigacji lub stopki. Strona nie została zapisana.",
   "Site settings were saved, but the page could not be saved.": "Ustawienia witryny zostały zapisane, ale nie udało się zapisać strony.",
   "Failed to save page. Please try again.": "Nie udało się zapisać strony. Spróbuj ponownie.",
+  "This draft conflicts with the current site settings. Your draft is still open. Copy any unsaved changes before reloading the editor.": "Ten szkic jest w konflikcie z aktualnymi ustawieniami witryny. Twój szkic nadal jest otwarty. Skopiuj niezapisane zmiany przed ponownym wczytaniem edytora.",
   "Cannot delete root container": "Nie można usunąć głównego kontenera",
   "Remove this whole block from the page? This cannot be undone after you save.": "Usunąć cały ten blok ze strony? Po zapisaniu nie będzie można cofnąć tej zmiany.",
   "Cannot move root container": "Nie można przenieść głównego kontenera",

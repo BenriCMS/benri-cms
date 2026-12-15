@@ -881,7 +881,7 @@ function FloatingTextToolbar({
           className={
             style.strikethrough ? 'blog-post-floating-button--active' : ''
           }
-          onClick={() => updateStyle({ underline: !style.strikethrough })}
+          onClick={() => updateStyle({ strikethrough: !style.strikethrough })}
           aria-label={text('Strikethrough')}
         >
           <PiTextStrikethrough />
@@ -2221,6 +2221,10 @@ function textStyleToReactStyle(
   style?: TextStyle
 ): Record<string, string | number> | undefined {
   if (!style || Object.keys(style).length === 0) return undefined;
+  const textDecoration = [
+    style.underline && 'underline',
+    style.strikethrough && 'line-through',
+  ].filter(Boolean).join(' ');
   return {
     ...(style.fontSize ? { fontSize: `${style.fontSize}px` } : {}),
     ...(style.color ? { color: style.color } : {}),
@@ -2229,12 +2233,16 @@ function textStyleToReactStyle(
       : {}),
     ...(style.bold ? { fontWeight: 700 } : {}),
     ...(style.italic ? { fontStyle: 'italic' } : {}),
-    ...(style.underline ? { textDecoration: 'underline' } : {}),
+    ...(textDecoration ? { textDecoration } : {}),
   };
 }
 
 function styleAttr(style?: TextStyle): string {
   if (!style || Object.keys(style).length === 0) return '';
+  const textDecoration = [
+    style.underline && 'underline',
+    style.strikethrough && 'line-through',
+  ].filter(Boolean).join(' ');
   const declarations = [
     style.fontSize ? `font-size: ${style.fontSize}px` : '',
     style.color ? `color: ${escapeAttr(style.color)}` : '',
@@ -2243,7 +2251,7 @@ function styleAttr(style?: TextStyle): string {
       : '',
     style.bold ? 'font-weight: 700' : '',
     style.italic ? 'font-style: italic' : '',
-    style.underline ? 'text-decoration: underline' : '',
+    textDecoration ? `text-decoration: ${textDecoration}` : '',
   ]
     .filter(Boolean)
     .join('; ');

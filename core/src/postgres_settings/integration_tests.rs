@@ -21,41 +21,35 @@ async fn postgres_settings_contract() {
         repository.list_settings().unwrap(),
         vec![("active_theme".to_string(), "default".to_string())]
     );
-    assert!(
-        repository
-            .compare_and_set_setting("cookie_consent", None, r#"{"revision":1}"#)
-            .unwrap()
-    );
-    assert!(
-        !repository
-            .compare_and_set_setting("cookie_consent", None, r#"{"revision":2}"#)
-            .unwrap()
-    );
-    assert!(
-        !repository
-            .compare_and_set_setting(
-                "cookie_consent",
-                Some(r#"{"revision":0}"#),
-                r#"{"revision":2}"#
-            )
-            .unwrap()
-    );
-    assert!(
-        repository
-            .compare_and_set_setting(
-                "cookie_consent",
-                Some(r#"{"revision":1}"#),
-                r#"{"revision":2}"#
-            )
-            .unwrap()
-    );
+    assert!(repository
+        .compare_and_set_setting("cookie_consent", None, r#"{"revision":1}"#)
+        .unwrap());
+    assert!(!repository
+        .compare_and_set_setting("cookie_consent", None, r#"{"revision":2}"#)
+        .unwrap());
+    assert!(!repository
+        .compare_and_set_setting(
+            "cookie_consent",
+            Some(r#"{"revision":0}"#),
+            r#"{"revision":2}"#
+        )
+        .unwrap());
+    assert!(repository
+        .compare_and_set_setting(
+            "cookie_consent",
+            Some(r#"{"revision":1}"#),
+            r#"{"revision":2}"#
+        )
+        .unwrap());
     assert_eq!(
-        repository.get_setting("cookie_consent").unwrap().as_deref(),
+        repository
+            .get_setting("cookie_consent")
+            .unwrap()
+            .as_deref(),
         Some(r#"{"revision":2}"#)
     );
     repository.delete_setting("active_theme").unwrap();
     assert_eq!(repository.get_setting("active_theme").unwrap(), None);
-
     // A palette application changes content and settings together. An
     // invalid shared-element document must roll back already updated pages.
     use crate::content_repository::ContentRepository;
@@ -73,10 +67,14 @@ async fn postgres_settings_contract() {
         .create_page(&page_id, &page_path, &original_layout)
         .unwrap();
     repository
-        .set_setting("site_footer_block", "invalid-json")
+        .set_setting(crate::api::SITE_FOOTER_SETTING, "invalid-json")
         .unwrap();
     let palette = json!({"text": "#334455", "primary": "#abcdef", "background": "#ffffff"});
-    assert!(repository.apply_site_palette(&palette, false).is_err());
+    assert!(
+        repository
+            .apply_site_palette(&palette, Some(&palette))
+            .is_err()
+    );
     assert_eq!(
         database.get_page(&page_id).unwrap().unwrap().1,
         original_layout
@@ -89,15 +87,21 @@ async fn postgres_settings_contract() {
     );
     assert_eq!(
         repository
-            .get_setting("site_footer_block")
+            .get_setting(crate::api::SITE_FOOTER_SETTING)
             .unwrap()
             .as_deref(),
         Some("invalid-json")
     );
+    assert_eq!(
+        repository
+            .get_setting(crate::settings_repository::PALETTE_REVISION_SETTING)
+            .unwrap(),
+        None
+    );
 
     repository
         .set_setting(
-            "site_footer_block",
+            crate::api::SITE_FOOTER_SETTING,
             r##"{"text_color":"#112233","copyright":"Original footer"}"##,
         )
         .unwrap();
@@ -113,14 +117,17 @@ async fn postgres_settings_contract() {
             r##"{"text_color":"#112233","revision":4,"consent_version":2}"##,
         )
         .unwrap();
-    repository.apply_site_palette(&palette, false).unwrap();
+    let explicit_overrides = json!({"primary": "#abcdef"});
+    repository
+        .apply_site_palette(&palette, Some(&explicit_overrides))
+        .unwrap();
     let saved_layout = database.get_page(&page_id).unwrap().unwrap().1;
     assert_eq!(saved_layout["title"], original_layout["title"]);
     assert_eq!(saved_layout["root"]["data"]["content"], "Original text");
     assert_ne!(saved_layout["root"]["data"]["color"], "#112233");
     for (key, color_key, preserved_key, preserved_value) in [
         (
-            "site_footer_block",
+            crate::api::SITE_FOOTER_SETTING,
             "text_color",
             "copyright",
             json!("Original footer"),
@@ -144,71 +151,9 @@ async fn postgres_settings_contract() {
         assert_eq!(saved[preserved_key], preserved_value);
         if key == crate::api::COOKIE_CONSENT_SETTING {
             assert_eq!(saved["revision"], 5);
+            assert!(crate::api::valid_cookie_consent_settings(&saved));
         }
     }
-    // A browser holding its pre-palette layout must not undo the palette,
-    // even when its only intended edit is text. Both writer roles conflict.
-    let mut stale_layout = original_layout.clone();
-    stale_layout["title"] = json!("A text-only draft edit");
-    assert!(
-        database
-            .update_page_full(&page_id, None, &stale_layout)
-            .unwrap_err()
-            .is::<crate::settings_repository::StaleSitePalette>()
-    );
-    assert!(
-        database
-            .update_page_preserving_site_elements(&page_id, None, &stale_layout, None)
-            .unwrap_err()
-            .is::<crate::settings_repository::StaleSitePalette>()
-    );
-    assert_eq!(
-        database.get_page(&page_id).unwrap().unwrap().1,
-        saved_layout
-    );
-    for (key, stale_data) in [
-        (
-            "site_navigation",
-            json!({"menu_item_color":"#112233", "logo_text":"A text-only nav edit"}),
-        ),
-        (
-            "site_footer_block",
-            json!({"text_color":"#112233", "copyright":"A text-only footer edit"}),
-        ),
-    ] {
-        let saved = repository.get_setting(key).unwrap();
-        assert!(
-            crate::api::save_site_element(repository, key, &stale_data, false)
-                .unwrap_err()
-                .is::<crate::settings_repository::StaleSitePalette>()
-        );
-        assert_eq!(repository.get_setting(key).unwrap(), saved);
-    }
-    // Reloaded drafts retain the opaque marker and may choose custom colors.
-    let mut custom_layout = saved_layout.clone();
-    custom_layout["root"]["data"]["color"] = json!("#fedcba");
-    assert_eq!(
-        database
-            .update_page_full(&page_id, None, &custom_layout)
-            .unwrap(),
-        1
-    );
-    custom_layout["title"] = json!("A reloaded editor save");
-    assert_eq!(
-        database
-            .update_page_preserving_site_elements(&page_id, None, &custom_layout, None)
-            .unwrap(),
-        1
-    );
-    let mut fresh_navigation: Value =
-        serde_json::from_str(&repository.get_setting("site_navigation").unwrap().unwrap()).unwrap();
-    fresh_navigation["menu_item_color"] = json!("#fedcba");
-    crate::api::save_site_element(repository, "site_navigation", &fresh_navigation, false).unwrap();
-    assert_eq!(
-        serde_json::from_str::<Value>(&repository.get_setting("site_navigation").unwrap().unwrap())
-            .unwrap()["menu_item_color"],
-        "#fedcba"
-    );
     let saved_palette: Value = serde_json::from_str(
         &repository
             .get_setting(crate::api::THEME_COLOR_OVERRIDES_SETTING)
@@ -216,9 +161,47 @@ async fn postgres_settings_contract() {
             .unwrap(),
     )
     .unwrap();
-    assert_eq!(saved_palette, palette);
+    assert_eq!(saved_palette, explicit_overrides);
+    assert!(
+        saved_palette.get("text").is_none(),
+        "resolved defaults must remain inherited"
+    );
+    assert_eq!(
+        repository
+            .get_setting(crate::settings_repository::PALETTE_REVISION_SETTING)
+            .unwrap()
+            .as_deref(),
+        Some("1")
+    );
+
+    // CSS palette colors are normalized before committing consent settings.
+    for color in ["red", "rgb(10, 20, 30)", "rgba(10, 20, 30, 0.5)", "hsl(120, 50%, 50%)"] {
+        let mut css_palette = palette.clone();
+        css_palette["text"] = json!(color);
+        repository.apply_site_palette(&css_palette, Some(&css_palette)).unwrap();
+        let mut consent: serde_json::Value = serde_json::from_str(
+            &repository.get_setting(crate::api::COOKIE_CONSENT_SETTING).unwrap().unwrap()
+        ).unwrap();
+        consent["title"] = json!("An unrelated banner edit");
+        assert!(crate::api::valid_cookie_consent_settings(&consent));
+    }
+    let revision_before_reset = repository.palette_revision().unwrap();
+    // Other invalid consent fields still roll the complete transaction back.
+    let valid_consent = repository.get_setting(crate::api::COOKIE_CONSENT_SETTING).unwrap().unwrap();
+    let mut invalid_consent: serde_json::Value = serde_json::from_str(&valid_consent).unwrap();
+    invalid_consent["title"] = json!(false);
+    repository.set_setting(crate::api::COOKIE_CONSENT_SETTING, &invalid_consent.to_string()).unwrap();
+    let settings_before = repository.list_settings().unwrap();
+    let layout_before = database.get_page(&page_id).unwrap().unwrap().1;
+    for overrides in [Some(&palette), None] {
+        let error = repository.apply_site_palette(&palette, overrides).unwrap_err();
+        assert!(error.is::<InvalidConsentPalette>(), "{error:#}");
+        assert_eq!(repository.list_settings().unwrap(), settings_before);
+        assert_eq!(database.get_page(&page_id).unwrap().unwrap().1, layout_before);
+    }
+    repository.set_setting(crate::api::COOKIE_CONSENT_SETTING, &valid_consent).unwrap();
     let reset_palette = json!({"text": "#556677", "primary": "#aabbcc", "background": "#ffffff"});
-    repository.apply_site_palette(&reset_palette, true).unwrap();
+    repository.apply_site_palette(&reset_palette, None).unwrap();
     assert_eq!(
         repository
             .get_setting(crate::api::THEME_COLOR_OVERRIDES_SETTING)
@@ -229,29 +212,24 @@ async fn postgres_settings_contract() {
         database.get_page(&page_id).unwrap().unwrap().1["root"]["data"]["color"],
         saved_layout["root"]["data"]["color"]
     );
-    let reset_layout = database.get_page(&page_id).unwrap().unwrap().1;
-    assert_ne!(
-        reset_layout["_site_palette_revision"],
-        saved_layout["_site_palette_revision"]
-    );
-    assert!(
-        database
-            .update_page_full(&page_id, None, &custom_layout)
-            .unwrap_err()
-            .is::<crate::settings_repository::StaleSitePalette>()
-    );
-    let reset_footer: Value = serde_json::from_str(
-        &repository
-            .get_setting("site_footer_block")
+    assert_eq!(
+        repository
+            .get_setting(crate::settings_repository::PALETTE_REVISION_SETTING)
             .unwrap()
-            .unwrap(),
-    )
-    .unwrap();
-    assert_eq!(reset_footer["text_color"], reset_palette["text"]);
-    assert!(
-        crate::api::save_site_element(repository, "site_navigation", &fresh_navigation, false)
-            .unwrap_err()
-            .is::<crate::settings_repository::StaleSitePalette>()
+            .as_deref(),
+        Some((revision_before_reset + 1).to_string().as_str())
+    );
+    repository
+        .delete_setting(crate::api::COOKIE_CONSENT_SETTING)
+        .unwrap();
+    let css_palette =
+        json!({"text": "rgb(10, 20, 30)", "primary": "#aabbcc", "background": "#ffffff"});
+    repository
+        .apply_site_palette(&css_palette, Some(&css_palette))
+        .unwrap();
+    assert_eq!(
+        database.get_page(&page_id).unwrap().unwrap().1["root"]["data"]["color"],
+        "rgb(10, 20, 30)"
     );
     database.delete_page(&page_id).unwrap();
 }

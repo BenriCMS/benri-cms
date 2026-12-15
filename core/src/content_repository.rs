@@ -33,6 +33,28 @@ pub trait ContentRepository: Send + Sync {
     fn update_page_preserving_site_elements(
         &self, id: &str, path: Option<&str>, layout: &Value, expected: Option<&Value>,
     ) -> Result<u64>;
+    /// Repositories with palette transactions must override these guarded writes.
+    fn update_page_full_at_palette_revision(
+        &self,
+        id: &str,
+        path: Option<&str>,
+        layout: &Value,
+        revision: u64,
+    ) -> Result<u64> {
+        anyhow::ensure!(revision == 0, "Palette revision writes are unsupported");
+        self.update_page_full(id, path, layout)
+    }
+    fn update_page_preserving_site_elements_at_palette_revision(
+        &self,
+        id: &str,
+        path: Option<&str>,
+        layout: &Value,
+        expected: Option<&Value>,
+        revision: u64,
+    ) -> Result<u64> {
+        anyhow::ensure!(revision == 0, "Palette revision writes are unsupported");
+        self.update_page_preserving_site_elements(id, path, layout, expected)
+    }
     fn delete_page(&self, id: &str) -> Result<()>;
 
     fn create_collection(&self, name: &str, schema: &Value) -> Result<()>;

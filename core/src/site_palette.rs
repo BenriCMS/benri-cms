@@ -514,7 +514,7 @@ fn recolor_rich_text(html: &str, colors: &Value) -> String {
                         };
                         let role = match property.trim().to_ascii_lowercase().as_str() {
                             "color" | "-webkit-text-fill-color" => "text",
-                            "background" | "background-color" if !value.contains("url(") => {
+                            "background" | "background-color" if !has_background_image(value) => {
                                 "background"
                             }
                             "border-color" => "border",

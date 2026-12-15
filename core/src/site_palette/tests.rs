@@ -199,6 +199,26 @@ fn handles_button_variants_navigation_and_default_gradients() {
 }
 
 #[test]
+fn preserves_cta_text_modes_and_recolors_nested_button_colors() {
+    for mode in [None, Some("auto"), Some("light"), Some("dark")] {
+        let mut data = json!({
+            "title": "Authored title",
+            "buttons": [{"text": "Keep this label", "url": "/contact", "color": "red", "text_color": "yellow"}]
+        });
+        if let Some(mode) = mode {
+            data["text_color"] = json!(mode);
+        }
+        apply_component(&mut data, &colors(), "cta-section");
+        assert_eq!(data["text_color"], mode.unwrap_or("auto"));
+        assert_eq!(data["title"], "Authored title");
+        assert_eq!(data["buttons"][0]["text"], "Keep this label");
+        assert_eq!(data["buttons"][0]["url"], "/contact");
+        assert_eq!(data["buttons"][0]["color"], "#123456");
+        assert_eq!(data["buttons"][0]["text_color"], "#fafafa");
+    }
+}
+
+#[test]
 fn resets_schema_defaults_and_shared_localized_elements() {
     let mut layout = json!({"localization":{"site_elements":{"navigation":{"logo_text":"Kot", "logo_text_color":"red"}, "footer":{"text_color":"red"}}}});
     apply_layout(&mut layout, &colors());
@@ -220,6 +240,29 @@ fn rich_text_keeps_quoted_fonts_and_background_images() {
     assert!(changed.contains("font-family: &quot;Lato&quot;"));
     assert!(changed.contains("background:url(/red.png)"));
     assert!(changed.contains("color: #112233"));
+}
+
+#[test]
+fn rich_text_preserves_case_insensitive_background_urls_and_other_background_parts() {
+    for function in ["url", "URL", "Url", "uRl"] {
+        let background =
+            format!("background:{function}(/authored.png) center / cover no-repeat red");
+        let html = format!("<p style='{background};color:red;font-weight:700'>Authored text</p>");
+        let changed = recolor_rich_text(&html, &colors());
+        assert!(changed.contains(&background), "{changed}");
+        assert!(changed.contains("color: #112233"));
+        assert!(changed.contains("font-weight:700"));
+        assert!(changed.contains("Authored text"));
+    }
+}
+
+#[test]
+fn layout_background_images_keep_their_full_css_declaration() {
+    let background = "URL(/authored.png) center / cover no-repeat red";
+    let mut layout = json!({"root":{"type":"container", "style":{"background":background, "color":"red"}, "children":[]}});
+    apply_layout(&mut layout, &colors());
+    assert_eq!(layout["root"]["style"]["background"], background);
+    assert_eq!(layout["root"]["style"]["color"], "#112233");
 }
 
 #[test]
