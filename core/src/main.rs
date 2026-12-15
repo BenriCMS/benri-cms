@@ -36,6 +36,7 @@ mod settings_repository;
 mod site_identity;
 mod site_navigation;
 mod site_appearance;
+mod site_palette;
 mod starter_site;
 mod theme;
 
@@ -818,6 +819,8 @@ fn parse_query_string(query: &str) -> std::collections::HashMap<String, String> 
 #[path = "main/router_tests.rs"]
 mod router_tests;
 
+#[cfg(test)]
+mod postgres_palette_draft_tests;
 #[cfg(test)]
 #[path = "main/startup_tests.rs"]
 mod startup_tests;

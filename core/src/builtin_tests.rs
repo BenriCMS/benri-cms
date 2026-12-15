@@ -30,6 +30,21 @@ pub(crate) struct Settings(
 );
 
 impl SettingsRepository for Settings {
+    fn apply_site_palette(&self, _colors: &Value, overrides: Option<&Value>) -> Result<()> {
+        // Handler fixtures model explicit overrides/revision persistence only.
+        // PostgreSQL contracts verify actual recoloring and transaction rollback.
+        let mut values = self.0.write().unwrap();
+        let revision = values.get(crate::settings_repository::PALETTE_REVISION_SETTING)
+            .map(|value| value.parse::<u64>()).transpose()?.unwrap_or(0)
+            .checked_add(1).ok_or_else(|| anyhow::anyhow!("Palette revision exhausted"))?;
+        if let Some(overrides) = overrides {
+            values.insert(crate::api::THEME_COLOR_OVERRIDES_SETTING.into(), serde_json::to_string(overrides)?);
+        } else {
+            values.remove(crate::api::THEME_COLOR_OVERRIDES_SETTING);
+        }
+        values.insert(crate::settings_repository::PALETTE_REVISION_SETTING.into(), revision.to_string());
+        Ok(())
+    }
     fn get_setting(&self, key: &str) -> Result<Option<String>> {
         if key == "site_navigation" && self.1.load(std::sync::atomic::Ordering::Relaxed) {
             anyhow::bail!("Navigation settings unavailable");

@@ -50,4 +50,184 @@ async fn postgres_settings_contract() {
     );
     repository.delete_setting("active_theme").unwrap();
     assert_eq!(repository.get_setting("active_theme").unwrap(), None);
+    // A palette application changes content and settings together. An
+    // invalid shared-element document must roll back already updated pages.
+    use crate::content_repository::ContentRepository;
+    use serde_json::json;
+    let page_id = format!("palette-{}", uuid::Uuid::new_v4());
+    let page_path = format!("/{page_id}");
+    let original_layout = json!({
+        "title": "Preserve authored content",
+        "root": {
+            "type": "block", "id": "palette-text", "plugin": "text-block",
+            "data": {"content": "Original text", "color": "#112233"}
+        }
+    });
+    database
+        .create_page(&page_id, &page_path, &original_layout)
+        .unwrap();
+    repository
+        .set_setting(crate::api::SITE_FOOTER_SETTING, "invalid-json")
+        .unwrap();
+    let palette = json!({"text": "#334455", "primary": "#abcdef", "background": "#ffffff"});
+    assert!(
+        repository
+            .apply_site_palette(&palette, Some(&palette))
+            .is_err()
+    );
+    assert_eq!(
+        database.get_page(&page_id).unwrap().unwrap().1,
+        original_layout
+    );
+    assert_eq!(
+        repository
+            .get_setting(crate::api::THEME_COLOR_OVERRIDES_SETTING)
+            .unwrap(),
+        None
+    );
+    assert_eq!(
+        repository
+            .get_setting(crate::api::SITE_FOOTER_SETTING)
+            .unwrap()
+            .as_deref(),
+        Some("invalid-json")
+    );
+    assert_eq!(
+        repository
+            .get_setting(crate::settings_repository::PALETTE_REVISION_SETTING)
+            .unwrap(),
+        None
+    );
+
+    repository
+        .set_setting(
+            crate::api::SITE_FOOTER_SETTING,
+            r##"{"text_color":"#112233","copyright":"Original footer"}"##,
+        )
+        .unwrap();
+    repository
+        .set_setting(
+            "site_navigation",
+            r##"{"menu_item_color":"#112233","logo_text":"Original logo"}"##,
+        )
+        .unwrap();
+    repository
+        .set_setting(
+            crate::api::COOKIE_CONSENT_SETTING,
+            r##"{"text_color":"#112233","revision":4,"consent_version":2}"##,
+        )
+        .unwrap();
+    let explicit_overrides = json!({"primary": "#abcdef"});
+    repository
+        .apply_site_palette(&palette, Some(&explicit_overrides))
+        .unwrap();
+    let saved_layout = database.get_page(&page_id).unwrap().unwrap().1;
+    assert_eq!(saved_layout["title"], original_layout["title"]);
+    assert_eq!(saved_layout["root"]["data"]["content"], "Original text");
+    assert_ne!(saved_layout["root"]["data"]["color"], "#112233");
+    for (key, color_key, preserved_key, preserved_value) in [
+        (
+            crate::api::SITE_FOOTER_SETTING,
+            "text_color",
+            "copyright",
+            json!("Original footer"),
+        ),
+        (
+            "site_navigation",
+            "menu_item_color",
+            "logo_text",
+            json!("Original logo"),
+        ),
+        (
+            crate::api::COOKIE_CONSENT_SETTING,
+            "text_color",
+            "consent_version",
+            json!(2),
+        ),
+    ] {
+        let saved: Value =
+            serde_json::from_str(&repository.get_setting(key).unwrap().unwrap()).unwrap();
+        assert_ne!(saved[color_key], "#112233");
+        assert_eq!(saved[preserved_key], preserved_value);
+        if key == crate::api::COOKIE_CONSENT_SETTING {
+            assert_eq!(saved["revision"], 5);
+            assert!(crate::api::valid_cookie_consent_settings(&saved));
+        }
+    }
+    let saved_palette: Value = serde_json::from_str(
+        &repository
+            .get_setting(crate::api::THEME_COLOR_OVERRIDES_SETTING)
+            .unwrap()
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(saved_palette, explicit_overrides);
+    assert!(
+        saved_palette.get("text").is_none(),
+        "resolved defaults must remain inherited"
+    );
+    assert_eq!(
+        repository
+            .get_setting(crate::settings_repository::PALETTE_REVISION_SETTING)
+            .unwrap()
+            .as_deref(),
+        Some("1")
+    );
+
+    // Theme colors support CSS syntax, but Cookie Consent stores only hex.
+    // Reject the complete transaction rather than persisting a consent row
+    // that its dedicated editor cannot save afterward.
+    let settings_before = repository.list_settings().unwrap();
+    for color in [
+        "red",
+        "rgb(10, 20, 30)",
+        "rgba(10, 20, 30, 0.5)",
+        "hsl(120, 50%, 50%)",
+    ] {
+        let mut invalid_palette = palette.clone();
+        invalid_palette["text"] = json!(color);
+        for overrides in [Some(&invalid_palette), None] {
+            let error = repository
+                .apply_site_palette(&invalid_palette, overrides)
+                .unwrap_err();
+            assert!(error.is::<InvalidConsentPalette>(), "{error:#}");
+            assert_eq!(
+                database.get_page(&page_id).unwrap().unwrap().1,
+                saved_layout
+            );
+            assert_eq!(repository.list_settings().unwrap(), settings_before);
+        }
+    }
+    let reset_palette = json!({"text": "#556677", "primary": "#aabbcc", "background": "#ffffff"});
+    repository.apply_site_palette(&reset_palette, None).unwrap();
+    assert_eq!(
+        repository
+            .get_setting(crate::api::THEME_COLOR_OVERRIDES_SETTING)
+            .unwrap(),
+        None
+    );
+    assert_ne!(
+        database.get_page(&page_id).unwrap().unwrap().1["root"]["data"]["color"],
+        saved_layout["root"]["data"]["color"]
+    );
+    assert_eq!(
+        repository
+            .get_setting(crate::settings_repository::PALETTE_REVISION_SETTING)
+            .unwrap()
+            .as_deref(),
+        Some("2")
+    );
+    repository
+        .delete_setting(crate::api::COOKIE_CONSENT_SETTING)
+        .unwrap();
+    let css_palette =
+        json!({"text": "rgb(10, 20, 30)", "primary": "#aabbcc", "background": "#ffffff"});
+    repository
+        .apply_site_palette(&css_palette, Some(&css_palette))
+        .unwrap();
+    assert_eq!(
+        database.get_page(&page_id).unwrap().unwrap().1["root"]["data"]["color"],
+        "rgb(10, 20, 30)"
+    );
+    database.delete_page(&page_id).unwrap();
 }

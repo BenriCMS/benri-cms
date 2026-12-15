@@ -17,7 +17,7 @@ import {
 } from '../utils/fontCatalog';
 import ColorPicker from './ui/ColorPicker';
 import SettingsTabs from './screens/SettingsTabs';
-import './Settings.css';
+import './screens/Settings.css';
 
 const COLOR_FIELDS: { key: keyof ThemeColors; label: string }[] = [
   { key: 'primary', label: 'Primary' },
@@ -318,7 +318,7 @@ export default function Settings() {
           <h3>{text('Site colors')}</h3>
           <p className="settings-section-description">
             {text(
-              'Adjust the colors used across blocks, buttons, text, and backgrounds.'
+              'Changing site colors replaces existing element colors across the website. You can customize individual elements afterward.'
             )}
           </p>
         </div>

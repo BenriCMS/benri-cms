@@ -60,3 +60,10 @@
 :root[data-admin-theme='dark'] .color-picker-actions button { color: var(--text-secondary); }
 
 @media (max-width: 480px) { .color-picker-saturation { height: 165px; } }
+
+.color-picker-palette-title { margin-bottom: 12px; color: var(--text-primary, #334155); font-size: 0.875rem; font-weight: 600; }
+.color-picker-palette { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.color-picker-palette-tile { aspect-ratio: 1; padding: 0; border: 1px solid var(--border-color, #dbe1ea); border-radius: 9px; cursor: pointer; }
+.color-picker-palette-tile:hover, .color-picker-palette-tile:focus-visible, .color-picker-palette-tile[aria-pressed='true'] { outline: 2px solid var(--accent-primary, #8b5cf6); outline-offset: 2px; }
+.color-picker-palette-custom { display: grid; place-items: center; background: var(--bg-secondary, #f8fafc); color: var(--text-primary, #334155); font-size: 1.75rem; line-height: 1; }
+.color-picker-back { margin-bottom: 12px; }

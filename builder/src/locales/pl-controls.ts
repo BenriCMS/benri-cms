@@ -183,6 +183,8 @@ const controls: Record<string, string> = {
   "Not-included text (optional)": "Tekst dla opcji niedostępnej (opcjonalnie)",
   "Number": "Liczba",
   "On small screens these tabs automatically become a single-open accordion.": "Na małych ekranach zakładki automatycznie zmieniają się w akordeon z jedną otwartą sekcją.",
+  "Choose a custom color": "Wybierz własny kolor",
+  "Back to site colors": "Wróć do kolorów witryny",
   "Open color picker": "Otwórz wybór koloru",
   "Open this tab by default": "Otwieraj tę zakładkę domyślnie",
   "Option name": "Nazwa opcji",
@@ -1365,7 +1367,9 @@ const controls: Record<string, string> = {
   "🖼️ Image": "🖼️ Obraz",
   "Set the comparison title and edit each option heading.": "Ustaw tytuł porównania i edytuj nagłówki poszczególnych opcji.",
   "Add comparison points, groups, and values for each option.": "Dodaj punkty porównania, grupy i wartości dla każdej opcji.",
-  "Choose responsive layouts and visual styles.": "Wybierz układ responsywny i style wyglądu."
+  "Choose responsive layouts and visual styles.": "Wybierz układ responsywny i style wyglądu.",
+  'Changing site colors replaces existing element colors across the website. You can customize individual elements afterward.': 'Zmiana kolorów witryny zastępuje dotychczasowe kolory elementów w całej witrynie. Później możesz dostosować kolory poszczególnych elementów.',
+  'Raised surfaces': 'Podwyższone powierzchnie',
 };
 
 export default controls;

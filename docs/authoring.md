@@ -62,6 +62,22 @@ Website controls include theme colors and site fonts. Existing block styles live
 under the theme's `plugin_styles` directory for both native and WASM components.
 Template selection supplies a starting layout, not a separate runtime application.
 
+Changing site colors applies the palette to saved visual elements on every page,
+including shared navigation/footer, consent colors, nested blocks and rich-text
+color formatting. This replaces earlier element color choices; text, links and
+media remain intact. You can choose custom element colors afterward. The color
+picker opens with the saved site palette; the **+** tile opens custom colors.
+Raw HTML source and custom stylesheets remain authored code and are not rewritten.
+Gradient backgrounds use the primary and secondary palette colors after applying
+a palette. Back up the database before applying a palette to a site whose earlier
+color choices you may want to recover.
+
+If site colors change while a page or shared navigation/footer draft is open,
+Builder keeps the draft but refuses to save it over the new palette. Copy any
+unsaved changes before reloading the editor, then reapply them to the new colors.
+Colors copied into saved Cookie Consent settings must use six-digit hex values;
+an incompatible palette is rejected without changing saved content or settings.
+
 Published pages request Google Fonts only for selected theme/site fonts and
 font choices found in rendered content, including rich text and shared site
 elements. Their stylesheet loads without blocking the initial render, uses

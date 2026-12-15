@@ -4,10 +4,17 @@ use std::sync::{Arc, atomic::{AtomicU8, Ordering}};
 
 struct ControlledSettings {
     inner: Arc<dyn SettingsRepository>,
-    // 1: reads fail; 2: writes fail; 3: concurrent CAS conflict.
+    // 1: reads fail; 2: writes fail; 3: concurrent CAS conflict; 4: invalid consent palette.
     mode: AtomicU8,
 }
 impl SettingsRepository for ControlledSettings {
+    fn apply_site_palette(&self, colors: &Value, overrides: Option<&Value>) -> anyhow::Result<()> {
+        match self.mode.load(Ordering::Relaxed) {
+            2 => anyhow::bail!("settings write unavailable"),
+            4 => Err(crate::settings_repository::InvalidConsentPalette.into()),
+            _ => self.inner.apply_site_palette(colors, overrides),
+        }
+    }
     fn get_setting(&self, key: &str) -> anyhow::Result<Option<String>> {
         if self.mode.load(Ordering::Relaxed) == 1 && key != INSTALLED_OPTIONAL_PLUGINS_SETTING { anyhow::bail!("settings read unavailable"); }
         self.inner.get_setting(key)
@@ -129,13 +136,26 @@ async fn settings_readers_migrate_legacy_integrations_and_recover_malformed_docu
 async fn site_elements_seed_only_when_missing_and_keep_authored_empty_objects() {
     let fixture = Fixture::new(json!({})).await;
     let (state, _) = controlled_state(&fixture);
-    assert_eq!(get_site_elements(State(state.clone())).await.unwrap().0, json!({"navigation":{},"footer":{}}));
+    assert_eq!(get_site_elements(State(state.clone())).await.unwrap().0, json!({"navigation":{},"footer":{},"palette_revision":0}));
     put_site_elements(State(state.clone()), Json(json!({"navigation":{},"footer":{"copyright_text":"Saved"}}))).await.unwrap();
     put_site_elements(State(state.clone()), Json(json!({"only_if_missing":true,"navigation":{"logo_text":"Seed"},"footer":{"copyright_text":"Seed"}}))).await.unwrap();
-    assert_eq!(get_site_elements(State(state.clone())).await.unwrap().0, json!({"navigation":{},"footer":{"copyright_text":"Saved"}}));
+    assert_eq!(get_site_elements(State(state.clone())).await.unwrap().0, json!({"navigation":{},"footer":{"copyright_text":"Saved"},"palette_revision":0}));
     assert_eq!(put_site_elements(State(state.clone()), Json(json!({"only_if_missing":"true"}))).await.unwrap_err(), StatusCode::BAD_REQUEST);
     fixture.settings.set_setting(SITE_FOOTER_SETTING, "broken").unwrap();
     assert_eq!(get_site_elements(State(state.clone())).await.unwrap().0["footer"], json!({}));
+    fixture.settings.set_setting(crate::settings_repository::PALETTE_REVISION_SETTING, "1").unwrap();
+    let before = fixture.settings.get_setting(SITE_NAVIGATION_SETTING).unwrap();
+    assert_eq!(put_site_elements(State(state.clone()), Json(json!({"palette_revision":0,"navigation":{"logo_text":"Stale"}}))).await.unwrap_err(), StatusCode::CONFLICT);
+    assert_eq!(fixture.settings.get_setting(SITE_NAVIGATION_SETTING).unwrap(), before);
+    for invalid in [json!(-1), json!("1"), json!(true)] {
+        assert_eq!(put_site_elements(State(state.clone()), Json(json!({"palette_revision":invalid}))).await.unwrap_err(), StatusCode::BAD_REQUEST);
+    }
+    put_site_elements(State(state.clone()), Json(json!({"palette_revision":0,"only_if_missing":true,"navigation":{"logo_text":"Stale seed"}}))).await.unwrap();
+    assert_eq!(fixture.settings.get_setting(SITE_NAVIGATION_SETTING).unwrap(), before);
+    put_site_elements(State(state.clone()), Json(json!({"palette_revision":1,"navigation":{"logo_text":"Current"}}))).await.unwrap();
+    let saved = get_site_elements(State(state)).await.unwrap().0;
+    assert_eq!(saved["navigation"]["logo_text"], "Current");
+    assert_eq!(saved["palette_revision"], 1);
 }
 
 #[tokio::test]
@@ -172,14 +192,28 @@ async fn date_display_saves_only_normalized_fields_and_rejects_unknown_formats()
 #[tokio::test]
 async fn theme_color_and_font_changes_replace_their_own_settings() {
     let fixture = Fixture::new(json!({})).await;
-    let (state, _) = controlled_state(&fixture);
+    let (state, settings) = controlled_state(&fixture);
     for invalid in [json!([]), json!({"primary":false}), json!({"primary":"red;display:none"})] {
         assert_eq!(put_theme_color_overrides(State(state.clone()), Json(invalid)).await.unwrap_err(), StatusCode::BAD_REQUEST);
     }
     let _ = put_theme_color_overrides(State(state.clone()), Json(json!({"primary":"#abcdef"}))).await.unwrap();
     assert_eq!(fixture.settings.get_setting(THEME_COLOR_OVERRIDES_SETTING).unwrap().as_deref(), Some(r##"{"primary":"#abcdef"}"##));
+    assert_eq!(fixture.settings.palette_revision().unwrap(), 1);
+    let source = serde_json::to_value(&fixture.themes.get_active_theme().await.unwrap().config.colors).unwrap();
+    let mut resolved = source.clone(); resolved["primary"] = json!("#abcdef");
+    assert_eq!(get_theme_config(State(state.clone())).await.unwrap().0["colors"], resolved);
+    for (mode, expected) in [(2, StatusCode::INTERNAL_SERVER_ERROR), (4, StatusCode::BAD_REQUEST)] {
+        settings.mode.store(mode, Ordering::Relaxed);
+        assert_eq!(put_theme_color_overrides(State(state.clone()), Json(json!({"primary":"#112233"}))).await.unwrap_err(), expected);
+        assert_eq!(delete_theme_color_overrides(State(state.clone())).await.unwrap_err(), expected);
+        assert_eq!(fixture.settings.get_setting(THEME_COLOR_OVERRIDES_SETTING).unwrap().as_deref(), Some(r##"{"primary":"#abcdef"}"##));
+        assert_eq!(fixture.settings.palette_revision().unwrap(), 1);
+    }
+    settings.mode.store(0, Ordering::Relaxed);
     let _ = delete_theme_color_overrides(State(state.clone())).await.unwrap();
     assert!(fixture.settings.get_setting(THEME_COLOR_OVERRIDES_SETTING).unwrap().is_none());
+    assert_eq!(fixture.settings.palette_revision().unwrap(), 2);
+    assert_eq!(get_theme_config(State(state.clone())).await.unwrap().0["colors"], source);
     let _ = put_google_font(State(state.clone()), Json(GoogleFontRequest { family:"  Source Sans 3  ".into() })).await.unwrap();
     assert_eq!(fixture.settings.get_setting(THEME_CUSTOM_FONT_SETTING).unwrap().as_deref(), Some(r#"{"source":"google","family":"Source Sans 3"}"#));
     let _ = put_theme_site_font(State(state.clone()), Json("inter".into())).await.unwrap();

@@ -160,6 +160,35 @@ impl ContentRepository for PostgresDatabase {
         })
     }
 
+    fn update_page_full_at_palette_revision(
+        &self,
+        id: &str,
+        path: Option<&str>,
+        layout: &Value,
+        revision: u64,
+    ) -> Result<u64> {
+        self.block_on(write_page_at_palette_revision(
+            self, id, path, layout, revision, None,
+        ))
+    }
+
+    fn update_page_preserving_site_elements_at_palette_revision(
+        &self,
+        id: &str,
+        path: Option<&str>,
+        layout: &Value,
+        expected: Option<&Value>,
+        revision: u64,
+    ) -> Result<u64> {
+        self.block_on(write_page_at_palette_revision(
+            self,
+            id,
+            path,
+            layout,
+            revision,
+            Some(expected),
+        ))
+    }
     fn delete_page(&self, id: &str) -> Result<()> {
         self.block_on(async {
             sqlx::query("DELETE FROM pages WHERE id = $1")
@@ -317,3 +346,42 @@ impl ContentRepository for PostgresDatabase {
 #[cfg(test)]
 #[path = "postgres_content/integration_tests.rs"]
 mod integration_tests;
+
+async fn write_page_at_palette_revision(
+    database: &PostgresDatabase,
+    id: &str,
+    path: Option<&str>,
+    layout: &Value,
+    revision: u64,
+    protected: Option<Option<&Value>>,
+) -> Result<u64> {
+    let mut transaction = database.pool().begin().await?;
+    crate::postgres::check_palette_revision(&mut transaction, Some(revision)).await?;
+    // Outer Some enables the editor permission guard; inner None means the
+    // original document had no legacy site-elements subtree.
+    if let Some(expected) = protected {
+        let current: Option<Value> =
+            sqlx::query_scalar("SELECT layout FROM pages WHERE id = $1 FOR UPDATE")
+                .bind(id)
+                .fetch_optional(&mut *transaction)
+                .await?;
+        let Some(current) = current else {
+            return Ok(0);
+        };
+        if current.pointer("/localization/site_elements") != expected {
+            return Err(crate::content_repository::ProtectedSiteElementsChanged.into());
+        }
+    }
+    let affected = sqlx::query(
+        "UPDATE pages SET path = COALESCE($2, path), layout = $3, updated_at = $4 WHERE id = $1",
+    )
+    .bind(id)
+    .bind(path)
+    .bind(layout)
+    .bind(chrono::Utc::now().timestamp())
+    .execute(&mut *transaction)
+    .await?
+    .rows_affected();
+    transaction.commit().await?;
+    Ok(affected)
+}
