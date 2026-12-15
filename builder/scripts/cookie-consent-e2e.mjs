@@ -145,6 +145,53 @@ try {
   await load();
 
   assert.equal(await evaluate(`document.querySelector('#cms-cookie-consent').hidden`), false, 'first visit shows the banner');
+  assert.equal(await evaluate(`window.__paletteExecuted`), undefined, 'legacy appearance markup never executes before consent');
+  assert.equal(await evaluate(`!!document.getElementById('palette-escape')`), false, 'appearance CSS cannot create HTML elements');
+  if (process.env.COOKIE_E2E_INHERITED_CONTRAST === '1') {
+    assert.equal(await evaluate(`document.querySelector('#cms-cookie-consent').dataset.inheritTheme`), 'true');
+    const checkContrast = async (label) => {
+      const ratios = await evaluate(`(() => {
+        const root = document.querySelector('#cms-cookie-consent');
+        const rgb = value => {
+          const context = document.createElement('canvas').getContext('2d');
+          context.fillStyle = value; context.fillRect(0, 0, 1, 1);
+          return Array.from(context.getImageData(0, 0, 1, 1).data, channel => channel / 255);
+        };
+        const over = (color, base) => color.slice(0, 3).map((value, i) => value * color[3] + base[i] * (1 - color[3]));
+        const luminance = color => color.map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4).reduce((sum, value, i) => sum + value * [.2126, .7152, .0722][i], 0);
+        const ratio = (a, b) => (Math.max(luminance(a), luminance(b)) + .05) / (Math.min(luminance(a), luminance(b)) + .05);
+        const surface = rgb(getComputedStyle(root.querySelector('.cms-consent__banner')).backgroundColor).slice(0, 3);
+        return ['a', '[data-consent-action="accept"]', '[data-consent-action="save"]'].map(selector => {
+          const style = getComputedStyle(root.querySelector(selector));
+          const background = selector === 'a' ? surface : over(rgb(style.backgroundColor), surface);
+          return ratio(over(rgb(style.color), background), background);
+        });
+      })()`);
+      assert(ratios.every(value => value >= 4.5), `${label}: policy/Accept/Save contrast ${ratios}`);
+    };
+    await evaluate(`new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))`);
+    await checkContrast('initial inherited short-hex palette');
+    const previous = await evaluate(`({style:document.documentElement.getAttribute('style'),mode:document.documentElement.getAttribute('data-cms-appearance')})`);
+    for (const [mode, primary, surface] of [
+      ['light', '#fff', '#fff'], ['dark', '#000', '#000'],
+      ['light', 'rgba(255,255,255,.5)', '#fff'], ['dark', 'rebeccapurple', '#000'],
+    ]) {
+      await evaluate(`new Promise(resolve => {
+        document.documentElement.dataset.cmsAppearance = ${JSON.stringify(mode)};
+        document.documentElement.style.setProperty('--theme-primary', ${JSON.stringify(primary)});
+        document.documentElement.style.setProperty('--theme-surface-elevated', ${JSON.stringify(surface)});
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      })`);
+      await checkContrast(`appearance ${mode}, ${primary}`);
+    }
+    await evaluate(`new Promise(resolve => {
+      const previous = ${JSON.stringify(previous)};
+      for (const [name,value] of [['style',previous.style],['data-cms-appearance',previous.mode]]) {
+        if (value === null) document.documentElement.removeAttribute(name); else document.documentElement.setAttribute(name,value);
+      }
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    })`);
+  }
   assert.deepEqual(
     await evaluate(`window.dataLayer?.filter((entry) => entry[0] === 'consent').map((entry) => Array.from(entry))`),
     [

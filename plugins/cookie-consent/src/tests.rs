@@ -42,3 +42,11 @@ fn policy_links_preserve_legible_primary_colors_and_fall_back_for_low_contrast()
         assert!(html.contains("href=\"/privacy#terms\">Read policy</a>"));
     }
 }
+
+#[test]
+fn inherited_contrast_uses_browser_colors_and_observes_appearance_changes() {
+    let html = Component::render(serde_json::json!({"inherit_theme":true}).to_string(), String::new());
+    assert!(html.contains("data-inherit-theme=\"true\""));
+    assert!(html.contains("var(--theme-primary,#2563eb)"));
+    assert!(html.contains(CONTRAST_SCRIPT));
+}

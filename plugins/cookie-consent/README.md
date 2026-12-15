@@ -127,3 +127,7 @@ This also keeps light site palettes readable after Apply or Reset.
 
 Policy links keep the primary color when it contrasts with the banner background
 at 4.5:1 or better; otherwise they use black or white text for readability.
+
+With theme inheritance enabled, the browser checks the rendered primary and banner
+colors and maintains readable policy-link and primary-button text as appearance
+or theme styles change. This necessary UI code does not grant optional consent.
