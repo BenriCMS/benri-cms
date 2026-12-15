@@ -211,6 +211,12 @@ setup/login, roles, CSRF, invitations, recovery, password/session revocation and
 audit visibility. The cookie harness covers installation/settings/lifecycle and
 persistence. Cookie tests require the built
 `plugins/cookie-consent/cookie_consent.wasm`; see CI's exact build step below.
+The consent browser harness connects through Chrome's debugging pipe. Startup
+failures report process status and captured stderr; failed starts also terminate
+the owned browser and remove its temporary profile. Run its launcher regressions
+with `node --test builder/scripts/chrome-cdp.test.mjs`; PostgreSQL CI runs these
+before the consent lifecycle check.
+
 These scripts need database access and permission to bind local sockets/start
 subprocesses. Test repository doubles do not replace these HTTP contracts.
 
