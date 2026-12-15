@@ -819,9 +819,6 @@ fn parse_query_string(query: &str) -> std::collections::HashMap<String, String> 
 #[path = "main/router_tests.rs"]
 mod router_tests;
 
-    result
-}
-
 #[cfg(test)]
 mod postgres_palette_draft_tests;
 #[cfg(test)]
