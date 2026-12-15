@@ -31,6 +31,8 @@ chrono = { version = "0.4", features = ["serde"] }
 url = "2.5"
 reqwest = { version = "0.12.28", default-features = false, features = ["rustls-tls"] }
 web_atoms = "0.3.0"
+# Reuse the CSS parser already pulled in by the asset pipeline.
+lightningcss = { version = "=1.0.0-alpha.72", default-features = false }
 
 # Logging
 tracing = "0.1"

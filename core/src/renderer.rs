@@ -502,11 +502,11 @@ impl Renderer {
             );
             html.push_str("<style>\n");
             html.push_str(PAGE_BASE_CSS);
-            html.push_str(&public_fonts.prepare_css(
+            html.push_str(&crate::html_tags::style_contents(&public_fonts.prepare_css(
                 &theme.get_full_css(&plugin_ids),
                 &appearance_css,
                 custom_font.as_ref(),
-            ));
+            )));
             html.push_str("\n</style>\n");
         }
 

@@ -57,3 +57,13 @@ fn navigation_configuration_overrides_legacy_page_settings() {
     assert_eq!(resolve_navigation(&disabled, &legacy), disabled);
     assert_eq!(resolve_navigation(&json!({}), &json!({})), json!({}));
 }
+
+#[test]
+fn dark_palette_stylesheet_contains_html_end_tags() {
+    let mut colors = fallback_dark_colors();
+    colors.primary = Some("red/*</StYlE><img src=x onerror=alert(1)>*/".into());
+    let html = render_head(&json!({"appearance":{"enabled":true}}), Some(&colors));
+    assert!(!html.contains("</StYlE>"));
+    assert!(!html.contains("<img src=x"));
+    assert!(html.contains("\\3c /StYlE>"));
+}

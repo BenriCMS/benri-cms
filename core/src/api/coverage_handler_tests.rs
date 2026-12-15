@@ -248,3 +248,16 @@ async fn palette_updates_require_an_active_theme() {
     assert_eq!(delete_theme_color_overrides(State(state)).await.unwrap_err(), StatusCode::CONFLICT);
     assert!(fixture.settings.get_setting(THEME_COLOR_OVERRIDES_SETTING).unwrap().is_none());
 }
+
+#[tokio::test]
+async fn rejected_palette_markup_does_not_change_settings_or_revision() {
+    let fixture = Fixture::new(json!({})).await;
+    let (state, _) = controlled_state(&fixture);
+    fixture.settings.set_setting(COOKIE_CONSENT_SETTING, &cookie_consent_defaults().to_string()).unwrap();
+    let before = fixture.settings.list_settings().unwrap();
+    for value in ["not-a-color", "red/*</StYlE><img src=x onerror=alert(1)>*/"] {
+        assert_eq!(put_theme_color_overrides(State(state.clone()), Json(json!({"primary":value}))).await.unwrap_err(), StatusCode::BAD_REQUEST);
+        assert_eq!(fixture.settings.list_settings().unwrap(), before);
+        assert_eq!(fixture.settings.palette_revision().unwrap(), 0);
+    }
+}

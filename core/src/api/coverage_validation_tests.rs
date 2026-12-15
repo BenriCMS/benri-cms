@@ -177,3 +177,14 @@ fn consent_integrations_enforce_uniqueness_provider_contracts_and_limits() {
     for valid in ["G-ABCD", "G-12345678901234567890"] { assert!(valid_ga4_measurement_id(valid)); }
     for invalid in ["G-ABC", "G-123456789012345678901", "G-abcd", "UA-ABCD", "G-ABC_"] { assert!(!valid_ga4_measurement_id(invalid)); }
 }
+
+#[test]
+fn palette_values_must_be_single_colors_without_html_boundaries() {
+    for value in ["#fff", "#ffffff80", "red", "rebeccapurple", "rgb(10 20 30 / .5)", "hsl(240, 100%, 50%)", "color(display-p3 1 0 0)", "currentColor"] {
+        assert!(is_safe_css_color(value), "{value}");
+    }
+    for value in ["", "not-a-color", "url(https://example.test/a)", "red blue", "red;display:none", "red/*</StYlE><img src=x onerror=alert(1)>*/", "</style><script>alert(1)</script>", "rgb(1,2)"] {
+        assert!(!is_safe_css_color(value), "{value}");
+        assert!(!site_appearance_css(Some(&json!({"primary":value})), None, None).contains("--theme-primary:"));
+    }
+}

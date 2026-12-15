@@ -2,7 +2,7 @@
   "lockfiles": {
     "builder/package-lock.json": "cf6941ecd7b224ceb9143c4a7b48c3f8343d484a56155fd35162559f797418b1",
     "builder/pnpm-lock.yaml": "7a1b1b677d0f74c873bb53120f81815c34de1bfefba6972f6a539b0671adc5eb",
-    "core/Cargo.lock": "2490c62bb98325971558bdb15795772dbb478a358889260623a35ef902f485df",
+    "core/Cargo.lock": "4c2f809a830a199402c91a58be4a3a8f42b133120806206d7a47b0be1a75911a",
     "package-lock.json": "8242b3958d1ecc13f7ce821f77c59bf0bcca397c9ccc96f7a7b3a9455667cdbf",
     "plugins/data-table/Cargo.lock": "d59b8cc1544827d4ae3541dcd5c5a685c178f2d4806a8835c955cc33f54a4e69"
   },

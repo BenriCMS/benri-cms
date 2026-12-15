@@ -343,6 +343,7 @@ dependencies = [
  "futures",
  "jsonschema",
  "lettre",
+ "lightningcss",
  "mni",
  "notify",
  "notify-debouncer-mini",

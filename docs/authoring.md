@@ -67,6 +67,8 @@ including shared navigation/footer, consent colors, nested blocks and rich-text
 color formatting. This replaces earlier element color choices; text, links and
 media remain intact. You can choose custom element colors afterward. The color
 picker opens with the saved site palette; the **+** tile opens custom colors.
+Site palette values must parse as individual CSS colors (hex, named colors, or
+color functions); arbitrary CSS and unresolved `var(...)` references are rejected.
 Raw HTML source and custom stylesheets remain authored code and are not rewritten.
 Backgrounds containing image URLs or quoted `image-set(...)` layers stay intact.
 Gradient backgrounds use the primary and secondary palette colors after applying

@@ -76,10 +76,10 @@ fn merge_color_values(base: &Value, overrides: Option<&Value>) -> Value {
 }
 
 fn is_safe_css_color(value: &str) -> bool {
-    !value.is_empty()
-        && !value
-            .chars()
-            .any(|c| matches!(c, ';' | '{' | '}' | '\n' | '\r'))
+    use lightningcss::{traits::Parse, values::color::CssColor};
+    // CSS comments can contain HTML end tags even after a valid parsed color.
+    !value.chars().any(|c| c.is_control() || matches!(c, '<' | '>'))
+        && CssColor::parse_string(value).is_ok()
 }
 
 pub(crate) fn site_appearance_css(
