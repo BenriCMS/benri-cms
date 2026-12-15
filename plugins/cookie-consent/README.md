@@ -120,3 +120,7 @@ Development references: [plugin guide](../README.md),
 [setup](../../docs/development.md), [testing](../../docs/TESTING.md),
 [documentation index](../../docs/README.md), and
 [contributing](../../CONTRIBUTING.md).
+
+When theme inheritance is disabled, Accept and Save labels automatically use
+black or white text for contrast against the configured primary button color.
+This also keeps light site palettes readable after Apply or Reset.

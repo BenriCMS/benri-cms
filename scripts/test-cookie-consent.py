@@ -199,6 +199,31 @@ def main() -> None:
             )
             require(status == 409, f"stale settings update returned {status}")
 
+            # Palette updates must keep the actual WASM-rendered Accept and Save
+            # controls readable even when theme inheritance is disabled.
+            saved["inherit_theme"] = False
+            status, _ = admin.request("PUT", "/api/plugins/cookie-consent/settings", saved)
+            require(status == 200, "could not disable consent theme inheritance")
+            for primary, foreground in [("#ffffcc", "#000"), ("#123456", "#fff")]:
+                status, _ = admin.request("PUT", "/api/theme/colors", {"primary": primary})
+                require(status == 200, f"palette application returned {status}")
+                status, rendered = admin.html("/cookie-test")
+                require(status == 200, f"palette page returned {status}")
+                require(
+                    f"--consent-primary:{primary};--consent-primary-text:{foreground};" in rendered,
+                    "consent primary button text does not contrast with the applied palette",
+                )
+                require(
+                    "color:var(--consent-primary-text,#fff)" in rendered,
+                    "consent primary buttons do not consume their contrasting text color",
+                )
+            status, _ = admin.request("DELETE", "/api/theme/colors")
+            require(status == 200, f"palette reset returned {status}")
+            require(
+                "--consent-primary-text:" in admin.html("/cookie-test")[1],
+                "reset banner lost its contrasting button text",
+            )
+
             integrations = {
                 "revision": 0,
                 "items": [
