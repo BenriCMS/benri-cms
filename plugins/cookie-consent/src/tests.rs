@@ -50,3 +50,9 @@ fn inherited_contrast_uses_browser_colors_and_observes_appearance_changes() {
     assert!(html.contains("var(--theme-primary,#2563eb)"));
     assert!(html.contains(CONTRAST_SCRIPT));
 }
+
+#[test]
+fn consent_contrast_updates_override_global_theme_transitions() {
+    let html = Component::render(serde_json::json!({"inherit_theme":true}).to_string(), String::new());
+    assert!(html.contains(".cms-consent a,.cms-consent button.cms-consent__primary{transition:none}"));
+}

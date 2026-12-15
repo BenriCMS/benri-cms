@@ -131,3 +131,6 @@ at 4.5:1 or better; otherwise they use black or white text for readability.
 With theme inheritance enabled, the browser checks the rendered primary and banner
 colors and maintains readable policy-link and primary-button text as appearance
 or theme styles change. This necessary UI code does not grant optional consent.
+
+Consent policy links and primary buttons disable inherited theme transitions so
+contrast corrections take effect immediately, including during appearance changes.

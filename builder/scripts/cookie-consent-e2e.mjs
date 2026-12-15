@@ -150,6 +150,8 @@ try {
   if (process.env.COOKIE_E2E_INHERITED_CONTRAST === '1') {
     assert.equal(await evaluate(`document.querySelector('#cms-cookie-consent').dataset.inheritTheme`), 'true');
     const checkContrast = async (label) => {
+      const transitions = await evaluate(`Array.from(document.querySelectorAll('#cms-cookie-consent a, #cms-cookie-consent button.cms-consent__primary'), element => getComputedStyle(element).transitionProperty)`);
+      assert(transitions.every(property => property === 'none'), `${label}: consent contrast updates must not inherit theme transitions: ${transitions}`);
       const ratios = await evaluate(`(() => {
         const root = document.querySelector('#cms-cookie-consent');
         const rgb = value => {
