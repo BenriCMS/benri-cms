@@ -204,14 +204,23 @@ def main() -> None:
             saved["inherit_theme"] = False
             status, _ = admin.request("PUT", "/api/plugins/cookie-consent/settings", saved)
             require(status == 200, "could not disable consent theme inheritance")
-            for primary, foreground in [("#ffffcc", "#000"), ("#123456", "#fff")]:
-                status, _ = admin.request("PUT", "/api/theme/colors", {"primary": primary})
+            for primary, background, normalized, foreground, link in [
+                ("#ffffcc", "#ffffff", "#ffffcc", "#000", "#000"),
+                ("#123456", "#ffffff", "#123456", "#fff", "#123456"),
+                ("#fff", "#fff", "#ffffff", "#000", "#000"),
+                ("black", "black", "#000000", "#fff", "#fff"),
+            ]:
+                status, _ = admin.request("PUT", "/api/theme/colors", {"primary": primary, "background": background})
                 require(status == 200, f"palette application returned {status}")
                 status, rendered = admin.html("/cookie-test")
                 require(status == 200, f"palette page returned {status}")
                 require(
-                    f"--consent-primary:{primary};--consent-primary-text:{foreground};" in rendered,
+                    f"--consent-primary:{normalized};--consent-primary-text:{foreground};--consent-link:{link};" in rendered,
                     "consent primary button text does not contrast with the applied palette",
+                )
+                require(
+                    ".cms-consent a{color:var(--consent-link,var(--consent-primary))}" in rendered,
+                    "consent policy link does not consume its contrasting color",
                 )
                 require(
                     "color:var(--consent-primary-text,#fff)" in rendered,

@@ -124,3 +124,6 @@ Development references: [plugin guide](../README.md),
 When theme inheritance is disabled, Accept and Save labels automatically use
 black or white text for contrast against the configured primary button color.
 This also keeps light site palettes readable after Apply or Reset.
+
+Policy links keep the primary color when it contrasts with the banner background
+at 4.5:1 or better; otherwise they use black or white text for readability.
