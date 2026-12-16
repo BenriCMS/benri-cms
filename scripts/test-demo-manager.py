@@ -82,6 +82,23 @@ class DemoManagerTests(unittest.TestCase):
             self.assertNotEqual(configs[0]["volumes"][resource]["name"], configs[1]["volumes"][resource]["name"])
         self.run.assert_not_called()
 
+    def test_partial_prepare_never_blocks_other_projects_or_expiry(self):
+        old = self.prepare(ttl=1)
+        write = demo.write_private
+        def interrupt(path, data):
+            write(path, data)
+            if path.name == 'compose.json':
+                self.assertEqual(demo.project_ids(self.root), [old['id']])
+                raise OSError('interrupted preparation')
+        with patch.object(demo, 'write_private', side_effect=interrupt):
+            with self.assertRaisesRegex(OSError, 'interrupted preparation'):
+                self.prepare(18081)
+        active = self.prepare(18081)
+        with demo.manager_root(self.root) as key:
+            with patch.object(demo.time, 'time', return_value=old['expires_at']):
+                demo.expire(self.root, key, apply=True)
+        self.assertEqual(demo.project_ids(self.root), [active['id']])
+
     def test_invalid_options_and_duplicate_port_are_rejected(self):
         self.prepare()
         with demo.manager_root(self.root) as key:

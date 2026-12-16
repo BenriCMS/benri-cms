@@ -82,10 +82,17 @@ class Trials:
                 owner TEXT PRIMARY KEY, project TEXT NOT NULL, state TEXT NOT NULL,
                 created INTEGER NOT NULL, expires INTEGER NOT NULL, email TEXT NOT NULL,
                 password TEXT NOT NULL, language TEXT NOT NULL)''')
-            pending = connection.execute("SELECT owner FROM trials WHERE state = 'creating'").fetchall()
+            connection.execute("""CREATE TABLE IF NOT EXISTS replacements (
+                original TEXT PRIMARY KEY, owner TEXT NOT NULL, target TEXT UNIQUE NOT NULL)""")
+            connection.execute("""UPDATE trials SET state = 'creating' WHERE state = 'failed'
+                AND EXISTS (SELECT 1 FROM replacements WHERE original = trials.project
+                            AND replacements.owner = trials.owner)""")
+            pending = connection.execute("SELECT owner, project FROM trials WHERE state = 'creating'").fetchall()
+        with demo.manager_root(self.projects) as key:
+            self._discard_stale(key)
         self.launch_list = waitlist.LaunchList(self.db)
-        for (owner,) in pending:
-            self.executor.submit(self.provision, owner)
+        for owner, project_id in pending:
+            self.executor.submit(self.provision, owner, project_id)
 
     @contextmanager
     def db(self):
@@ -151,7 +158,7 @@ class Trials:
             connection.execute('INSERT OR REPLACE INTO trials VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
                 (owner, project['id'], 'creating', project['created_at'], project['expires_at'],
                  'visitor@benri.localhost', secrets.token_hex(24), language))
-        self.executor.submit(self.provision, owner)
+        self.executor.submit(self.provision, owner, project['id'])
 
     def replenish(self):
         if self.closing or not self.warm_per_language:
@@ -170,7 +177,7 @@ class Trials:
         # The fast path uses only SQLite, never the provisioning/manager lock.
         with self.db() as connection:
             connection.execute('BEGIN IMMEDIATE')
-            existing = connection.execute('SELECT state, expires FROM trials WHERE owner = ?', (owner,)).fetchone()
+            existing = connection.execute('SELECT state, expires, project FROM trials WHERE owner = ?', (owner,)).fetchone()
             if existing and existing[1] > time.time():
                 retry = existing[0] == 'failed'
                 if retry:
@@ -186,7 +193,7 @@ class Trials:
                     connection.execute('UPDATE trials SET owner = ? WHERE owner = ?', (owner, spare[0]))
         if existing:
             if retry:
-                self.executor.submit(self.provision, owner)
+                self.executor.submit(self.provision, owner, existing[2])
             return
         if claimed:
             self.executor.submit(self.replenish)
@@ -311,16 +318,56 @@ class Trials:
         self.proxies[project['id']] = server
         threading.Thread(target=server.serve_forever, daemon=True).start()
 
+    def _discard_stale(self, key):
+        # The manager lock excludes preparation and startup. A committed transfer
+        # removes its journal entry in the same transaction as the owner update.
+        with self.db() as connection:
+            connection.execute('BEGIN IMMEDIATE')
+            stale = connection.execute("""SELECT original, target FROM replacements r
+                WHERE NOT EXISTS (SELECT 1 FROM trials WHERE owner = r.owner
+                    AND project = r.original AND expires > ?)
+                AND NOT EXISTS (SELECT 1 FROM trials WHERE project = r.target)""",
+                (int(time.time()),)).fetchall()
+            for original, target in stale:
+                if target != demo.replacement_id(key, original):
+                    raise demo.DemoError('Invalid replacement association')
+                demo.discard_replacement(self.projects, key, original)
+                connection.execute('DELETE FROM replacements WHERE original = ?', (original,))
+
     def _startable_project(self, key, owner, project_id):
         try:
             return demo.load_project(self.projects, key, project_id, for_start=True)
         except demo.LegacyProject:
-            # Release the port but keep both signed files and volumes for expiry.
             old, folder = demo.load_project(self.projects, key, project_id)
+            target = demo.replacement_id(key, project_id)
+            # Commit intent before Docker or filesystem work. Repeating prepare
+            # after interruption validates and reuses the same signed target.
+            with self.db() as connection:
+                connection.execute('BEGIN IMMEDIATE')
+                if not connection.execute("""SELECT 1 FROM trials WHERE owner = ?
+                        AND project = ? AND expires > ?""", (owner, project_id, int(time.time()))).fetchone():
+                    return None
+                connection.execute("""INSERT OR IGNORE INTO replacements VALUES (?, ?, ?)""",
+                                   (project_id, owner, target))
+                if connection.execute('SELECT owner, target FROM replacements WHERE original = ?',
+                                      (project_id,)).fetchone() != (owner, target):
+                    raise demo.DemoError('Conflicting replacement association')
             demo.docker_compose(folder, project_id, ['down'])
             replacement = demo.prepare(self.projects, key, self.image, old['port'],
                                        self.ttl, replacing=project_id)
-            self._queue_project(owner, self.row(owner)['language'], replacement)
+            with self.db() as connection:
+                connection.execute('BEGIN IMMEDIATE')
+                changed = connection.execute("""UPDATE trials SET project = ?, state = 'creating',
+                    created = ?, expires = ?, password = ?
+                    WHERE owner = ? AND project = ? AND expires > ?""",
+                    (target, replacement['created_at'], replacement['expires_at'], secrets.token_hex(24),
+                     owner, project_id, int(time.time()))).rowcount
+                if changed:
+                    connection.execute('DELETE FROM replacements WHERE original = ?', (project_id,))
+            if changed:
+                self.executor.submit(self.provision, owner, target)
+            else:
+                self._discard_stale(key)
             return None
 
     def restore(self):
@@ -329,26 +376,34 @@ class Trials:
         for owner, project_id in rows:
             try:
                 with demo.manager_root(self.projects) as key:
+                    row = self.row(owner)
+                    if not row or row['project'] != project_id or row['state'] != 'ready':
+                        continue
                     loaded = self._startable_project(key, owner, project_id)
                     if loaded is None:
                         continue
                     project, folder = loaded
                     demo.docker_compose(folder, project_id, ['up', '--detach', '--wait', '--wait-timeout', '180', 'cms'])
                 self.forward(project)
-                self.repair_links(self.row(owner), project)
-                self.warm_editor(self.row(owner), project)
+                self.repair_links(row, project)
+                self.warm_editor(row, project)
             except Exception as error:
                 print(f'Trial recovery failed ({type(error).__name__}); retained for retry.', flush=True)
-                with self.db() as connection:
-                    connection.execute("UPDATE trials SET state = 'failed' WHERE owner = ?", (owner,))
+                self._set_state(owner, project_id, 'ready', 'failed')
 
-    def provision(self, owner):
+    def _set_state(self, owner, project_id, expected, state):
+        with self.db() as connection:
+            connection.execute("""UPDATE trials SET state = ? WHERE owner = ? AND project = ?
+                AND state = ? AND expires > ?""", (state, owner, project_id, expected, int(time.time())))
+
+    def provision(self, owner, project_id):
         try:
-            row = self.row(owner)
-            if row['expires'] <= time.time():
-                return
             with demo.manager_root(self.projects) as key:
-                loaded = self._startable_project(key, owner, row['project'])
+                row = self.row(owner)
+                if (not row or row['project'] != project_id or row['state'] != 'creating'
+                        or row['expires'] <= time.time()):
+                    return
+                loaded = self._startable_project(key, owner, project_id)
                 if loaded is None:
                     return
                 project, folder = loaded
@@ -377,16 +432,15 @@ class Trials:
             self.warm_editor(row, project)
             with build_opener(ProxyHandler({})).open(project['url'] + '/', timeout=90) as response:
                 response.read()
-            with self.db() as connection:
-                connection.execute("UPDATE trials SET state = 'ready' WHERE owner = ?", (owner,))
+            self._set_state(owner, project_id, 'creating', 'ready')
         except Exception as error:
             print(f'Trial provisioning failed ({type(error).__name__}); retained for retry.', flush=True)
-            with self.db() as connection:
-                connection.execute("UPDATE trials SET state = 'failed' WHERE owner = ?", (owner,))
+            self._set_state(owner, project_id, 'creating', 'failed')
 
     def cleanup(self):
         with self.lock:
             with demo.manager_root(self.projects) as key:
+                self._discard_stale(key)
                 deleted = demo.expire(self.projects, key, apply=True)
             for project in deleted:
                 self.sessions.pop(project['id'], None)

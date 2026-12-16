@@ -21,6 +21,7 @@ import secrets
 import stat
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 
@@ -211,6 +212,11 @@ def project_ids(root: Path) -> list[str]:
     return sorted(entry.name for entry in root.iterdir() if ID_PATTERN.fullmatch(entry.name))
 
 
+def replacement_id(key: bytes, original: str) -> str:
+    # Stable across retries, scoped to this manager and the signed original.
+    return hmac.new(key, b"replacement:" + original.encode(), hashlib.sha256).hexdigest()[:32]
+
+
 def prepare(root: Path, key: bytes, image: str, port: int, ttl_hours: float, *, replacing: str | None = None) -> dict:
     if IMAGE_PATTERN.fullmatch(image) is None:
         raise DemoError("Invalid image reference")
@@ -218,13 +224,19 @@ def prepare(root: Path, key: bytes, image: str, port: int, ttl_hours: float, *, 
         raise DemoError("Port must be between 1024 and 65535")
     if not 1 / 60 <= ttl_hours <= 168:
         raise DemoError("TTL must be between one minute and 168 hours")
-    for project_id in project_ids(root):
-        current, _ = load_project(root, key, project_id)
-        if current["port"] == port and project_id != replacing:
+    project_id = replacement_id(key, replacing) if replacing else uuid.uuid4().hex
+    prepared = None
+    for existing in project_ids(root):
+        current, _ = load_project(root, key, existing)
+        if replacing and existing == project_id:
+            if current["port"] != port or current["state"] != "demo":
+                raise DemoError("Invalid replacement project")
+            prepared, _ = load_project(root, key, existing, for_start=True)
+        elif current["port"] == port and existing != replacing:
             raise DemoError("Port is already reserved by another prepared project")
-    project_id = uuid.uuid4().hex
+    if prepared:
+        return prepared
     folder = root / project_id
-    folder.mkdir(mode=0o700)
     now = int(time.time())
     metadata = {"manager": MANAGER, "id": project_id, "state": "demo",
                 "created_at": now, "expires_at": now + int(ttl_hours * 3600),
@@ -232,10 +244,29 @@ def prepare(root: Path, key: bytes, image: str, port: int, ttl_hours: float, *, 
     files = {"project.json": canonical(metadata), "compose.json": canonical(compose_config(metadata)),
              ".env": (f"POSTGRES_PASSWORD={secrets.token_hex(32)}\n"
                        f"CMS_SETUP_TOKEN={secrets.token_hex(32)}\n").encode()}
-    for name, data in files.items():
-        write_private(folder / name, data)
-    write_private(folder / ".integrity", signature(key, files))
+    # Only complete, signed projects may become visible to whole-root validation.
+    with tempfile.TemporaryDirectory(dir=root, prefix=".preparing-") as staging:
+        for name, data in files.items():
+            write_private(Path(staging) / name, data)
+        write_private(Path(staging) / ".integrity", signature(key, files))
+        Path(staging).rename(folder)
     return metadata
+
+
+def discard_replacement(root: Path, key: bytes, original: str) -> None:
+    """Remove only an unassigned replacement that has never been started."""
+    project_id = replacement_id(key, original)
+    if project_id not in project_ids(root):
+        return
+    project, folder = load_project(root, key, project_id)
+    if project["state"] != "demo":
+        raise DemoError("Refusing to discard a protected project")
+    # Interrupted removal must not expose partial files to expiry either.
+    retired = root / (".discarding-" + uuid.uuid4().hex)
+    folder.rename(retired)
+    for name in PROJECT_FILES:
+        (retired / name).unlink()
+    retired.rmdir()
 
 
 def docker_compose(folder: Path, project_id: str, operation: list[str]) -> None:
