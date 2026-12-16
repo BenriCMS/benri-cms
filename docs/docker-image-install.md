@@ -99,9 +99,14 @@ installation. PostgreSQL backup procedures are in
 To stop while retaining data, use `docker compose down`. **Do not add
 `--volumes`** unless deliberately erasing this installation.
 
-For an update, back up first, verify/load the new image archive, update
+For PostgreSQL 17, stop here and follow the migration procedure in
+`docs/postgresql-operations.md` in the new source archive before replacing
+Compose files. Verify restored content and matching uploads before cutover.
+
+For a CMS-only update with the same database major and volume layout, confirm
+PostgreSQL is already running, back up, verify/load the new image archive, update
 `CMS_IMAGE` in the existing `.env`, and recreate only CMS with
-`docker compose up -d --no-build cms`. Preserve the original database password
+`docker compose up -d --no-deps --no-build cms`. Preserve the original database password
 and volumes. Migrations run at startup; rollback may require restoring the
 database and uploads backup. Check readiness and a public page after updating.
 
