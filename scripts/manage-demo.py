@@ -39,6 +39,10 @@ class DemoError(Exception):
     pass
 
 
+class LegacyProject(DemoError):
+    """A verified PostgreSQL 17 project may be inspected or stopped only."""
+
+
 def canonical(value: object) -> bytes:
     return (json.dumps(value, indent=2, sort_keys=True) + "\n").encode()
 
@@ -185,17 +189,21 @@ def load_project(root: Path, key: bytes, project_id: str, *, for_start: bool = F
         raise DemoError("Invalid project image")
     actual = json.loads(files["compose.json"])
     expected = compose_config(metadata)
-    if actual != expected:
+    legacy = actual != expected
+    if legacy:
         # Keep signed pre-upgrade demos visible and eligible for expiry.
         postgres = expected["services"]["postgres"]
         postgres["image"] = "postgres:17-alpine"
         postgres["volumes"] = ["postgres-data:/var/lib/postgresql/data"]
         if actual != expected:
             raise DemoError("Compose configuration differs from the managed template")
-        if for_start:
-            raise DemoError("Create a new demo to replace this PostgreSQL 17 project")
     if re.fullmatch(rb"POSTGRES_PASSWORD=[a-f0-9]{64}\nCMS_SETUP_TOKEN=[a-f0-9]{64}\n", files[".env"]) is None:
         raise DemoError("Invalid project environment")
+    if for_start:
+        if metadata["state"] != "demo" or metadata["expires_at"] <= int(time.time()):
+            raise DemoError("Only an unexpired local demo can be started")
+        if legacy:
+            raise LegacyProject("Create a new demo to replace this PostgreSQL 17 project")
     return metadata, folder
 
 
@@ -203,7 +211,7 @@ def project_ids(root: Path) -> list[str]:
     return sorted(entry.name for entry in root.iterdir() if ID_PATTERN.fullmatch(entry.name))
 
 
-def prepare(root: Path, key: bytes, image: str, port: int, ttl_hours: float) -> dict:
+def prepare(root: Path, key: bytes, image: str, port: int, ttl_hours: float, *, replacing: str | None = None) -> dict:
     if IMAGE_PATTERN.fullmatch(image) is None:
         raise DemoError("Invalid image reference")
     if not 1024 <= port <= 65535:
@@ -212,7 +220,7 @@ def prepare(root: Path, key: bytes, image: str, port: int, ttl_hours: float) -> 
         raise DemoError("TTL must be between one minute and 168 hours")
     for project_id in project_ids(root):
         current, _ = load_project(root, key, project_id)
-        if current["port"] == port:
+        if current["port"] == port and project_id != replacing:
             raise DemoError("Port is already reserved by another prepared project")
     project_id = uuid.uuid4().hex
     folder = root / project_id
@@ -246,8 +254,6 @@ def docker_compose(folder: Path, project_id: str, operation: list[str]) -> None:
 
 def start(root: Path, key: bytes, project_id: str) -> dict:
     metadata, folder = load_project(root, key, project_id, for_start=True)
-    if metadata["state"] != "demo" or metadata["expires_at"] <= int(time.time()):
-        raise DemoError("Only an unexpired local demo can be started")
     docker_compose(folder, project_id, ["up", "--detach", "--wait", "--wait-timeout", "180"])
     return {"id": project_id, "editor_url": metadata["url"] + "/admin/",
             "setup_token_file": str(folder / ".env")}

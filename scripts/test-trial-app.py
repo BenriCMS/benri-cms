@@ -62,6 +62,53 @@ class TrialsTest(unittest.TestCase):
             self.assertEqual(first[name], resumed[name])
         self.assertEqual(resumed['state'], 'creating')
 
+    def _legacy_trial(self, state):
+        self.app.capacity = 1
+        self.app.create('a', 'pl')
+        old = self.app.row('a')
+        demo = trial.demo
+        with demo.manager_root(self.app.projects) as key:
+            project, folder = demo.load_project(self.app.projects, key, old['project'])
+            config = demo.compose_config(project)
+            postgres = config['services']['postgres']
+            postgres['image'] = 'postgres:17-alpine'
+            postgres['volumes'] = ['postgres-data:/var/lib/postgresql/data']
+            (folder / 'compose.json').write_bytes(demo.canonical(config))
+            files = {name: demo.read_private(folder / name) for name in demo.SIGNED_FILES}
+            (folder / '.integrity').write_bytes(demo.signature(key, files))
+        with self.app.db() as connection:
+            connection.execute('UPDATE trials SET state = ?', (state,))
+        self.queue.reset_mock()
+        return old, folder
+
+    def _check_replacement(self, old, folder):
+        self.docker.assert_called_once_with(folder, old['project'], ['down'])
+        self.queue.assert_called_once_with(self.app.provision, 'a')
+        new = self.app.row('a')
+        self.assertEqual((new['state'], new['language']), ('creating', 'pl'))
+        self.assertNotEqual(new['project'], old['project'])
+        self.assertNotEqual(new['password'], old['password'])
+        with trial.demo.manager_root(self.app.projects) as key:
+            project, _ = trial.demo.load_project(self.app.projects, key, new['project'], for_start=True)
+            self.assertEqual(project['port'], self.app.first_port)
+        with self.assertRaises(trial.CapacityError):
+            self.app.create('b', 'en')
+        with patch.object(trial.time, 'time', return_value=max(new['expires'], old['expires']) + 1):
+            self.app.cleanup()
+        self.assertEqual(trial.demo.project_ids(self.app.projects), [])
+
+    def test_ready_legacy_restore_replaces_before_cms_start(self):
+        old, folder = self._legacy_trial('ready')
+        self.app.restore()
+        self._check_replacement(old, folder)
+
+    def test_failed_legacy_retry_replaces_before_database_or_starter(self):
+        old, folder = self._legacy_trial('failed')
+        self.app.create('a', 'en')
+        self.queue.reset_mock()
+        self.app.provision('a')
+        self._check_replacement(old, folder)
+
     def test_expiry_erases_password_and_only_expired_project(self):
         self.app.create('a', 'en')
         with patch.object(trial.time, 'time', return_value=time.time() + 100):

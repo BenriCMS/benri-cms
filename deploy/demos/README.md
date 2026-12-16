@@ -101,6 +101,19 @@ unprivileged user with a dedicated data volume and limits. Both have automatic
 restart disabled. Configuration inspection alone does not establish that a
 particular image boots or supports every editor operation under these limits.
 
+## PostgreSQL rollback
+
+Keep this version of the manager and its signing key available before a code
+rollback. Older managers reject PostgreSQL 19 projects and abort cleanup for
+the entire root. Stop Trial and other writers first. Use the compatible manager
+for status, expiry dry runs and scheduled applied expiry on the original root
+(`<trial-state>/projects` for Trial). Follow the commands below with that root.
+Repeat until all PostgreSQL 19 projects have expired and been cleaned up.
+Protected projects require separate operator handling. Do not edit signed files
+or force early deletion. Keep the compatible Trial and manager together until
+then, or use a separate empty state directory for the older version. Never
+point an older worker at a mixed root.
+
 ## Inspect expiry before deleting
 
 ```bash

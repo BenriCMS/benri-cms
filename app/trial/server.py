@@ -138,11 +138,15 @@ class Trials:
     def _prepare(self, owner, language):
         with demo.manager_root(self.projects) as key:
             ids = demo.project_ids(self.projects)
-            if len(ids) >= self.capacity:
-                raise CapacityError()
             ports = {demo.load_project(self.projects, key, value)[0]['port'] for value in ids}
+            # A stopped legacy project shares its slot with its replacement.
+            if len(ports) >= self.capacity:
+                raise CapacityError()
             port = next(port for port in range(self.first_port, self.first_port + self.capacity) if port not in ports)
             project = demo.prepare(self.projects, key, self.image, port, self.ttl)
+        self._queue_project(owner, language, project)
+
+    def _queue_project(self, owner, language, project):
         with self.db() as connection:
             connection.execute('INSERT OR REPLACE INTO trials VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
                 (owner, project['id'], 'creating', project['created_at'], project['expires_at'],
@@ -307,13 +311,28 @@ class Trials:
         self.proxies[project['id']] = server
         threading.Thread(target=server.serve_forever, daemon=True).start()
 
+    def _startable_project(self, key, owner, project_id):
+        try:
+            return demo.load_project(self.projects, key, project_id, for_start=True)
+        except demo.LegacyProject:
+            # Release the port but keep both signed files and volumes for expiry.
+            old, folder = demo.load_project(self.projects, key, project_id)
+            demo.docker_compose(folder, project_id, ['down'])
+            replacement = demo.prepare(self.projects, key, self.image, old['port'],
+                                       self.ttl, replacing=project_id)
+            self._queue_project(owner, self.row(owner)['language'], replacement)
+            return None
+
     def restore(self):
         with self.db() as connection:
             rows = connection.execute("SELECT owner, project FROM trials WHERE state = 'ready' AND expires > ?", (int(time.time()),)).fetchall()
         for owner, project_id in rows:
             try:
                 with demo.manager_root(self.projects) as key:
-                    project, folder = demo.load_project(self.projects, key, project_id)
+                    loaded = self._startable_project(key, owner, project_id)
+                    if loaded is None:
+                        continue
+                    project, folder = loaded
                     demo.docker_compose(folder, project_id, ['up', '--detach', '--wait', '--wait-timeout', '180', 'cms'])
                 self.forward(project)
                 self.repair_links(self.row(owner), project)
@@ -329,7 +348,10 @@ class Trials:
             if row['expires'] <= time.time():
                 return
             with demo.manager_root(self.projects) as key:
-                project, folder = demo.load_project(self.projects, key, row['project'])
+                loaded = self._startable_project(key, owner, row['project'])
+                if loaded is None:
+                    return
+                project, folder = loaded
                 demo.docker_compose(folder, project['id'], ['up', '--detach', '--wait', 'postgres'])
                 template = 'benri-home-pl' if row['language'] == 'pl' else 'benri-home'
                 demo.docker_compose(folder, project['id'], ['run', '--rm', '--no-deps', '--env', 'CMS_STARTER_APP_URL=' + self.app_url, 'cms',
