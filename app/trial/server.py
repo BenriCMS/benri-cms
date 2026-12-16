@@ -578,6 +578,10 @@ def main():
     args = parser.parse_args()
     if not 1024 <= args.port <= 65535:
         parser.error('Invalid app port')
+    api_key = os.environ.pop('CMS_TRIAL_BREVO_API_KEY', '').strip()
+    list_id = os.environ.get('CMS_TRIAL_BREVO_LIST_ID', '')
+    if api_key and (not list_id.isdecimal() or int(list_id) < 1):
+        parser.error('Set CMS_TRIAL_BREVO_LIST_ID to a positive list ID')
     trials = Trials(args.state_dir, args.image, capacity=args.capacity, warm_per_language=args.warm_per_language, docs_url=args.docs_url, app_url=f'http://app.benri.localhost:{args.port}')
     trials.restore()
     trials.replenish()
@@ -593,10 +597,15 @@ def main():
                 print(f'Trial cleanup failed ({type(error).__name__}); will retry.', flush=True)
             time.sleep(60)
     threading.Thread(target=cleanup, daemon=True).start()
+    stop_sync = threading.Event()
+    if api_key:
+        threading.Thread(target=trials.launch_list.sync_loop,
+                         args=(api_key, int(list_id), stop_sync), daemon=True).start()
     print(f'Try BenriCMS: {server.origin}', flush=True)
     try:
         server.serve_forever()
     finally:
+        stop_sync.set()
         server.server_close()
         trials.close()
 

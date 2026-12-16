@@ -7,7 +7,7 @@ import tempfile
 import threading
 import time
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 from urllib.request import build_opener, ProxyHandler, Request
 
@@ -335,6 +335,38 @@ class LaunchListTests(unittest.TestCase):
         self.assertEqual(self.entries(),[('person@example.test','pl','cloud-launch-v1')])
         self.assertEqual(self.app.status('someone')['state'],'empty')
         self.assertEqual((self.app.state/'trials.sqlite3').stat().st_mode&0o077,0)
+
+    @patch.object(trial.waitlist.http.client, 'HTTPSConnection')
+    def test_brevo_backfill_retries_and_persists_success(self, https):
+        client = https.return_value
+        stop = threading.Event()
+        launch = self.app.launch_list
+        launch.subscribe(dict(email='a@example.test', language='pl', consent=True), 'local')
+
+        def attributes():
+            return Mock(status=200, read=Mock(return_value=b'{"attributes":[{"name":"BENRI_LANGUAGE","type":"text"}]}'))
+
+        client.getresponse.side_effect = [
+            Mock(status=200, read=Mock(return_value=b'{"attributes":[]}')),
+            attributes(), Mock(status=429),
+            attributes(), Mock(status=201),
+            attributes(), Mock(status=204)]
+        launch.sync_pending('fake', 3, stop)
+        self.assertEqual(client.request.call_count, 1)
+        launch.sync_pending('fake', 3, stop)
+        launch.sync_pending('fake', 3, stop)
+        method, path, body, headers = client.request.call_args.args
+        self.assertEqual((method, path, headers['api-key']), ('POST', '/v3/contacts', 'fake'))
+        self.assertEqual(json.loads(body), dict(email='a@example.test', listIds=[3],
+                         attributes={'BENRI_LANGUAGE':'pl'}, updateEnabled=True))
+        launch = trial.waitlist.LaunchList(self.app.db)
+        launch.sync_pending('fake', 3, stop)
+        self.assertEqual(client.request.call_count, 5)
+        launch.subscribe(dict(email='b@example.test', language='en', consent=True), 'local')
+        launch.sync_pending('fake', 3, stop)
+        launch.sync_pending('fake', 3, stop)
+        self.assertEqual(client.request.call_count, 7)
+        self.assertEqual(json.loads(client.request.call_args.args[2])['attributes'], {'BENRI_LANGUAGE':'en'})
 
     def test_invalid_emails_and_missing_consent_are_not_stored(self):
         for body in ({'email':'bad','language':'en','consent':True},

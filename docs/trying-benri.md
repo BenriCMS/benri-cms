@@ -75,14 +75,38 @@ available for retry.
 
 Signups persist in `launch_waitlist` in the same private `trials.sqlite3`
 control database. Demo expiry does not remove that list. No subscriber-list
-endpoint is exposed and no emails are sent by this implementation. Connecting
-a mailing provider and sending launch campaigns remain operator launch work.
+endpoint is exposed and no emails are sent by this implementation. Optional Brevo sync copies contacts only. Operators control email delivery in Brevo.
 
 `CMS_TRIAL_SIGNUP_URL` configures the public signup endpoint; the local trial
 image uses `http://app.benri.localhost:8182/api/waitlist`. The endpoint accepts
 JSON `{email, language, consent: true}` from the app or a known, unexpired demo
 origin. It never needs a CMS session cookie or CSRF token. `CMS_TRIAL_CLOUD_NAME`
 defaults to `BenriCMS Cloud` and controls the service label.
+
+## Optional Brevo waitlist sync
+
+Create a normal text contact attribute named `BENRI_LANGUAGE` in Brevo.
+Use an API key with access to read contact attributes and create/update contacts.
+Set `CMS_TRIAL_BREVO_LIST_ID` to the destination list number and inject
+`CMS_TRIAL_BREVO_API_KEY` as a secret into the trial server environment before
+starting it. The server does not read .env files. Leave the key unset to disable sync.
+
+On startup and every minute after each pass, the worker sends pending
+cloud-launch-v1 signups (including earlier signups) with their en/pl preference.
+It retries failures and records successes per list in SQLite. Changing the list ID
+copies all eligible signups to the new destination. Keep consent records private.
+The worker never explicitly clears a blocklist flag. Check suppressions before
+importing and keep welcome automations off during backfill to avoid old welcomes.
+
+Authenticate the sender domain and verify the sender in Brevo. Import the
+[English](../app/trial/emails/welcome-en.html) and
+[Polish](../app/trial/emails/welcome-pl.html) HTML into separate marketing templates.
+Suggested subjects are “You’re on the BenriCMS Cloud waitlist” and
+“Jesteś na liście oczekujących na BenriCMS Cloud”.
+Add your organization details and test the unsubscribe links. For new contacts,
+configure a one-time list entry automation with separate branches for
+`BENRI_LANGUAGE` equal to `en` or `pl`. Skip unknown values.
+Test with your own addresses before enabling public signups.
 
 ## Website and documentation links
 
