@@ -139,7 +139,7 @@ describe('BlockEditor data and removal', () => {
   it('emits schema field edits immediately while retaining other block data', async () => {
     const update = vi.fn(); const remove = vi.fn();
     await render(<BlockEditor block={block()} plugin={plugin('custom', 'Custom block')} onUpdate={update} onDelete={remove} />);
-    await changeTitle('Edited title'); expect(update).toHaveBeenCalledWith({ title: 'Edited title', custom: 'preserved' }, { title: 'Edited title' });
+    await changeTitle('Edited title'); expect(update).toHaveBeenCalledWith({ title: 'Edited title', custom: 'preserved' });
     await click(button('Remove whole block')); expect(remove).toHaveBeenCalledTimes(1);
   });
   it('allows removal of a block whose plugin is unavailable', async () => {

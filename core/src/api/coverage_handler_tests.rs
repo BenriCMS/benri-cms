@@ -143,6 +143,8 @@ async fn site_elements_seed_only_when_missing_and_keep_authored_empty_objects() 
     assert_eq!(put_site_elements(State(state.clone()), Json(json!({"only_if_missing":"true"}))).await.unwrap_err(), StatusCode::BAD_REQUEST);
     fixture.settings.set_setting(SITE_FOOTER_SETTING, "broken").unwrap();
     assert_eq!(get_site_elements(State(state.clone())).await.unwrap().0["footer"], json!({}));
+    put_site_elements(State(state.clone()), Json(json!({"footer":{"copyright_text":"Repaired"}}))).await.unwrap();
+    assert_eq!(get_site_elements(State(state.clone())).await.unwrap().0["footer"]["copyright_text"], "Repaired");
     fixture.settings.set_setting(crate::settings_repository::PALETTE_REVISION_SETTING, "1").unwrap();
     let before = fixture.settings.get_setting(SITE_NAVIGATION_SETTING).unwrap();
     assert_eq!(put_site_elements(State(state.clone()), Json(json!({"palette_revision":0,"navigation":{"logo_text":"Stale"}}))).await.unwrap_err(), StatusCode::CONFLICT);

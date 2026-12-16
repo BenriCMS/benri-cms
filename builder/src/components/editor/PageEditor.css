@@ -1835,3 +1835,6 @@
     justify-content: flex-end;
   }
 }
+
+.section-copy-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .75rem; }
+.section-copy-status { margin: .5rem 1rem; color: var(--text-secondary); font-size: .875rem; }

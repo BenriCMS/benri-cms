@@ -192,6 +192,7 @@ export default function ContainerEditor({
               label={text("Background color")}
               value={container.flex.backgroundColor || ''}
               defaultColor="#ffffff"
+              showAlpha
               onChange={(backgroundColor) => updateFlex({ backgroundColor })}
             />
           </div>
@@ -295,6 +296,7 @@ export default function ContainerEditor({
                 label={text("Background color")}
                 value={container.flex.backgroundColor || ''}
                 defaultColor="#ffffff"
+                showAlpha
                 onChange={(backgroundColor) => updateFlex({ backgroundColor })}
               />
             </div>

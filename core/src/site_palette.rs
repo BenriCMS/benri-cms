@@ -134,7 +134,7 @@ fn role<'a>(key: &str, path: &str, plugin: &str, object: &Map<String, Value>) ->
     if button && (name.contains("text") || key == "color") {
         // CTA's bare `color` means button background, while text color is explicit.
         if key == "color" && plugin == "cta-section" {
-            return "primary";
+            return if outline { "background" } else { "primary" };
         }
         return if outline { "primary" } else { "background" };
     }
