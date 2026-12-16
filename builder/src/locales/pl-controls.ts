@@ -185,6 +185,8 @@ const controls: Record<string, string> = {
   "On small screens these tabs automatically become a single-open accordion.": "Na małych ekranach zakładki automatycznie zmieniają się w akordeon z jedną otwartą sekcją.",
   "Choose a custom color": "Wybierz własny kolor",
   "Back to site colors": "Wróć do kolorów witryny",
+  "Opacity": "Nieprzezroczystość",
+  "Opacity percentage": "Nieprzezroczystość w procentach",
   "Open color picker": "Otwórz wybór koloru",
   "Open this tab by default": "Otwieraj tę zakładkę domyślnie",
   "Option name": "Nazwa opcji",
@@ -1370,6 +1372,14 @@ const controls: Record<string, string> = {
   "Choose responsive layouts and visual styles.": "Wybierz układ responsywny i style wyglądu.",
   'Changing site colors replaces existing element colors across the website. You can customize individual elements afterward.': 'Zmiana kolorów witryny zastępuje dotychczasowe kolory elementów w całej witrynie. Później możesz dostosować kolory poszczególnych elementów.',
   'Raised surfaces': 'Podwyższone powierzchnie',
+  'Duplicate section': 'Powiel sekcję',
+  'Copy section': 'Kopiuj sekcję',
+  'Paste section': 'Wklej sekcję',
+  'Section copied. Open another page and choose Paste section.': 'Sekcja skopiowana. Otwórz inną stronę i wybierz Wklej sekcję.',
+  'Could not copy this section.': 'Nie udało się skopiować tej sekcji.',
+  'Copy a section in BenriCMS before pasting it here.': 'Przed wklejeniem skopiuj sekcję w BenriCMS.',
+  'This section uses a component that is unavailable on this website.': 'Ta sekcja używa komponentu niedostępnego w tej witrynie.',
+  'Section pasted.': 'Sekcja wklejona.',
 };
 
 export default controls;

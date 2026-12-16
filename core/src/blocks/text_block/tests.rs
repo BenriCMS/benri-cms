@@ -24,3 +24,17 @@ fn text_line_height_is_configurable_and_clamped() {
     );
     assert!(html.contains("--text-block-line-height: 2"));
 }
+
+#[test]
+fn translucent_background_preserves_text_alignment_and_formatting() {
+    let content = "<p><strong>Readable</strong> <a href='/about'>link</a></p>";
+    for align in ["left", "center", "right"] {
+        let html = render(
+            serde_json::json!({"content":content,"align":align,"background_color":"#12345680"}),
+        );
+        assert!(html.contains("background-color: #12345680"));
+        assert!(html.contains(&format!("text-block--{align}")));
+        assert!(html.contains(content));
+        assert!(!html.contains("opacity:"));
+    }
+}

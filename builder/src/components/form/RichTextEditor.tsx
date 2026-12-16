@@ -1,6 +1,8 @@
 import { useI18n, type TranslationParams } from '../../i18n';
 import { createElement, useEffect, useRef, useCallback, useState } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { createPortal } from 'react-dom';
+import ColorPicker from '../ui/ColorPicker';
 import Quill from 'quill';
 import type { IconType } from 'react-icons';
 import {
@@ -429,6 +431,9 @@ export default function RichTextEditor({
   const isInitialMount = useRef(true);
   const lastValue = useRef(value);
   const editorRef = useRef<HTMLDivElement>(null);
+  const [highlightHost, setHighlightHost] = useState<HTMLElement | null>(null);
+  const [highlightColor, setHighlightColor] = useState('');
+  const highlightRange = useRef<{ index: number; length: number } | null>(null);
 
   useEffect(() => {
     const container = quillRef.current;
@@ -454,6 +459,55 @@ export default function RichTextEditor({
       container.classList.remove('ql-container', 'ql-snow', 'ql-disabled');
     };
   }, []);
+
+  // Use the shared alpha-capable picker for text highlights, retaining the
+  // selected editor range while focus moves into the picker or its popup.
+  useEffect(() => {
+    if (!quill) return;
+    const toolbar = (quill.getModule('toolbar') as { container?: HTMLElement })?.container;
+    if (!toolbar) return;
+    const host = document.createElement('span');
+    host.className = 'rich-text-highlight-picker';
+    const nativePickers = Array.from(toolbar.querySelectorAll<HTMLElement>('.ql-background'));
+    const previous = nativePickers.map(element => [element, element.style.display, element.getAttribute('aria-hidden')] as const);
+    nativePickers.forEach(element => { element.style.display = 'none'; element.setAttribute('aria-hidden', 'true'); });
+    toolbar.appendChild(host);
+    setHighlightHost(host);
+    const rememberSelection = (range: { index: number; length: number } | null) => {
+      if (!range) return;
+      highlightRange.current = { index: range.index, length: range.length };
+      const background = quill.getFormat(range).background;
+      setHighlightColor(typeof background === 'string' ? background : '');
+    };
+    const handleEditorChange = (event: string, ...args: unknown[]) => {
+      if (event === 'selection-change')
+        rememberSelection(args[0] as { index: number; length: number } | null);
+    };
+    quill.on('editor-change', handleEditorChange);
+    return () => {
+      quill.off('editor-change', handleEditorChange);
+      host.remove();
+      previous.forEach(([element, display, hidden]) => {
+        element.style.display = display;
+        if (hidden === null) element.removeAttribute('aria-hidden');
+        else element.setAttribute('aria-hidden', hidden);
+      });
+    };
+  }, [quill]);
+
+  const applyHighlight = (color: string) => {
+    if (!quill || !highlightRange.current) return;
+    const range = highlightRange.current;
+    if (range.length > 0) {
+      quill.formatText(range.index, range.length, 'background', color || false, 'user');
+    } else {
+      const focused = document.activeElement as HTMLElement | null;
+      quill.setSelection(range.index, 0, 'silent');
+      quill.format('background', color || false, 'user');
+      focused?.focus({ preventScroll: true });
+    }
+    setHighlightColor(color);
+  };
 
   // Set initial value
   useEffect(() => {
@@ -513,6 +567,10 @@ export default function RichTextEditor({
   return (
     <div className="rich-text-editor" ref={editorRef}>
       <div ref={quillRef} />
+      {highlightHost && createPortal(
+        <ColorPicker label={text('Highlight color')} value={highlightColor} onChange={applyHighlight} showAlpha />,
+        highlightHost,
+      )}
     </div>
   );
 }

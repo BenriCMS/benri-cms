@@ -1,4 +1,6 @@
 import axios from 'axios';
+import { duplicateSection, pasteSection } from './pageEditor/duplicateSection';
+import { SECTION_CLIPBOARD_KEY, SECTION_CLIPBOARD_LOCAL_ONLY_KEY, parseSection, serializeSection } from './pageEditor/sectionClipboard';
 import AccordionSection from '../ui/AccordionSection';
 import { ActionButton, Input, Textarea, NativeSelect } from '../ui/primitives';
 import { getPluginLabel, useI18n } from '../../i18n';
@@ -333,6 +335,9 @@ export default function PageEditor() {
   const [previewRevision, setPreviewRevision] = useState(0);
   const [pagePath, setPagePath] = useState('');
   const [pageTitle, setPageTitle] = useState('');
+  const [sectionClipboardStatus, setSectionClipboardStatus] = useState('');
+  const latestLayoutRef = useRef(layout);
+  latestLayoutRef.current = layout;
 
   const updateSiteNavigationData = (data: Record<string, any>) => {
     siteNavigationEditedRef.current = true;
@@ -544,12 +549,12 @@ export default function PageEditor() {
     }));
   };
 
-  const handleNodeSelect = (nodeId: string | null) => {
+  const handleNodeSelect = (nodeId: string | null, selectionRoot = layout?.root) => {
     if (nodeId) setPaletteOpen(false);
     setSelectedNodeId(nodeId);
     setSelectedPagePart(null);
-    if (nodeId && layout?.root) {
-      const node = findNodeById(layout.root, nodeId);
+    if (nodeId && selectionRoot) {
+      const node = findNodeById(selectionRoot, nodeId);
       setSelectedNode(node || null);
       if (node?.type === 'block' && node.plugin === 'nav-bar') {
         setSidebarOpen(true);
@@ -576,7 +581,7 @@ export default function PageEditor() {
       } else if (node?.type === 'block' && node.plugin === 'card') {
         setSidebarOpen(true);
         setSidebarView('editor');
-        const parent = findParentNode(layout.root, node.id);
+        const parent = findParentNode(selectionRoot, node.id);
         setCardEditorTarget(
           parent?.type === 'block' && parent.plugin === 'content-grid'
             ? { type: 'elements' }
@@ -1661,6 +1666,72 @@ export default function PageEditor() {
     return () => window.removeEventListener('keydown', handleSaveShortcut);
   });
 
+  const handleCopySection = async () => {
+    const currentRoot = latestLayoutRef.current?.root;
+    if (!currentRoot || !selectedNodeId || selectedNodeId === currentRoot.id) return;
+    const section = findNodeById(currentRoot, selectedNodeId);
+    if (!section) return;
+    const serialized = serializeSection(section);
+    let copied = false;
+    try {
+      sessionStorage.setItem(SECTION_CLIPBOARD_KEY, serialized);
+      sessionStorage.setItem(SECTION_CLIPBOARD_LOCAL_ONLY_KEY, 'true');
+      copied = true;
+    } catch { /* Clipboard may still be available. */ }
+    try {
+      await navigator.clipboard.writeText(serialized);
+      copied = true;
+      try { sessionStorage.removeItem(SECTION_CLIPBOARD_LOCAL_ONLY_KEY); } catch { /* Storage is optional. */ }
+    } catch { /* Same-tab copy works without clipboard permission. */ }
+    setSectionClipboardStatus(copied ? 'Section copied. Open another page and choose Paste section.' : 'Could not copy this section.');
+  };
+
+  const handlePasteSection = async () => {
+    if (!layout?.root) return;
+    const pasteScope = pageLoadScopeRef.current.capture();
+    let section: LayoutNode | null = null;
+    try {
+      if (sessionStorage.getItem(SECTION_CLIPBOARD_LOCAL_ONLY_KEY) === 'true') {
+        section = parseSection(sessionStorage.getItem(SECTION_CLIPBOARD_KEY) || '');
+      }
+    } catch { /* Storage is optional. */ }
+    if (!section) {
+      try { section = parseSection(await navigator.clipboard.readText()); } catch { /* Fall back to the last section copied in this tab. */ }
+    }
+    if (!section) {
+      try { section = parseSection(sessionStorage.getItem(SECTION_CLIPBOARD_KEY) || ''); } catch { /* Storage is optional. */ }
+    }
+    if (!pasteScope.isCurrent()) return;
+    if (!section) {
+      setSectionClipboardStatus('Copy a section in BenriCMS before pasting it here.');
+      return;
+    }
+    const knownPlugins = new Set(plugins.map(plugin => plugin.id));
+    const supported = (node: LayoutNode): boolean => (node.type !== 'block' || knownPlugins.has(node.plugin)) && (node.children ?? []).every(supported);
+    if (!supported(section)) {
+      setSectionClipboardStatus('This section uses a component that is unavailable on this website.');
+      return;
+    }
+    const currentRoot = latestLayoutRef.current?.root;
+    if (!currentRoot) return;
+    const result = pasteSection(currentRoot, section, selectedNodeId || undefined);
+    if (!result) return;
+    handleLayoutChange(result.root);
+    handleNodeSelect(result.copy.id, result.root);
+    setSidebarOpen(true);
+    setPaletteOpen(false);
+    setSectionClipboardStatus('Section pasted.');
+  };
+
+  const handleDuplicateSection = () => {
+    if (!layout?.root || !selectedNodeId) return;
+    const result = duplicateSection(layout.root, selectedNodeId);
+    if (!result) return;
+    handleLayoutChange(result.root);
+    handleNodeSelect(result.copy.id, result.root);
+    setPaletteOpen(false);
+  };
+
   const handleDeleteNode = (nodeId: string) => {
     if (!layout?.root) return;
     if (nodeId === layout.root.id) {
@@ -2060,6 +2131,7 @@ export default function PageEditor() {
             </div>
           </div>
           <div className="page-editor-header-right">
+            <ActionButton size="sm" onClick={handlePasteSection} disabled={!layout?.root}>{text("Paste section")}</ActionButton>
             <ActionButton
               onClick={() => void handlePreview()}
               variant="secondary" size="sm"
@@ -2078,6 +2150,8 @@ export default function PageEditor() {
             </ActionButton>
           </div>
         </div>
+
+        {sectionClipboardStatus && <p className="section-copy-status" role="status">{text(sectionClipboardStatus)}</p>}
 
         {previewOpen && id && id !== 'new' && (
           <div
@@ -2714,6 +2788,12 @@ export default function PageEditor() {
                     </div>
                   ) : selectedNode && layout.root ? (
                     <>
+                      {selectedNode.id !== layout.root.id && selectedNodeParent?.type === 'container' && (
+                        <div className="section-copy-actions">
+                          <ActionButton size="sm" onClick={handleDuplicateSection}>{text("Duplicate section")}</ActionButton>
+                          <ActionButton size="sm" onClick={handleCopySection}>{text("Copy section")}</ActionButton>
+                        </div>
+                      )}
                       {selectedNodeIsSliderChild && selectedSliderBreadcrumb && (
                           <div className="layout-child-breadcrumb">
                             <button

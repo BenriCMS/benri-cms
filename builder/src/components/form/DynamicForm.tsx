@@ -355,6 +355,7 @@ export default function DynamicForm({
       return (
         <div key={fieldName} className="form-field" data-form-field={fieldName}>
           <ColorPicker
+            showAlpha={fieldUi.showAlpha === true}
             label={label}
             value={(formData[fieldName] ?? '') as string}
             onChange={(value) => handleChange(fieldName, value)}
@@ -822,6 +823,7 @@ export default function DynamicForm({
                               return (
                                 <div key={propName} className="form-field">
                                   <ColorPicker
+                                    showAlpha={propUi.showAlpha === true}
                                     label={propLabel}
                                     value={(currentValue ?? '') as string}
                                     onChange={(value) => {

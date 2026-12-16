@@ -7,6 +7,7 @@ struct TextBlockData {
     content: String,
     text_decoration: Vec<String>,
     color: String,
+    background_color: String,
     align: String,
     line_height: f64,
     spacing_top: String,
@@ -33,8 +34,12 @@ pub(super) fn render(data: serde_json::Value) -> String {
         )
         .build();
 
-    let section_style_attr =
-        section_style_attr(&text.spacing_top, &text.spacing_bottom, &text.spacing_sides);
+    let section_style_attr = section_style_attr(
+        &text.spacing_top,
+        &text.spacing_bottom,
+        &text.spacing_sides,
+        &text.background_color,
+    );
     let content_style_attr = text_style_attr(&text.text_decoration, &text.color, text.line_height);
 
     format!(
@@ -43,7 +48,12 @@ pub(super) fn render(data: serde_json::Value) -> String {
     )
 }
 
-fn section_style_attr(spacing_top: &str, spacing_bottom: &str, spacing_sides: &str) -> String {
+fn section_style_attr(
+    spacing_top: &str,
+    spacing_bottom: &str,
+    spacing_sides: &str,
+    background_color: &str,
+) -> String {
     StyleBuilder::new()
         .var(
             "--text-block-pt",
@@ -68,6 +78,11 @@ fn section_style_attr(spacing_top: &str, spacing_bottom: &str, spacing_sides: &s
             } else {
                 spacing_sides
             }),
+        )
+        .prop_if(
+            !background_color.is_empty(),
+            "background-color",
+            background_color,
         )
         .build_attr()
 }

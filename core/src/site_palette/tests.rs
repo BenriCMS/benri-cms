@@ -301,3 +301,25 @@ fn preserves_quoted_image_set_layers_with_gradients_during_apply_and_reset() {
         assert!(recolored.contains("color: #112233"));
     }
 }
+
+#[test]
+fn cta_button_styles_retain_distinct_background_and_label_colors() {
+    for (style, background, text) in [
+        ("solid", "#123456", "#fafafa"),
+        ("outline", "#fafafa", "#123456"),
+        ("ghost", "#fafafa", "#123456"),
+    ] {
+        let mut data = json!({"buttons": [{
+            "style": style,
+            "text": "Keep this label",
+            "url": "/contact",
+            "color": "red",
+            "text_color": "yellow"
+        }]});
+        apply_component(&mut data, &colors(), "cta-section");
+        assert_eq!(data["buttons"][0]["color"], background, "{style}");
+        assert_eq!(data["buttons"][0]["text_color"], text, "{style}");
+        assert_eq!(data["buttons"][0]["text"], "Keep this label");
+        assert_eq!(data["buttons"][0]["url"], "/contact");
+    }
+}

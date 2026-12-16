@@ -69,3 +69,19 @@ initial appearance: System, Light or Dark. Save the page, then try the switch on
 the public page: use the sun/moon toggle to change between light and dark.
 Visitors' browsers remember their choices. Remove the navigation
 element to hide it. Check custom colors in both appearances.
+
+## Reuse a section
+
+Select a section in the canvas or element tree. **Duplicate section** inserts an
+independent copy immediately after it. To reuse it on another page, choose
+**Copy section**, open the destination page, and choose **Paste section** in the
+page header. The copy keeps its text, images, links and layout, with fresh editor
+IDs. Save the destination page to publish it. Your browser may request clipboard
+access; if it is unavailable, copying still works between pages in the same tab.
+
+## Transparent text backgrounds
+
+For a section or Text Block background, choose its background color and adjust
+**Opacity**. This changes the background without fading the text. To highlight
+selected words, select them in the text editor, open **Highlight color**, and
+adjust its color and opacity. Highlights retain their transparency after saving.
