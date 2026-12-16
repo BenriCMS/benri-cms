@@ -85,7 +85,7 @@ You need:
 - Rustup; `rust-toolchain.toml` pins Rust 1.88.0.
 - Node.js 22 or newer and npm.
 - Python 3.10 or newer for documentation and tooling checks.
-- PostgreSQL 15, 16, or 17, or Docker Engine with Compose for the local database.
+- PostgreSQL 17, or Docker Engine with Compose for the local database.
 - `cargo-component` 0.21.1 and the WASI targets for building external plugins.
 
 Fork [BenriCMS/benri-cms](https://github.com/BenriCMS/benri-cms), then clone your fork.
@@ -110,7 +110,7 @@ Builder dependency changes, keep its npm and pnpm lockfiles aligned.
 ### Prepare PostgreSQL
 
 **PostgreSQL is required to run Core.** It is the only supported database
-backend; there is no embedded database fallback. Use PostgreSQL 15, 16, or 17.
+backend; there is no embedded database fallback. Use PostgreSQL 17.
 The role and database must exist before Core starts; Core applies its schema
 migrations automatically. Choose one of these paths:
 

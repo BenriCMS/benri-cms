@@ -37,13 +37,13 @@ The source includes:
 
 ## Environments and verification evidence
 
-Source development targets Linux, Rust 1.88.0, Node.js 22+, and PostgreSQL
-15/16/17. Documentation tooling supports Python 3.10+; the attribution inventory
+Source development targets Linux, Rust 1.88.0, Node.js 22+, and PostgreSQL 17.
+Documentation tooling supports Python 3.10+; the attribution inventory
 uses Python 3.12. See [testing](../TESTING.md) for exact commands and workflow
 coverage.
 
 Hosted CI evidence must identify the exact revision in this repository and links
-to its Builder, Documentation, Secrets, Contribution rules, and three PostgreSQL matrix results.
+to its Builder, Documentation, Secrets, Contribution rules, and the PostgreSQL 17 result.
 Record those results only after the runs complete successfully. Checks from a
 different history or repository do not certify this baseline, and later edits
 require their own relevant checks.

@@ -42,7 +42,7 @@ transferred bundle. Neither Docker workflow provides live source reloading.
 - Node.js **22 or newer** and npm. Docker builds use Node 22; browser scripts
   use global `fetch` and `WebSocket`. The repository does not pin a host Node
   version through an `.nvmrc`.
-- PostgreSQL **15, 16, or 17**, or Docker Engine with the Compose plugin for the
+- PostgreSQL **17**, or Docker Engine with the Compose plugin for the
   local PostgreSQL shortcut. PostgreSQL client tools (`psql`, `pg_dump`,
   `pg_restore`) are needed for database tests and operations.
 - `cargo-component` **0.21.1** and WASI targets for external plugin builds.
@@ -121,7 +121,7 @@ produces the debug binary under `core/target/debug/`.
 
 ## Prepare the development database
 
-**PostgreSQL is required to run Core.** PostgreSQL 15, 16, and 17 are supported;
+**PostgreSQL is required to run Core.** PostgreSQL 17 is supported;
 there is no embedded database fallback. Core needs an existing database and a
 login role with permission to create and update its schema. Core connects,
 applies pending migrations, and checks database health before opening its HTTP
@@ -181,7 +181,7 @@ to troubleshoot authentication when it contains content you need.
 
 ### Use an existing PostgreSQL server
 
-With a running PostgreSQL 15, 16, or 17 server, create a dedicated database and
+With a running PostgreSQL 17 server, create a dedicated database and
 login role. For a native Debian/Ubuntu installation with the usual `postgres`
 administrator account, these commands prompt for a new role password and make
 that role the database owner:

@@ -5,9 +5,8 @@ See [PostgreSQL configuration](postgresql.md),
 [documentation index](README.md). All repository commands below run from the
 root; PostgreSQL client tools must be installed separately on the operator host.
 
-BenriCMS supports PostgreSQL 15, 16, and 17. CI runs the repository
-contracts on every supported major version and the HTTP/restart smoke test on
-PostgreSQL 16.
+BenriCMS supports PostgreSQL 17. CI runs the repository contracts, coverage,
+HTTP/restart smoke test, and security checks on PostgreSQL 17.
 
 ## Transport security and managed services
 

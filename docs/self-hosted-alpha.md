@@ -358,7 +358,7 @@ Compose configuration containing secrets.
   the container. Add a Compose service environment override for mail/session
   configuration absent from the supplied YAML.
 - Operational compatibility is currently limited to the supplied Compose
-  topology and PostgreSQL 15-17.
+  topology and PostgreSQL 17.
 
 Operational commands here were checked against the source configuration; this
 document is not evidence that local containers, public HTTPS, persistence, or a
