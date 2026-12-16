@@ -71,7 +71,7 @@ setup, environment handling, artifact paths, and operating-system requirements.
 | Cookie consent on a running site | `COOKIE_E2E_URL='http://localhost:8080/example' npm --prefix builder run test:cookie-e2e` |
 
 - Rust is pinned by `rust-toolchain.toml`; Core requires Rust 1.88+ and
-  PostgreSQL 17. Use Node.js 22 for documented development/browser scripts.
+  PostgreSQL 18 or 19. Use Node.js 22 for documented development/browser scripts.
 - `npm run core` starts Compose PostgreSQL only if `DATABASE_URL` is unset.
   Existing volumes retain their original password. Run Core as your normal user.
   Core defaults to port 8080; Builder uses `http://localhost:3000/admin/`.

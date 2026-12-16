@@ -96,11 +96,11 @@ or `tests.rs` files and are excluded along with `test_support.rs`. Test code
 must not inflate the production percentage. Shared crates and external plugin
 Rust/WASM implementations are separate coverage scopes.
 
-The PostgreSQL 17 CI job runs this combined unit/database coverage command and
+The PostgreSQL 19 CI job runs this combined unit/database coverage command and
 enforces the 85% production line threshold. Coverage failures are retained and
 made fatal by a final gate after runtime verification, so a tooling or coverage
 failure cannot skip HTTP restart, authentication or cookie-consent checks.
-The same PostgreSQL 17 job runs ordinary unit and database contract checks.
+Each PostgreSQL job runs ordinary unit and database contract checks.
 The contract step is limited to 10 minutes; startup subprocesses have individual
 deadlines and fixture database lock/statement timeouts.
 
@@ -281,12 +281,12 @@ checkout. Rebuilding an unrelated binary does not verify the running process.
 ## What hosted CI currently runs
 
 `.github/workflows/postgresql.yml` runs on pull requests and pushes to `main`
-or `postgres-database`. It uses Rust 1.88.0 and PostgreSQL 17:
+or `postgres-database`. It uses Rust 1.88.0 and PostgreSQL 18 and 19:
 
-1. `cargo test` in `core/` against PostgreSQL 17.
-2. `bash scripts/test-postgres.sh` against PostgreSQL 17.
-3. On PostgreSQL 17: restart smoke and authentication/security Python tests.
-4. On PostgreSQL 17: install `cargo-component` 0.21.1 and WASI targets,
+1. `cargo test` in `core/` against both versions.
+2. `bash scripts/test-postgres.sh` against both versions.
+3. On PostgreSQL 19: restart smoke and authentication/security Python tests.
+4. On PostgreSQL 19: install `cargo-component` 0.21.1 and WASI targets,
    build Cookie Consent with `cargo component build --target wasm32-wasip2
    --release`, copy `target/wasm32-wasip1/release/cookie_consent.wasm` to its
    runtime path, then run its Python lifecycle tests.

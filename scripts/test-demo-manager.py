@@ -62,6 +62,9 @@ class DemoManagerTests(unittest.TestCase):
                 self.assertEqual((folder / name).stat().st_mode & 0o777, 0o600)
             envs.append((folder / ".env").read_text())
             config = json.loads((folder / "compose.json").read_text())
+            postgres = config["services"]["postgres"]
+            self.assertEqual(postgres["image"], "postgres:19-alpine")
+            self.assertEqual(postgres["volumes"], ["postgres-data:/var/lib/postgresql"])
             configs.append(config)
             cms = config["services"]["cms"]
             self.assertEqual(cms["ports"], [f"127.0.0.1:{metadata['port']}:8080"])
@@ -121,6 +124,24 @@ class DemoManagerTests(unittest.TestCase):
                     self.load(project["id"])
                 (folder / filename).write_bytes(original)
         self.run.assert_not_called()
+
+    def test_signed_postgres_17_demo_can_expire_but_cannot_start(self):
+        project = self.prepare()
+        folder = self.root / project["id"]
+        with demo.manager_root(self.root) as key:
+            config = json.loads((folder / "compose.json").read_bytes())
+            postgres = config["services"]["postgres"]
+            postgres["image"] = "postgres:17-alpine"
+            postgres["volumes"] = ["postgres-data:/var/lib/postgresql/data"]
+            (folder / "compose.json").write_bytes(demo.canonical(config))
+            files = {name: demo.read_private(folder / name) for name in demo.SIGNED_FILES}
+            (folder / ".integrity").write_bytes(demo.signature(key, files))
+            with self.assertRaisesRegex(demo.DemoError, "PostgreSQL 17"):
+                demo.start(self.root, key, project["id"])
+            self.run.assert_not_called()
+            with patch.object(demo.time, "time", return_value=project["expires_at"]):
+                demo.expire(self.root, key, apply=True)
+            self.assertFalse(folder.exists())
 
     def test_signed_metadata_cannot_redirect_cleanup_or_compose_mounts(self):
         project = self.prepare()

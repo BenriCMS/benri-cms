@@ -1,5 +1,8 @@
 # Install the BenriCMS Docker image
 
+> Existing PostgreSQL 17 installations must [migrate the database](https://github.com/BenriCMS/benri-cms/blob/main/docs/postgresql-operations.md#upgrading-from-postgresql-17)
+> before starting the PostgreSQL 19 stack.
+
 This bundle is for a **fresh installation on Intel/AMD 64-bit Linux**. It
 uses one application image containing Core, the **BenriCMS** admin interface,
 built-in blocks, external plugins, and themes.

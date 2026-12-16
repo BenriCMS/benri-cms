@@ -61,7 +61,7 @@ docker build -t benri-cms:local .
 
 The build needs its normal toolchain downloads. The manager never automatically
 builds the CMS image, and its Compose configuration uses `pull_policy: never`
-for it. Docker may pull `postgres:17-alpine` if that base image is absent.
+for it. Docker may pull `postgres:19-alpine` if that base image is absent.
 
 Copy the ID from preparation into this command:
 

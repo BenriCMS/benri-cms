@@ -5,8 +5,30 @@ See [PostgreSQL configuration](postgresql.md),
 [documentation index](README.md). All repository commands below run from the
 root; PostgreSQL client tools must be installed separately on the operator host.
 
-BenriCMS supports PostgreSQL 17. CI runs the repository contracts, coverage,
-HTTP/restart smoke test, and security checks on PostgreSQL 17.
+CI runs repository contracts on PostgreSQL 18 and 19. PostgreSQL 19 also runs
+coverage, HTTP/restart smoke tests, security checks and cookie consent tests.
+
+## Upgrading from PostgreSQL 17
+
+Upgrade each site separately before starting the updated Compose stack.
+Changing the image tag alone cannot upgrade a database. The official PostgreSQL
+18 and 19 images mount the volume at `/var/lib/postgresql` and use a versioned
+data directory. The old 17 mount was `/var/lib/postgresql/data`.
+
+1. Keep the old Compose configuration, credentials and volume for rollback.
+   Rehearse the [backup and restore](#backup-and-restore) below using PostgreSQL
+   19 client tools and an isolated, empty PostgreSQL 19 database. Provision the
+   CMS role and any required extensions first. Use a fresh named volume for the
+   target and ensure the final Compose configuration references that volume.
+2. Test the restored site with a copy of its uploads. Check login, editing,
+   saving, public rendering and persistence after restarting Core.
+3. For cutover, stop all application writes, take a final dump and matching
+   uploads snapshot, and restore into a fresh target. Keep the old server
+   offline. Start Core against the restored database and repeat the checks
+   before reopening traffic.
+4. If checks fail, stop the new stack and return to the old configuration,
+   volume and matching uploads. Reconcile any writes accepted after cutover
+   before rolling back. Never run `down -v` on the original stack.
 
 ## Transport security and managed services
 

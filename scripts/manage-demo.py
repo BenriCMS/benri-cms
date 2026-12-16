@@ -105,7 +105,7 @@ def compose_config(metadata: dict) -> dict:
         "name": project,
         "services": {
             "postgres": {
-                "image": "postgres:17-alpine",
+                "image": "postgres:19-alpine",
                 "user": "70:70",
                 "restart": "no",
                 "environment": {
@@ -113,7 +113,7 @@ def compose_config(metadata: dict) -> dict:
                     "POSTGRES_DB": "benri_demo",
                     "POSTGRES_PASSWORD": "${POSTGRES_PASSWORD:?Missing demo password}",
                 },
-                "volumes": ["postgres-data:/var/lib/postgresql/data"],
+                "volumes": ["postgres-data:/var/lib/postgresql"],
                 "tmpfs": ["/var/run/postgresql:rw,noexec,nosuid,size=16m,mode=1777", "/tmp:rw,noexec,nosuid,size=32m"],
                 "healthcheck": {"test": ["CMD", "pg_isready", "-U", "benri_demo", "-d", "benri_demo"],
                                 "interval": "2s", "timeout": "5s", "retries": 30},
@@ -156,7 +156,7 @@ def signature(key: bytes, files: dict[str, bytes]) -> bytes:
     return digest.hexdigest().encode()
 
 
-def load_project(root: Path, key: bytes, project_id: str) -> tuple[dict, Path]:
+def load_project(root: Path, key: bytes, project_id: str, *, for_start: bool = False) -> tuple[dict, Path]:
     if ID_PATTERN.fullmatch(project_id) is None:
         raise DemoError("Invalid project ID")
     folder = root / project_id
@@ -183,8 +183,17 @@ def load_project(root: Path, key: bytes, project_id: str) -> tuple[dict, Path]:
         raise DemoError("Invalid project address")
     if not isinstance(metadata["image"], str) or IMAGE_PATTERN.fullmatch(metadata["image"]) is None:
         raise DemoError("Invalid project image")
-    if json.loads(files["compose.json"]) != compose_config(metadata):
-        raise DemoError("Compose configuration differs from the managed template")
+    actual = json.loads(files["compose.json"])
+    expected = compose_config(metadata)
+    if actual != expected:
+        # Keep signed pre-upgrade demos visible and eligible for expiry.
+        postgres = expected["services"]["postgres"]
+        postgres["image"] = "postgres:17-alpine"
+        postgres["volumes"] = ["postgres-data:/var/lib/postgresql/data"]
+        if actual != expected:
+            raise DemoError("Compose configuration differs from the managed template")
+        if for_start:
+            raise DemoError("Create a new demo to replace this PostgreSQL 17 project")
     if re.fullmatch(rb"POSTGRES_PASSWORD=[a-f0-9]{64}\nCMS_SETUP_TOKEN=[a-f0-9]{64}\n", files[".env"]) is None:
         raise DemoError("Invalid project environment")
     return metadata, folder
@@ -236,7 +245,7 @@ def docker_compose(folder: Path, project_id: str, operation: list[str]) -> None:
 
 
 def start(root: Path, key: bytes, project_id: str) -> dict:
-    metadata, folder = load_project(root, key, project_id)
+    metadata, folder = load_project(root, key, project_id, for_start=True)
     if metadata["state"] != "demo" or metadata["expires_at"] <= int(time.time()):
         raise DemoError("Only an unexpired local demo can be started")
     docker_compose(folder, project_id, ["up", "--detach", "--wait", "--wait-timeout", "180"])

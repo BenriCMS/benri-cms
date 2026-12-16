@@ -5,7 +5,8 @@
       "test-and-build",
       "local-links",
       "contribution-rules",
-      "postgres-contracts (17)",
+      "postgres-contracts (18)",
+      "postgres-contracts (19)",
       "scan"
     ]
   },
