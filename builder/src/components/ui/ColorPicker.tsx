@@ -111,7 +111,8 @@ export default function ColorPicker({
     hexToHsv(currentColor) ?? { h: 0, s: 0, v: 0 }
   );
   const [alpha, setAlpha] = useState(() => parseSolidColor(currentColor)?.alpha ?? 1);
-  const [hexInput, setHexInput] = useState(() => parseSolidColor(currentColor)?.hex ?? currentColor.toUpperCase());
+  const [hexInput, setHexInput] = useState(() => parseSolidColor(currentColor)?.hex ?? '');
+  const hexInputEdited = useRef(false);
   const [dropdownPosition, setDropdownPosition] = useState({ top: 0, left: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -130,9 +131,14 @@ export default function ColorPicker({
     const parsed = hexToHsv(currentColor);
     if (parsed) {
       setHsv((previous) => ({ ...parsed, h: parsed.s ? parsed.h : previous.h }));
-      setHexInput(parseSolidColor(currentColor)?.hex ?? currentColor.toUpperCase());
-      setAlpha(parseSolidColor(currentColor)?.alpha ?? 1);
+    } else {
+      setHsv({ h: 0, s: 0, v: 0 });
     }
+    setAlpha(parseSolidColor(currentColor)?.alpha ?? 1);
+    // CSS palette values need not have a hex representation. Retire the
+    // previous draft so merely focusing or leaving this input cannot commit it.
+    setHexInput(parseSolidColor(currentColor)?.hex ?? '');
+    hexInputEdited.current = false;
   }, [currentColor]);
 
   const updateDropdownPosition = () => {
@@ -201,7 +207,7 @@ export default function ColorPicker({
   };
 
   const updateAlpha = (percent: number) => {
-    if (!Number.isFinite(percent)) return;
+    if (!Number.isFinite(percent) || !parseSolidColor(currentColor)) return;
     const next = Math.max(0, Math.min(100, percent)) / 100;
     setAlpha(next);
     onChange(withColorAlpha(hsvToHex(hsv), next));
@@ -232,9 +238,11 @@ export default function ColorPicker({
   };
 
   const commitHexInput = () => {
+    if (!hexInputEdited.current) return;
     if (!commitHex(hexInput)) {
-      setHexInput(parseSolidColor(currentColor)?.hex ?? currentColor.toUpperCase());
+      setHexInput(parseSolidColor(currentColor)?.hex ?? '');
     }
+    hexInputEdited.current = false;
   };
 
   const pickFromScreen = async () => {
@@ -340,6 +348,7 @@ export default function ColorPicker({
                 value={hexInput.replace('#', '')}
                 onChange={(event) => {
                   const sanitized = event.target.value.replace(/[^\da-f]/gi, '').slice(0, showAlpha ? 8 : 6);
+                  hexInputEdited.current = true;
                   setHexInput(`#${sanitized}`);
                   commitHex(sanitized);
                 }}
@@ -368,6 +377,7 @@ export default function ColorPicker({
                 <span>{text("Opacity")}</span>
                 <Input
                   type="number"
+                  disabled={!parseSolidColor(currentColor)}
                   min="0"
                   max="100"
                   step="1"
@@ -379,6 +389,7 @@ export default function ColorPicker({
               </label>
               <input
                 type="range"
+                disabled={!parseSolidColor(currentColor)}
                 min="0"
                 max="100"
                 step="1"

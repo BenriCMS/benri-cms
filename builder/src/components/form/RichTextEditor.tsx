@@ -479,9 +479,13 @@ export default function RichTextEditor({
       const background = quill.getFormat(range).background;
       setHighlightColor(typeof background === 'string' ? background : '');
     };
-    quill.on('selection-change', rememberSelection);
+    const handleEditorChange = (event: string, ...args: unknown[]) => {
+      if (event === 'selection-change')
+        rememberSelection(args[0] as { index: number; length: number } | null);
+    };
+    quill.on('editor-change', handleEditorChange);
     return () => {
-      quill.off('selection-change', rememberSelection);
+      quill.off('editor-change', handleEditorChange);
       host.remove();
       previous.forEach(([element, display, hidden]) => {
         element.style.display = display;

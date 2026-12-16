@@ -60,7 +60,8 @@ fn has_gradient(value: &str) -> bool {
 }
 
 fn has_background_image(value: &str) -> bool {
-    value.to_ascii_lowercase().contains("url(")
+    let value = value.to_ascii_lowercase();
+    value.contains("url(") || value.contains("image-set(")
 }
 
 fn palette_color<'a>(colors: &'a Value, role: &str) -> &'a str {
@@ -133,7 +134,7 @@ fn role<'a>(key: &str, path: &str, plugin: &str, object: &Map<String, Value>) ->
     if button && (name.contains("text") || key == "color") {
         // CTA's bare `color` means button background, while text color is explicit.
         if key == "color" && plugin == "cta-section" {
-            return "primary";
+            return if outline { "background" } else { "primary" };
         }
         return if outline { "primary" } else { "background" };
     }
@@ -514,7 +515,7 @@ fn recolor_rich_text(html: &str, colors: &Value) -> String {
                         };
                         let role = match property.trim().to_ascii_lowercase().as_str() {
                             "color" | "-webkit-text-fill-color" => "text",
-                            "background" | "background-color" if !value.contains("url(") => {
+                            "background" | "background-color" if !has_background_image(value) => {
                                 "background"
                             }
                             "border-color" => "border",

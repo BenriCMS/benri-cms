@@ -60,7 +60,7 @@ pub(crate) fn render_head(
     };
     format!(
         "<style>{}{}</style>\n<script data-consent-category=\"necessary\">var cmsAppearanceDefault='{}';\n{}</script>\n",
-        dark_palette_css(dark_colors),
+        crate::html_tags::style_contents(&dark_palette_css(dark_colors)),
         APPEARANCE_CSS,
         settings.default_mode.as_str(),
         APPEARANCE_SCRIPT

@@ -174,6 +174,12 @@ pub(crate) fn start_tags(html: &str) -> Vec<Tag<'_>> {
     tags
 }
 
+/// Contain CSS in HTML's style raw-text element, including legacy saved values.
+/// HTML entity escaping is not appropriate inside a style element.
+pub(crate) fn style_contents(css: &str) -> String {
+    css.replace('<', "\\3c ")
+}
+
 #[cfg(test)]
 #[path = "html_tags/tests.rs"]
 mod tests;

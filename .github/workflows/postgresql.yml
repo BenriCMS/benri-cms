@@ -94,7 +94,9 @@ jobs:
           cp target/wasm32-wasip1/release/cookie_consent.wasm cookie_consent.wasm
       - name: Cookie consent PostgreSQL lifecycle tests
         if: matrix.postgres == '16'
-        run: python3 scripts/test-cookie-consent.py
+        run: |
+          node --test builder/scripts/chrome-cdp.test.mjs
+          python3 scripts/test-cookie-consent.py
       # Coverage cannot suppress runtime verification, but it must still fail
       # the existing matrix check after those independent checks have run.
       - name: Enforce Core coverage result

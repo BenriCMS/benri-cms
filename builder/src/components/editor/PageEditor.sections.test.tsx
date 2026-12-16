@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PageEditor from './PageEditor';
 import type LayoutCanvas from './LayoutCanvas';
 import type { ContainerNode, LayoutNode, Page, PageLayout } from '../../api/client';
-import { SECTION_CLIPBOARD_KEY, serializeSection } from './pageEditor/sectionClipboard';
+import { SECTION_CLIPBOARD_KEY, SECTION_CLIPBOARD_LOCAL_ONLY_KEY, parseSection, serializeSection } from './pageEditor/sectionClipboard';
 
 const state = vi.hoisted(() => ({ id: 'source', canvas: null as ComponentProps<typeof LayoutCanvas> | null, navigate: vi.fn() }));
 const api = vi.hoisted(() => ({ get: vi.fn(), create: vi.fn(), update: vi.fn(), plugins: vi.fn(), siteGet: vi.fn(), siteUpdate: vi.fn(), identity: vi.fn(), notFound: vi.fn(), seoSettings: vi.fn() }));
@@ -20,6 +20,13 @@ vi.mock('./BlockPalette', () => ({ default: () => null }));
 vi.mock('./ContainerEditor', () => ({ default: () => null }));
 vi.mock('../form/RichTextEditor', () => ({ default: () => null }));
 vi.mock('../screens/Settings', () => ({ default: () => null }));
+vi.mock('./pageEditor/editors/HeroSettingsEditor', () => ({ default: ({ target }: { target: unknown }) => <div data-editor-target>{JSON.stringify(target)}</div> }));
+vi.mock('./pageEditor/editors/CtaSectionSettingsEditor', () => ({ default: ({ target }: { target: unknown }) => <div data-editor-target>{JSON.stringify(target)}</div> }));
+vi.mock('./pageEditor/editors/FeatureGridSettingsEditor', () => ({ default: ({ target }: { target: unknown }) => <div data-editor-target>{JSON.stringify(target)}</div> }));
+vi.mock('./pageEditor/editors/CardSettingsEditor', () => ({ default: ({ target }: { target: unknown }) => <div data-editor-target>{JSON.stringify(target)}</div> }));
+vi.mock('./pageEditor/editors/CounterSettingsEditor', () => ({ default: ({ target }: { target: unknown }) => <div data-editor-target>{JSON.stringify(target)}</div> }));
+vi.mock('./pageEditor/editors/GallerySettingsEditor', () => ({ default: ({ target }: { target: unknown }) => <div data-editor-target>{JSON.stringify(target)}</div> }));
+vi.mock('./pageEditor/editors/SliderSettingsEditor', () => ({ default: ({ target }: { target: unknown }) => <div data-editor-target>{JSON.stringify(target)}</div> }));
 
 let host: HTMLDivElement;
 let root: Root;
@@ -95,7 +102,7 @@ describe('PageEditor section copy between pages', () => {
     expect(destinationRoot()).toEqual(destinationBeforePaste);
     expect(host.querySelector('[role="status"]')?.textContent).not.toBe('Section pasted.');
     await click('Save Page');
-    expect(api.update).toHaveBeenLastCalledWith('destination', expect.objectContaining({ root: destinationBeforePaste }), '/destination');
+    expect(api.update).toHaveBeenLastCalledWith('destination', expect.objectContaining({ root: destinationBeforePaste }), '/destination', 0);
   });
 
   it.each([false, true])('pastes, saves and reloads a section with clipboard permission denied: %s', async denied => {
@@ -120,7 +127,7 @@ describe('PageEditor section copy between pages', () => {
     await render();
     expect(api.get).toHaveBeenLastCalledWith('destination');
     await click('Paste section');
-    expect(clipboard.readText).toHaveBeenCalledOnce();
+    expect(clipboard.readText).toHaveBeenCalledTimes(denied ? 0 : 1);
     expect(host.querySelector('[role="status"]')?.textContent).toBe('Section pasted.');
     const pasted = destinationRoot().children[1] as ContainerNode;
     expect(pasted.type).toBe('container');
@@ -132,7 +139,7 @@ describe('PageEditor section copy between pages', () => {
     expect(pasted.children.map(child => child.type === 'block' && child.data)).toEqual(sourceSection.children.map(child => child.type === 'block' && child.data));
     expect(state.canvas!.selectedNodeId).toBe(pasted.id);
     await click('Save Page');
-    expect(api.update).toHaveBeenLastCalledWith('destination', expect.objectContaining({ title: 'Destination page' }), '/destination');
+    expect(api.update).toHaveBeenLastCalledWith('destination', expect.objectContaining({ title: 'Destination page' }), '/destination', 0);
     expect(api.siteUpdate).not.toHaveBeenCalled();
     const saved = pages.destination.layout!.root as ContainerNode;
     expect(saved.children[1]).toEqual(pasted);
@@ -143,4 +150,70 @@ describe('PageEditor section copy between pages', () => {
     expect(destinationRoot().children[1]).toEqual(pasted);
     expect(host.querySelector('[data-canvas]')?.textContent).toContain('Authored text');
   });
+});
+
+
+it('copies the current container children without requiring reselection', async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  await render();
+  await act(async () => state.canvas!.onNodeSelect(sourceSection.id));
+  const updatedRoot = structuredClone(destinationRoot());
+  (updatedRoot.children[0] as ContainerNode).children.push({ type: 'block', id: 'new-child', plugin: 'text-block', data: { content: '<p>New child</p>' } });
+  await act(async () => state.canvas!.onLayoutChange(updatedRoot));
+  await click('Copy section');
+  expect(parseSection(writeText.mock.calls[0][0])?.children).toHaveLength(3);
+  expect(writeText.mock.calls[0][0]).toContain('New child');
+});
+
+it('recovers the latest storage-only copy across remounts instead of an older readable clipboard', async () => {
+  const olderSection = { ...sourceSection, id: 'older-section', children: [] };
+  const clipboard = {
+    writeText: vi.fn().mockRejectedValue(new DOMException('Denied', 'NotAllowedError')),
+    readText: vi.fn().mockResolvedValue(serializeSection(olderSection)),
+  };
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: clipboard });
+  await render();
+  await act(async () => state.canvas!.onNodeSelect(sourceSection.id));
+  await click('Copy section');
+  expect(sessionStorage.getItem(SECTION_CLIPBOARD_LOCAL_ONLY_KEY)).toBe('true');
+  await act(async () => root.unmount());
+  root = createRoot(host);
+  state.id = 'destination';
+  await render();
+  await click('Paste section');
+  expect(destinationRoot().children[1].children).toHaveLength(2);
+  expect(clipboard.readText).not.toHaveBeenCalled();
+  // A later successful copy restores ordinary system-clipboard paste behavior.
+  clipboard.writeText.mockResolvedValue(undefined);
+  await click('Copy section');
+  expect(sessionStorage.getItem(SECTION_CLIPBOARD_LOCAL_ONLY_KEY)).toBeNull();
+  await click('Paste section');
+  expect(clipboard.readText).toHaveBeenCalledOnce();
+  expect(destinationRoot().children[2].children).toEqual([]);
+});
+
+const specializedSelections = [
+  ['hero', () => state.canvas!.onHeroElementSelect!('selected', { type: 'title' })],
+  ['cta-section', () => state.canvas!.onCtaSectionElementSelect!('selected', { type: 'headline' })],
+  ['feature-grid', () => state.canvas!.onFeatureGridElementSelect!('selected', { type: 'title' })],
+  ['card', () => state.canvas!.onCardElementSelect!('selected', { type: 'badge', index: 4 })],
+  ['slider', () => state.canvas!.onCardElementSelect!('selected', { type: 'button', index: 4 })],
+  ['counter', () => state.canvas!.onCounterElementSelect!('selected', { type: 'text', index: 4, field: 'number' })],
+  ['gallery', () => state.canvas!.onGalleryElementSelect!('selected', { type: 'image', index: 4, mode: 'selected' })],
+] as const;
+
+it.each(specializedSelections)('resets the %s element target when pasting or duplicating', async (plugin, selectElement) => {
+  const section: LayoutNode = { type: 'block', id: 'selected', plugin, data: {} };
+  (pages.source.layout!.root as ContainerNode).children = [section];
+  api.plugins.mockResolvedValue([{ id: plugin, name: plugin, capabilities: { ui: true }, schema: {} }]);
+  sessionStorage.setItem(SECTION_CLIPBOARD_KEY, serializeSection(section));
+  await render();
+  await act(async () => selectElement());
+  expect(host.querySelector('[data-editor-target]')?.textContent).not.toBe('{"type":"general"}');
+  await click('Paste section');
+  expect(host.querySelector('[data-editor-target]')?.textContent).toBe('{"type":"general"}');
+  await act(async () => selectElement());
+  await click('Duplicate section');
+  expect(host.querySelector('[data-editor-target]')?.textContent).toBe('{"type":"general"}');
 });

@@ -114,12 +114,6 @@ and [email delivery](email-delivery.md).
 204 with no body. Do not rely on every missing update/delete target returning
 404: individual handlers and repositories determine that behavior.
 
-Palette applications stamp an opaque `_site_palette_revision` on saved layouts
-and shared navigation/footer objects. Clients must round-trip this marker when
-updating loaded content. A draft holding an older marker is rejected with 409
-instead of restoring pre-palette colors; reload and reconcile the draft before
-retrying. The page comparison and shared-setting compare-and-set are atomic.
-
 Use the current tree format for new pages:
 
 ```json
@@ -248,6 +242,11 @@ and non-cacheable fallback redirects.
 | POST / DELETE | `/api/theme/custom-font/upload` / `/api/theme/custom-font` | Admin; multipart custom font / remove |
 | GET | `/api/templates`, `/api/templates/:template_id` | Active-theme templates |
 | GET | `/api/themes/:theme_id/templates/:template_id` | Specific theme template |
+
+`PUT /api/theme/colors` accepts an object of individual CSS color strings (hex,
+named colors, or color functions). Non-color values, unresolved `var(...)`
+references, control characters, and HTML tag delimiters return 400 before any
+palette or content changes are committed.
 
 Theme list is `{ "themes": [...], "active_theme_id": "..." }`; template list
 is `{ "templates": [...] }`. A template response contains starter `layout`,

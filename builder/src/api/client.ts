@@ -4,6 +4,8 @@ import type { SiteFontId } from '../utils/fontCatalog';
 const API_BASE = '/api';
 
 export interface Page {
+  /** Site palette version associated with this loaded draft. */
+  palette_revision?: number;
   id: string;
   path: string;
   title?: string;
@@ -11,8 +13,6 @@ export interface Page {
 }
 
 export interface PageLayout {
-  /** Opaque server marker: preserve it when saving a loaded layout. */
-  _site_palette_revision?: string;
   title?: string;
   browser_title?: string;
   lang?: string;
@@ -346,6 +346,8 @@ export interface CollectionItem {
 }
 
 export interface SiteElements {
+  /** Site palette version associated with these loaded shared elements. */
+  palette_revision?: number;
   navigation: Record<string, any>;
   footer: Record<string, any>;
 }
@@ -425,12 +427,14 @@ export const pagesApi = {
   update: async (
     id: string,
     layout: PageLayout,
-    path?: string
+    path?: string,
+    paletteRevision?: number
   ): Promise<void> => {
-    const payload: { layout: PageLayout; path?: string } = { layout };
+    const payload: { layout: PageLayout; path?: string; palette_revision?: number } = { layout };
     if (path !== undefined) {
       payload.path = path;
     }
+    if (paletteRevision !== undefined) payload.palette_revision = paletteRevision;
     await axios.put(`${API_BASE}/pages/${id}`, payload);
   },
 
@@ -578,16 +582,18 @@ export const siteElementsApi = {
     return {
       navigation: res.data?.navigation || {},
       footer: res.data?.footer || {},
+      ...(res.data?.palette_revision !== undefined ? { palette_revision: res.data.palette_revision } : {}),
     };
   },
 
   update: async (
     elements: Partial<SiteElements>,
-    options?: { onlyIfMissing?: boolean }
+    options?: { onlyIfMissing?: boolean; paletteRevision?: number }
   ): Promise<void> => {
     await axios.put(`${API_BASE}/site-elements`, {
       ...elements,
       ...(options?.onlyIfMissing ? { only_if_missing: true } : {}),
+      ...(options?.paletteRevision !== undefined ? { palette_revision: options.paletteRevision } : {}),
     });
   },
 };

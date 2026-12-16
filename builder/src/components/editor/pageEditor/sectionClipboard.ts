@@ -1,6 +1,7 @@
 import type { LayoutNode } from '../../../api/client';
 
 export const SECTION_CLIPBOARD_KEY = 'benricms.section-clipboard.v1';
+export const SECTION_CLIPBOARD_LOCAL_ONLY_KEY = `${SECTION_CLIPBOARD_KEY}.local-only`;
 
 export function serializeSection(node: LayoutNode): string {
   return JSON.stringify({ format: 'benricms.section', version: 1, node });
@@ -32,15 +33,27 @@ export function parseSection(raw: string): LayoutNode | null {
           !Array.isArray(node.children)
         )
           return false;
-        if (
-          !['row', 'row-reverse', 'column', 'column-reverse'].includes(
-            node.flex.flexDirection
-          ) ||
-          !['display', 'flexWrap', 'justifyContent', 'alignItems'].every(
-            (key) => typeof node.flex[key] === 'string'
-          )
-        )
-          return false;
+        const enums: Record<string, readonly string[]> = {
+          display: ['flex', 'inline-flex'],
+          flexDirection: ['row', 'row-reverse', 'column', 'column-reverse'],
+          flexWrap: ['nowrap', 'wrap', 'wrap-reverse'],
+          justifyContent: ['flex-start', 'flex-end', 'center', 'space-between', 'space-around', 'space-evenly', 'stretch'],
+          alignItems: ['flex-start', 'flex-end', 'center', 'baseline', 'stretch'],
+          alignContent: ['flex-start', 'flex-end', 'center', 'space-between', 'space-around', 'space-evenly', 'stretch'],
+          alignSelf: ['auto', 'flex-start', 'flex-end', 'center', 'baseline', 'stretch'],
+        };
+        if (!['display', 'flexDirection', 'flexWrap', 'justifyContent', 'alignItems'].every(
+          key => typeof node.flex[key] === 'string'
+        )) return false;
+        if (Object.entries(enums).some(([key, values]) =>
+          node.flex[key] !== undefined && !values.includes(node.flex[key])
+        )) return false;
+        if (['gap', 'rowGap', 'columnGap', 'flex', 'flexBasis', 'width', 'minWidth', 'maxWidth', 'height', 'minHeight', 'maxHeight', 'padding', 'margin', 'backgroundColor', 'border', 'borderRadius'].some(
+          key => node.flex[key] !== undefined && typeof node.flex[key] !== 'string'
+        )) return false;
+        if (['flexGrow', 'flexShrink', 'order'].some(
+          key => node.flex[key] !== undefined && (typeof node.flex[key] !== 'number' || !Number.isFinite(node.flex[key]))
+        )) return false;
       } else if (node.type === 'block') {
         if (
           typeof node.plugin !== 'string' ||

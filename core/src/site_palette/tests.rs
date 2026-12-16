@@ -199,6 +199,26 @@ fn handles_button_variants_navigation_and_default_gradients() {
 }
 
 #[test]
+fn preserves_cta_text_modes_and_recolors_nested_button_colors() {
+    for mode in [None, Some("auto"), Some("light"), Some("dark")] {
+        let mut data = json!({
+            "title": "Authored title",
+            "buttons": [{"text": "Keep this label", "url": "/contact", "color": "red", "text_color": "yellow"}]
+        });
+        if let Some(mode) = mode {
+            data["text_color"] = json!(mode);
+        }
+        apply_component(&mut data, &colors(), "cta-section");
+        assert_eq!(data["text_color"], mode.unwrap_or("auto"));
+        assert_eq!(data["title"], "Authored title");
+        assert_eq!(data["buttons"][0]["text"], "Keep this label");
+        assert_eq!(data["buttons"][0]["url"], "/contact");
+        assert_eq!(data["buttons"][0]["color"], "#123456");
+        assert_eq!(data["buttons"][0]["text_color"], "#fafafa");
+    }
+}
+
+#[test]
 fn resets_schema_defaults_and_shared_localized_elements() {
     let mut layout = json!({"localization":{"site_elements":{"navigation":{"logo_text":"Kot", "logo_text_color":"red"}, "footer":{"text_color":"red"}}}});
     apply_layout(&mut layout, &colors());
@@ -223,6 +243,29 @@ fn rich_text_keeps_quoted_fonts_and_background_images() {
 }
 
 #[test]
+fn rich_text_preserves_case_insensitive_background_urls_and_other_background_parts() {
+    for function in ["url", "URL", "Url", "uRl"] {
+        let background =
+            format!("background:{function}(/authored.png) center / cover no-repeat red");
+        let html = format!("<p style='{background};color:red;font-weight:700'>Authored text</p>");
+        let changed = recolor_rich_text(&html, &colors());
+        assert!(changed.contains(&background), "{changed}");
+        assert!(changed.contains("color: #112233"));
+        assert!(changed.contains("font-weight:700"));
+        assert!(changed.contains("Authored text"));
+    }
+}
+
+#[test]
+fn layout_background_images_keep_their_full_css_declaration() {
+    let background = "URL(/authored.png) center / cover no-repeat red";
+    let mut layout = json!({"root":{"type":"container", "style":{"background":background, "color":"red"}, "children":[]}});
+    apply_layout(&mut layout, &colors());
+    assert_eq!(layout["root"]["style"]["background"], background);
+    assert_eq!(layout["root"]["style"]["color"], "#112233");
+}
+
+#[test]
 fn recolors_rich_text_without_changing_markup_or_embedded_code() {
     let mut data = json!({"content":"<p style='color:red;font-weight:700;background-color:blue'>Zażółć <a href='/red'>Link</a></p><!-- <p style='color:red'> --><script>const s = \"<p style='color:red'>\";</script>"});
     apply_component(&mut data, &colors(), "text-block");
@@ -235,4 +278,48 @@ fn recolors_rich_text_without_changing_markup_or_embedded_code() {
     let original = custom.clone();
     apply_component(&mut custom, &colors(), "raw-html");
     assert_eq!(custom, original);
+}
+
+#[test]
+fn preserves_quoted_image_set_layers_with_gradients_during_apply_and_reset() {
+    for image_set in ["image-set", "IMAGE-SET", "-webkit-image-set"] {
+        let background = format!("linear-gradient(red, blue), {image_set}(\"/photo.webp\" 1x, '/photo@2x.webp' 2x)");
+        for field in ["background", "backgroundImage", "background-image"] {
+            let mut layout = json!({"root":{"type":"container", "style":{
+                field: background, "color":"red"
+            }, "children":[]}});
+            for palette in [colors(), json!({"primary":"#abcdef", "secondary":"#fedcba", "text":"#010203"})] {
+                apply_layout(&mut layout, &palette);
+                assert_eq!(layout["root"]["style"][field], background);
+                assert_eq!(layout["root"]["style"]["color"], palette["text"]);
+            }
+        }
+        let html = format!("<p style='background:linear-gradient(red, blue), {image_set}(\"/photo.webp\" 1x);color:red'>Keep text</p>");
+        let recolored = recolor_rich_text(&html, &colors());
+        assert!(recolored.contains(&format!("{image_set}(&quot;/photo.webp&quot; 1x)")), "{recolored}");
+        assert!(recolored.contains("linear-gradient(red, blue)"));
+        assert!(recolored.contains("color: #112233"));
+    }
+}
+
+#[test]
+fn cta_button_styles_retain_distinct_background_and_label_colors() {
+    for (style, background, text) in [
+        ("solid", "#123456", "#fafafa"),
+        ("outline", "#fafafa", "#123456"),
+        ("ghost", "#fafafa", "#123456"),
+    ] {
+        let mut data = json!({"buttons": [{
+            "style": style,
+            "text": "Keep this label",
+            "url": "/contact",
+            "color": "red",
+            "text_color": "yellow"
+        }]});
+        apply_component(&mut data, &colors(), "cta-section");
+        assert_eq!(data["buttons"][0]["color"], background, "{style}");
+        assert_eq!(data["buttons"][0]["text_color"], text, "{style}");
+        assert_eq!(data["buttons"][0]["text"], "Keep this label");
+        assert_eq!(data["buttons"][0]["url"], "/contact");
+    }
 }

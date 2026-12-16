@@ -108,3 +108,20 @@ it('applies partial highlight opacity to the retained selection and preserves it
   ).toBeCloseTo(0.4, 2);
   expect(reopened.getText()).toBe('Keep link\n');
 });
+
+it('uses silent cursor updates instead of highlighting the previously selected text', async () => {
+  await act(async () => root.render(<Harness initial="<p>Keep link</p>" />));
+  const quill = Quill.find(host.querySelector('.ql-container')!) as Quill;
+  await act(async () => {
+    quill.focus();
+    quill.setSelection(0, 4, 'api');
+    quill.deleteText(0, 4, 'user');
+    quill.insertText(0, 'X', 'user');
+    quill.setSelection(1, 0, 'silent');
+  });
+  await click(host.querySelector('.rich-text-highlight-picker .color-picker-preview')!);
+  await click(document.querySelector('.color-picker-palette-custom')!);
+  await input(document.querySelector('[aria-label="Hex color"]')!, 'FFDD00');
+  expect(quill.getText()).toBe('X link\n');
+  expect(quill.getContents().ops.every((op) => !op.attributes?.background)).toBe(true);
+});

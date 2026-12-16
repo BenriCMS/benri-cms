@@ -34,6 +34,24 @@ async function mount(value: string, showAlpha = true) {
 }
 
 describe('background color opacity', () => {
+  it('does not apply a fallback color when browsing an empty highlight picker', async () => {
+    await mount('');
+    const hex = query<HTMLInputElement>('[aria-label="Hex color"]');
+    await act(async () => hex.dispatchEvent(new FocusEvent('focusout', { bubbles: true })));
+    await click(query('.color-picker-back'));
+    expect(changed).not.toHaveBeenCalled();
+  });
+  it.each(['var(--theme-primary)', 'rebeccapurple'])('disables opacity for unresolved %s colors until a supported color is chosen', async (value) => {
+    await mount(value);
+    expect(query<HTMLInputElement>('[aria-label="Opacity"]').disabled).toBe(true);
+    expect(query<HTMLInputElement>('[aria-label="Opacity percentage"]').disabled).toBe(true);
+    await input(query('[aria-label="Opacity percentage"]'), '50');
+    expect(changed).not.toHaveBeenCalled();
+    await input(query('[aria-label="Hex color"]'), '123456');
+    expect(query<HTMLInputElement>('[aria-label="Opacity percentage"]').disabled).toBe(false);
+    await input(query('[aria-label="Opacity percentage"]'), '50');
+    expect(changed).toHaveBeenLastCalledWith('#12345680');
+  });
   it('retains opacity when choosing suggested site colors and keeps the selected tile', async () => {
     await act(async () => root.render(<ColorPicker value="#12345680" onChange={changed} showAlpha />));
     await click(query('.color-picker-preview'));

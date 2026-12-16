@@ -158,3 +158,32 @@ it('rejects unsupported clipboard data and shared site elements', async () => {
     )
   ).toBeNull();
 });
+
+
+it.each([
+  'gap', 'rowGap', 'columnGap', 'flex', 'flexBasis', 'width', 'minWidth',
+  'maxWidth', 'height', 'minHeight', 'maxHeight', 'padding', 'margin',
+  'backgroundColor', 'border', 'borderRadius',
+])('rejects numeric clipboard flex.%s while retaining valid string values', async key => {
+  const { parseSection, serializeSection } = await import('./sectionClipboard');
+  const section = page();
+  const withValue = (value: unknown) => JSON.stringify({ format: 'benricms.section', version: 1, node: { ...section, flex: { ...(section.type === 'container' ? section.flex : {}), [key]: value } } });
+  expect(parseSection(withValue(5))).toBeNull();
+  expect(parseSection(withValue('5px'))).not.toBeNull();
+  expect(parseSection(serializeSection(section))).toEqual(section);
+});
+
+it.each(['flexGrow', 'flexShrink', 'order'])('validates numeric clipboard flex.%s', async key => {
+  const { parseSection } = await import('./sectionClipboard');
+  const section = page();
+  const withValue = (value: unknown) => JSON.stringify({ format: 'benricms.section', version: 1, node: { ...section, flex: { ...(section.type === 'container' ? section.flex : {}), [key]: value } } });
+  expect(parseSection(withValue('2'))).toBeNull();
+  expect(parseSection(withValue(null))).toBeNull();
+  expect(parseSection(withValue(2))).not.toBeNull();
+});
+
+it.each(['display', 'flexDirection', 'flexWrap', 'justifyContent', 'alignItems', 'alignContent', 'alignSelf'])('rejects unsupported clipboard flex.%s enums', async key => {
+  const { parseSection } = await import('./sectionClipboard');
+  const section = page();
+  expect(parseSection(JSON.stringify({ format: 'benricms.section', version: 1, node: { ...section, flex: { ...(section.type === 'container' ? section.flex : {}), [key]: 'unsupported' } } }))).toBeNull();
+});

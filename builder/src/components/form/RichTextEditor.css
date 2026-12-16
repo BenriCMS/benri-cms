@@ -1122,5 +1122,5 @@
 .rich-text-highlight-picker { display: inline-block; vertical-align: middle; margin: 0 8px 8px 0; }
 .rich-text-highlight-picker .color-picker { flex-direction: row; align-items: center; gap: 6px; }
 .rich-text-highlight-picker .color-picker-label { white-space: nowrap; font-size: 12px; }
-.rich-text-editor .ql-toolbar .rich-text-highlight-picker .color-picker-preview { float: none; width: 130px; height: 28px; padding: 0 6px; border: 1px solid var(--border-color, #dbe1ea); }
+.rich-text-editor .ql-toolbar .rich-text-highlight-picker .color-picker-preview { display: flex; float: none; width: 130px; height: 28px; padding: 0 6px; border: 1px solid var(--border-color, #dbe1ea); }
 .rich-text-highlight-picker .color-picker-preview-swatch { width: 18px; height: 18px; flex-basis: 18px; }

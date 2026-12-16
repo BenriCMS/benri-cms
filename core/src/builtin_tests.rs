@@ -30,15 +30,19 @@ pub(crate) struct Settings(
 );
 
 impl SettingsRepository for Settings {
-    fn apply_site_palette(&self, colors: &Value, reset: bool) -> Result<()> {
-        // Handler fixtures model setting persistence only. The PostgreSQL
-        // contract verifies content recoloring, atomicity and rollback.
+    fn apply_site_palette(&self, _colors: &Value, overrides: Option<&Value>) -> Result<()> {
+        // Handler fixtures model explicit overrides/revision persistence only.
+        // PostgreSQL contracts verify actual recoloring and transaction rollback.
         let mut values = self.0.write().unwrap();
-        if reset {
-            values.remove(crate::api::THEME_COLOR_OVERRIDES_SETTING);
+        let revision = values.get(crate::settings_repository::PALETTE_REVISION_SETTING)
+            .map(|value| value.parse::<u64>()).transpose()?.unwrap_or(0)
+            .checked_add(1).ok_or_else(|| anyhow::anyhow!("Palette revision exhausted"))?;
+        if let Some(overrides) = overrides {
+            values.insert(crate::api::THEME_COLOR_OVERRIDES_SETTING.into(), serde_json::to_string(overrides)?);
         } else {
-            values.insert(crate::api::THEME_COLOR_OVERRIDES_SETTING.into(), serde_json::to_string(colors)?);
+            values.remove(crate::api::THEME_COLOR_OVERRIDES_SETTING);
         }
+        values.insert(crate::settings_repository::PALETTE_REVISION_SETTING.into(), revision.to_string());
         Ok(())
     }
     fn get_setting(&self, key: &str) -> Result<Option<String>> {
@@ -764,4 +768,22 @@ async fn public_font_loading_follows_site_choice_and_rendered_rich_text() {
         assert!(!head.contains("family=JetBrains"));
         assert!(html.contains("Zażółć gęślą jaźń"));
     }
+}
+
+#[tokio::test]
+async fn legacy_appearance_values_cannot_escape_the_public_stylesheet() {
+    let fixture = Fixture::new(json!({"title":"Safe page", "root":{"type":"container","children":[]}})).await;
+    fixture.settings.set_setting(crate::api::THEME_COLOR_OVERRIDES_SETTING, &json!({
+        "primary":"red/*</StYlE><img src=x onerror=alert(1)>*/"
+    }).to_string()).unwrap();
+    // Exercise the final HTML boundary independently of the color validator.
+    fixture.settings.set_setting(crate::api::THEME_CUSTOM_FONT_SETTING, &json!({
+        "source":"google", "family":"</StYlE><img src=x onerror=alert(2)>"
+    }).to_string()).unwrap();
+    fixture.settings.set_setting(crate::api::COOKIE_CONSENT_SETTING, &json!({"unclassified_script_policy":"block"}).to_string()).unwrap();
+    let html = fixture.renderer.render_page("fixture", HashMap::new(), HashMap::new(), false).await.unwrap();
+    assert!(!html.contains("</StYlE>"));
+    assert!(!html.contains("<img src=x"));
+    assert!(html.contains("\\3c /StYlE>"));
+    assert!(html.contains("Safe page"));
 }

@@ -1372,7 +1372,6 @@ const controls: Record<string, string> = {
   "Choose responsive layouts and visual styles.": "Wybierz układ responsywny i style wyglądu.",
   'Changing site colors replaces existing element colors across the website. You can customize individual elements afterward.': 'Zmiana kolorów witryny zastępuje dotychczasowe kolory elementów w całej witrynie. Później możesz dostosować kolory poszczególnych elementów.',
   'Raised surfaces': 'Podwyższone powierzchnie',
-  'This page or its shared settings changed while you were editing. Reload before saving to keep the latest site colors.': 'Ta strona lub jej wspólne ustawienia zmieniły się podczas edycji. Wczytaj stronę ponownie przed zapisaniem, aby zachować aktualne kolory witryny.',
   'Duplicate section': 'Powiel sekcję',
   'Copy section': 'Kopiuj sekcję',
   'Paste section': 'Wklej sekcję',

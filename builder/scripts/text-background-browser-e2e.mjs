@@ -62,6 +62,11 @@ const editor = () => Quill.find(document.querySelector('#rich-editor .ql-contain
   await delay();await delay();
   let quill=editor();
   quill.focus();quill.setSelection(0,4,'api');await delay();
+  const highlightPreview=document.querySelector<HTMLElement>('.rich-text-highlight-picker .color-picker-preview')!;
+  const swatch=highlightPreview.querySelector<HTMLElement>('.color-picker-preview-swatch')!;
+  const colorLabel=highlightPreview.querySelector<HTMLElement>('.color-picker-value')!;
+  const swatchBounds=swatch.getBoundingClientRect();const labelBounds=colorLabel.getBoundingClientRect();
+  results.highlightPreviewIsHorizontal=getComputedStyle(highlightPreview).display==='flex'&&Math.abs(swatchBounds.top+swatchBounds.height/2-labelBounds.top-labelBounds.height/2)<2;
   await click('.rich-text-highlight-picker .color-picker-preview');
   if(document.querySelector('.color-picker-palette-custom'))await click('.color-picker-palette-custom');
   await input('Hex color','FFDD00');
@@ -75,6 +80,12 @@ const editor = () => Quill.find(document.querySelector('#rich-editor .ql-contain
   quill=editor();
   const reloadedColor=parseSolidColor(String(quill.getFormat(0,4).background||''));
   results.highlightSurvivesReopen=reloadedColor?.hex==='#FFDD00'&&Math.abs(reloadedColor.alpha-0.4)<0.003&&quill.getText()==='Keep link\\n';
+  quill.setSelection(0,4,'api');
+  quill.deleteText(0,4,'user');quill.insertText(0,'X','user');quill.setSelection(1,0,'silent');await delay();
+  await click('.rich-text-highlight-picker .color-picker-preview');
+  if(document.querySelector('.color-picker-palette-custom'))await click('.color-picker-palette-custom');
+  await input('Hex color','00CCFF');
+  results.highlightUsesSilentCursor=quill.getText()==='X link\\n'&&quill.getContents().ops.every(op=>parseSolidColor(String(op.attributes?.background||''))?.hex!=='#00CCFF');
   await click('#section-picker .color-picker-preview');
   if(document.querySelector('.color-picker-palette-custom'))await click('.color-picker-palette-custom');
   await input('Opacity percentage','25');

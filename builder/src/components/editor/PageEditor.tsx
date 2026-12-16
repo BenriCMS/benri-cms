@@ -1,6 +1,6 @@
 import axios from 'axios';
 import { duplicateSection, pasteSection } from './pageEditor/duplicateSection';
-import { SECTION_CLIPBOARD_KEY, parseSection, serializeSection } from './pageEditor/sectionClipboard';
+import { SECTION_CLIPBOARD_KEY, SECTION_CLIPBOARD_LOCAL_ONLY_KEY, parseSection, serializeSection } from './pageEditor/sectionClipboard';
 import AccordionSection from '../ui/AccordionSection';
 import { ActionButton, Input, Textarea, NativeSelect } from '../ui/primitives';
 import { getPluginLabel, useI18n } from '../../i18n';
@@ -318,6 +318,8 @@ export default function PageEditor() {
     Record<string, any>
   >({});
   const [siteFooterData, setSiteFooterData] = useState<Record<string, any>>({});
+  const loadedPagePaletteRevisionRef = useRef(0);
+  const loadedSitePaletteRevisionRef = useRef(0);
   const savedSiteNavigationRef = useRef<Record<string, any>>({});
   const savedSiteFooterRef = useRef<Record<string, any>>({});
   const siteNavigationEditedRef = useRef(false);
@@ -423,6 +425,8 @@ export default function PageEditor() {
   const loadData = async () => {
     const load = pageLoadScopeRef.current.begin();
     loadedPageIdRef.current = undefined;
+    loadedPagePaletteRevisionRef.current = 0;
+    loadedSitePaletteRevisionRef.current = 0;
     setSaving(false);
     try {
       setLoading(true);
@@ -463,6 +467,7 @@ export default function PageEditor() {
       if (id && id !== 'new') {
         const pageData = await pagesApi.get(id);
         if (!load.isCurrent()) return;
+        loadedPagePaletteRevisionRef.current = pageData.palette_revision ?? 0;
         setPage(pageData);
         setPagePath(pageData.path || '');
         setPageTitle(pageData.layout?.title || '');
@@ -501,6 +506,7 @@ export default function PageEditor() {
         const defaults = await siteElementsApi.get();
         if (!load.isCurrent()) return null;
         const data = { ...defaults, ...legacy };
+        loadedSitePaletteRevisionRef.current = defaults.palette_revision ?? 0;
         savedSiteNavigationRef.current = data.navigation || {};
         savedSiteFooterRef.current = data.footer || {};
         if (!siteNavigationEditedRef.current) setSiteNavigationData(data.navigation || {});
@@ -543,12 +549,12 @@ export default function PageEditor() {
     }));
   };
 
-  const handleNodeSelect = (nodeId: string | null) => {
+  const handleNodeSelect = (nodeId: string | null, selectionRoot = layout?.root) => {
     if (nodeId) setPaletteOpen(false);
     setSelectedNodeId(nodeId);
     setSelectedPagePart(null);
-    if (nodeId && layout?.root) {
-      const node = findNodeById(layout.root, nodeId);
+    if (nodeId && selectionRoot) {
+      const node = findNodeById(selectionRoot, nodeId);
       setSelectedNode(node || null);
       if (node?.type === 'block' && node.plugin === 'nav-bar') {
         setSidebarOpen(true);
@@ -575,7 +581,7 @@ export default function PageEditor() {
       } else if (node?.type === 'block' && node.plugin === 'card') {
         setSidebarOpen(true);
         setSidebarView('editor');
-        const parent = findParentNode(layout.root, node.id);
+        const parent = findParentNode(selectionRoot, node.id);
         setCardEditorTarget(
           parent?.type === 'block' && parent.plugin === 'content-grid'
             ? { type: 'elements' }
@@ -1556,7 +1562,7 @@ export default function PageEditor() {
         siteElementChanges.footer = footerData;
       }
       if (Object.keys(siteElementChanges).length > 0 && !layout.localization?.site_elements) {
-        await siteElementsApi.update(siteElementChanges);
+        await siteElementsApi.update(siteElementChanges, { paletteRevision: loadedSitePaletteRevisionRef.current });
         if (!load.isCurrent()) return false;
         if (siteElementChanges.navigation) savedSiteNavigationRef.current = navigationData;
         if (siteElementChanges.footer) savedSiteFooterRef.current = footerData;
@@ -1585,7 +1591,7 @@ export default function PageEditor() {
         navigate(`/pages/${pageId}`);
       } else {
         // Update existing page
-        await pagesApi.update(id, layoutWithTitle, pagePath);
+        await pagesApi.update(id, layoutWithTitle, pagePath, loadedPagePaletteRevisionRef.current);
         if (!load.isCurrent()) return false;
         setPage((prev) => (prev ? { ...prev, path: pagePath } : null));
       }
@@ -1594,7 +1600,10 @@ export default function PageEditor() {
       if (!load.isCurrent()) return false;
       console.error('Failed to save page:', error);
       if (axios.isAxiosError(error) && error.response?.status === 409) {
-        alert(text("This page or its shared settings changed while you were editing. Reload before saving to keep the latest site colors."));
+        const conflictMessage = text('This draft conflicts with the current site settings. Your draft is still open. Copy any unsaved changes before reloading the editor.');
+        alert(siteElementsSaved
+          ? text('Site settings were saved, but the page could not be saved.') + '\n\n' + conflictMessage
+          : conflictMessage);
         return false;
       }
       alert(saveStage === 'site'
@@ -1658,11 +1667,22 @@ export default function PageEditor() {
   });
 
   const handleCopySection = async () => {
-    if (!selectedNode || !layout?.root || selectedNode.id === layout.root.id) return;
-    const serialized = serializeSection(selectedNode);
+    const currentRoot = latestLayoutRef.current?.root;
+    if (!currentRoot || !selectedNodeId || selectedNodeId === currentRoot.id) return;
+    const section = findNodeById(currentRoot, selectedNodeId);
+    if (!section) return;
+    const serialized = serializeSection(section);
     let copied = false;
-    try { sessionStorage.setItem(SECTION_CLIPBOARD_KEY, serialized); copied = true; } catch { /* Clipboard may still be available. */ }
-    try { await navigator.clipboard.writeText(serialized); copied = true; } catch { /* Same-tab copy works without clipboard permission. */ }
+    try {
+      sessionStorage.setItem(SECTION_CLIPBOARD_KEY, serialized);
+      sessionStorage.setItem(SECTION_CLIPBOARD_LOCAL_ONLY_KEY, 'true');
+      copied = true;
+    } catch { /* Clipboard may still be available. */ }
+    try {
+      await navigator.clipboard.writeText(serialized);
+      copied = true;
+      try { sessionStorage.removeItem(SECTION_CLIPBOARD_LOCAL_ONLY_KEY); } catch { /* Storage is optional. */ }
+    } catch { /* Same-tab copy works without clipboard permission. */ }
     setSectionClipboardStatus(copied ? 'Section copied. Open another page and choose Paste section.' : 'Could not copy this section.');
   };
 
@@ -1670,7 +1690,14 @@ export default function PageEditor() {
     if (!layout?.root) return;
     const pasteScope = pageLoadScopeRef.current.capture();
     let section: LayoutNode | null = null;
-    try { section = parseSection(await navigator.clipboard.readText()); } catch { /* Fall back to the last section copied in this tab. */ }
+    try {
+      if (sessionStorage.getItem(SECTION_CLIPBOARD_LOCAL_ONLY_KEY) === 'true') {
+        section = parseSection(sessionStorage.getItem(SECTION_CLIPBOARD_KEY) || '');
+      }
+    } catch { /* Storage is optional. */ }
+    if (!section) {
+      try { section = parseSection(await navigator.clipboard.readText()); } catch { /* Fall back to the last section copied in this tab. */ }
+    }
     if (!section) {
       try { section = parseSection(sessionStorage.getItem(SECTION_CLIPBOARD_KEY) || ''); } catch { /* Storage is optional. */ }
     }
@@ -1690,10 +1717,7 @@ export default function PageEditor() {
     const result = pasteSection(currentRoot, section, selectedNodeId || undefined);
     if (!result) return;
     handleLayoutChange(result.root);
-    setSelectedNodeId(result.copy.id);
-    setSelectedNode(result.copy);
-    setSelectedPagePart(null);
-    setSidebarView('editor');
+    handleNodeSelect(result.copy.id, result.root);
     setSidebarOpen(true);
     setPaletteOpen(false);
     setSectionClipboardStatus('Section pasted.');
@@ -1704,10 +1728,7 @@ export default function PageEditor() {
     const result = duplicateSection(layout.root, selectedNodeId);
     if (!result) return;
     handleLayoutChange(result.root);
-    setSelectedNodeId(result.copy.id);
-    setSelectedNode(result.copy);
-    setSelectedPagePart(null);
-    setSidebarView('editor');
+    handleNodeSelect(result.copy.id, result.root);
     setPaletteOpen(false);
   };
 
