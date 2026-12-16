@@ -114,6 +114,20 @@ or force early deletion. Keep the compatible Trial and manager together until
 then, or use a separate empty state directory for the older version. Never
 point an older worker at a mixed root.
 
+Before starting the older Trial with separate state, stop every running
+PostgreSQL 19 demo to release its loopback port. After validating the original
+root with the compatible manager's `status`, set `PROJECT_ID` to each such
+demo's verified ID and `PROJECTS` to the absolute original projects directory.
+Run the following once per demo and check that all affected ports are free.
+Omit `--volumes` so normal expiry can remove the volumes later.
+
+```bash
+docker compose --project-name "benri-demo-$PROJECT_ID" \
+  --project-directory "$PROJECTS/$PROJECT_ID" \
+  --env-file "$PROJECTS/$PROJECT_ID/.env" \
+  --file "$PROJECTS/$PROJECT_ID/compose.json" down
+```
+
 ## Inspect expiry before deleting
 
 ```bash

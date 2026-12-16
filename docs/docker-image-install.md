@@ -89,9 +89,21 @@ correction described there.
 
 ## Storage, updates, and removal
 
-The Compose project is named `cms`. Do not run another copy on the same Docker
-host with that project name. Persistent volumes are `cms_cms-postgres-data`
-(accounts, pages, settings) and `cms_cms-uploads` (uploaded files). Back up both,
+The default Compose project is `cms`. Do not reuse a running project's name.
+After cutover the original `cms` volumes may contain only the old site. Before
+each backup, use `docker compose ls` to identify the active project and its
+Compose file. From its installation directory, set `ACTIVE_PROJECT` to that
+name and check the mounts of the running services.
+
+```bash
+docker compose -p "$ACTIVE_PROJECT" ps
+docker inspect --format '{{range .Mounts}}{{println .Destination .Name}}{{end}}' \
+  "$(docker compose -p "$ACTIVE_PROJECT" ps -q postgres)" \
+  "$(docker compose -p "$ACTIVE_PROJECT" ps -q cms)"
+```
+
+Confirm the running site and use the volume names shown for
+`/var/lib/postgresql` and `/app/uploads`. Back up both,
 plus `.env` and deployment configuration, and verify a restore on a separate
 installation. PostgreSQL backup procedures are in
 `docs/postgresql-operations.md` in `source.tar.gz`.

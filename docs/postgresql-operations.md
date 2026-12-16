@@ -98,14 +98,17 @@ pg_dump --format=custom --no-owner --no-acl \
 
 On the target, provision the `cms` login first. Set `PGHOST` and `PGPORT` to
 the target hostname and port, and configure separate operator and CMS
-credentials (for example via a private password file for PostgreSQL tools). As an operator able to create
-databases owned by `cms`, create a separate rehearsal database. For a fresh
+credentials (for example via a private password file for PostgreSQL tools).
+Use an operator able to create databases owned by `cms`. Require TLS for
+both creation and restore. Set `PGSSLMODE` to `verify-full` instead when the
+provider supplies a trusted CA and the hostname matches the certificate. For a fresh
 cutover database use the same `--owner=cms` and substitute the final database
 name in both commands.
 
 ```text
+export PGSSLMODE=require
 createdb --owner=cms cms_restore_test
-export RESTORE_DATABASE_URL="postgresql://cms@${PGHOST}:${PGPORT}/cms_restore_test"
+export RESTORE_DATABASE_URL="postgresql://cms@${PGHOST}:${PGPORT}/cms_restore_test?sslmode=${PGSSLMODE}"
 pg_restore --exit-on-error --clean --if-exists --no-owner --no-acl \
   --dbname="$RESTORE_DATABASE_URL" "$backup_file"
 ```
@@ -122,7 +125,10 @@ installation rather than assuming a source checkout and an image bundle use
 the same project or volume names.
 
 Before promotion, run migrations against the restored target. For an image
-bundle, load the supplied image and verify the target `cms` service sets
+bundle, verify and load the supplied image. Set `CMS_IMAGE` in the target
+`.env` to the exact tag in the new bundle's `IMAGE` file. Loading the archive
+does not change Compose settings. Check the resolved target configuration
+privately and stop if the `cms` image differs from that tag. Verify it sets
 `DATABASE_URL` to the restored `cms` database at `postgres:5432` on its own
 network. This one-off container inherits that setting from Compose.
 
