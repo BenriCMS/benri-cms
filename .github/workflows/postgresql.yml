@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        postgres: ["15", "16", "17"]
+        postgres: ["18", "19"]
     # Keep runtime package installation on a fixed LTS image as latest migrates.
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -46,7 +46,7 @@ jobs:
         working-directory: core
         run: cargo test
       - name: Root decoder privilege and real conversion acceptance
-        if: matrix.postgres == '16'
+        if: matrix.postgres == '19'
         run: |
           python3 - <<'PY'
           import os
@@ -65,42 +65,42 @@ jobs:
         run: bash scripts/test-postgres.sh
       - name: Install Core coverage tooling
         id: coverage_tools
-        if: matrix.postgres == '16'
+        if: matrix.postgres == '19'
         continue-on-error: true
         run: |
           rustup component add llvm-tools-preview --toolchain 1.88.0
           cargo install cargo-llvm-cov --version 0.9.4 --locked
       - name: Enforce Core production line coverage
         id: core_coverage
-        if: matrix.postgres == '16' && steps.coverage_tools.outcome == 'success'
+        if: matrix.postgres == '19' && steps.coverage_tools.outcome == 'success'
         continue-on-error: true
         run: bash scripts/test-core-coverage.sh --with-postgres
       - name: PostgreSQL HTTP and restart smoke test
-        if: matrix.postgres == '16'
+        if: matrix.postgres == '19'
         run: bash scripts/smoke-postgres.sh
       - name: Authentication and authorization security tests
-        if: matrix.postgres == '16'
+        if: matrix.postgres == '19'
         run: python3 scripts/test-auth-security.py
       - name: Install WebAssembly component tooling
-        if: matrix.postgres == '16'
+        if: matrix.postgres == '19'
         run: |
           rustup target add wasm32-wasip1 wasm32-wasip2
           cargo install cargo-component --version 0.21.1 --locked
       - name: Build cookie consent plugin
-        if: matrix.postgres == '16'
+        if: matrix.postgres == '19'
         working-directory: plugins/cookie-consent
         run: |
           cargo component build --target wasm32-wasip2 --release
           cp target/wasm32-wasip1/release/cookie_consent.wasm cookie_consent.wasm
       - name: Cookie consent PostgreSQL lifecycle tests
-        if: matrix.postgres == '16'
+        if: matrix.postgres == '19'
         run: |
           node --test builder/scripts/chrome-cdp.test.mjs
           python3 scripts/test-cookie-consent.py
       # Coverage cannot suppress runtime verification, but it must still fail
       # the existing matrix check after those independent checks have run.
       - name: Enforce Core coverage result
-        if: always() && matrix.postgres == '16'
+        if: always() && matrix.postgres == '19'
         env:
           COVERAGE_TOOLS_OUTCOME: ${{ steps.coverage_tools.outcome }}
           COVERAGE_OUTCOME: ${{ steps.core_coverage.outcome }}

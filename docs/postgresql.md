@@ -8,7 +8,8 @@ below run from the repository root.
 PostgreSQL can be used for both self-hosted and hosted BenriCMS
 installations. A self-hosted operator may run PostgreSQL as a native service, a
 separate container, or a managed database reachable from the CMS host.
-Supported server versions are PostgreSQL 15, 16, and 17.
+BenriCMS supports PostgreSQL 18 and 19. Compose defaults to PostgreSQL 19.
+[Upgrade existing databases](postgresql-operations.md#upgrading-from-postgresql-17) before switching images.
 
 The PostgreSQL implementation uses `DATABASE_URL`:
 

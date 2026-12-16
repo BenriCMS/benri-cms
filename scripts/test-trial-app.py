@@ -62,6 +62,146 @@ class TrialsTest(unittest.TestCase):
             self.assertEqual(first[name], resumed[name])
         self.assertEqual(resumed['state'], 'creating')
 
+    def _legacy_trial(self, state):
+        self.app.capacity = 1
+        self.app.create('a', 'pl')
+        old = self.app.row('a')
+        demo = trial.demo
+        with demo.manager_root(self.app.projects) as key:
+            project, folder = demo.load_project(self.app.projects, key, old['project'])
+            config = demo.compose_config(project)
+            postgres = config['services']['postgres']
+            postgres['image'] = 'postgres:17-alpine'
+            postgres['volumes'] = ['postgres-data:/var/lib/postgresql/data']
+            (folder / 'compose.json').write_bytes(demo.canonical(config))
+            files = {name: demo.read_private(folder / name) for name in demo.SIGNED_FILES}
+            (folder / '.integrity').write_bytes(demo.signature(key, files))
+        with self.app.db() as connection:
+            connection.execute('UPDATE trials SET state = ?', (state,))
+        self.queue.reset_mock()
+        return old, folder
+
+    def _check_replacement(self, old, folder):
+        self.docker.assert_called_once_with(folder, old['project'], ['down'])
+        new = self.app.row('a')
+        self.queue.assert_called_once_with(self.app.provision, 'a', new['project'])
+        self.assertEqual((new['state'], new['language']), ('creating', 'pl'))
+        self.assertNotEqual(new['project'], old['project'])
+        self.assertNotEqual(new['password'], old['password'])
+        with trial.demo.manager_root(self.app.projects) as key:
+            project, _ = trial.demo.load_project(self.app.projects, key, new['project'], for_start=True)
+            self.assertEqual(project['port'], self.app.first_port)
+        with self.assertRaises(trial.CapacityError):
+            self.app.create('b', 'en')
+        with patch.object(trial.time, 'time', return_value=max(new['expires'], old['expires']) + 1):
+            self.app.cleanup()
+        self.assertEqual(trial.demo.project_ids(self.app.projects), [])
+
+    def test_ready_legacy_restore_replaces_before_cms_start(self):
+        old, folder = self._legacy_trial('ready')
+        self.app.restore()
+        self._check_replacement(old, folder)
+
+    def test_failed_legacy_retry_replaces_before_database_or_starter(self):
+        old, folder = self._legacy_trial('failed')
+        self.app.create('a', 'en')
+        self.queue.reset_mock()
+        self.app.provision('a', old['project'])
+        self._check_replacement(old, folder)
+
+    def test_failed_owner_commit_reuses_signed_replacement_after_restart(self):
+        old, folder = self._legacy_trial('ready')
+        with self.app.db() as connection:
+            connection.execute("""CREATE TRIGGER fail_transfer BEFORE UPDATE OF project ON trials
+                BEGIN SELECT RAISE(ABORT, 'fixture'); END""")
+        self.app.restore()
+        self.assertEqual(self.app.row('a')['project'], old['project'])
+        with self.app.db() as connection:
+            target, = connection.execute('SELECT target FROM replacements').fetchone()
+            connection.execute('DROP TRIGGER fail_transfer')
+        signed = self.app.projects / target / '.integrity'
+        before = signed.read_bytes()
+        state = self.app.state
+        self.app.close()
+        self.app = trial.Trials(state, 'benri:test', capacity=1)
+        self.queue.assert_called_once_with(self.app.provision, 'a', old['project'])
+        self.app.provision('a', old['project'])
+        self.assertEqual(self.app.row('a')['project'], target)
+        self.assertEqual(signed.read_bytes(), before)
+        self.assertTrue(folder.exists())
+        with self.app.db() as connection:
+            self.assertEqual(connection.execute('SELECT * FROM replacements').fetchall(), [])
+
+    def _later_spare(self, expires):
+        self.app.capacity = 2
+        with patch.object(trial.time, 'time', return_value=expires - 100):
+            self.app._prepare('warm:pl:test', 'pl')
+        with self.app.db() as connection:
+            connection.execute("UPDATE trials SET state='ready' WHERE owner='warm:pl:test'")
+        self.queue.reset_mock()
+        return self.app.row('warm:pl:test')
+
+    def test_warm_claim_during_transfer_wins_and_unused_target_is_discarded(self):
+        old, folder = self._legacy_trial('creating')
+        spare = self._later_spare(old['expires'])
+        prepare = trial.demo.prepare
+        def competing_claim(*args, **kwargs):
+            result = prepare(*args, **kwargs)
+            with patch.object(trial.time, 'time', return_value=old['expires'] + 1):
+                self.app.create('a', 'pl')
+            return result
+        with patch.object(trial.demo, 'prepare', side_effect=competing_claim):
+            self.app.provision('a', old['project'])
+        self.assertEqual(self.app.row('a'), dict(spare, owner='a'))
+        self.assertCountEqual(trial.demo.project_ids(self.app.projects), [old['project'], spare['project']])
+        self.docker.assert_called_once_with(folder, old['project'], ['down'])
+        self.queue.assert_called_once_with(self.app.replenish)
+
+    def test_restart_discards_unassigned_target_after_interrupted_claim(self):
+        old, folder = self._legacy_trial('creating')
+        spare = self._later_spare(old['expires'])
+        prepare = trial.demo.prepare
+        def crash_after_prepare(*args, **kwargs):
+            prepare(*args, **kwargs)
+            raise SystemExit()
+        with patch.object(trial.demo, 'prepare', side_effect=crash_after_prepare):
+            with self.assertRaises(SystemExit):
+                self.app.provision('a', old['project'])
+        self.assertEqual(len(trial.demo.project_ids(self.app.projects)), 3)
+        state = self.app.state
+        with patch.object(trial.time, 'time', return_value=old['expires'] + 1):
+            self.app.create('a', 'pl')
+            self.app.close()
+            self.app = trial.Trials(state, 'benri:test', capacity=2)
+        self.assertEqual(self.app.row('a'), dict(spare, owner='a'))
+        self.assertCountEqual(trial.demo.project_ids(self.app.projects), [old['project'], spare['project']])
+        self.docker.assert_called_once_with(folder, old['project'], ['down'])
+
+    def test_delayed_replacement_job_cannot_start_claimed_workspace(self):
+        self._legacy_trial('ready')
+        self.app.restore()
+        job, owner, project = self.queue.call_args.args
+        expires = self.app.row('a')['expires']
+        spare = self._later_spare(expires)
+        self.docker.reset_mock()
+        with patch.object(trial.time, 'time', return_value=expires + 1):
+            self.app.create('a', 'pl')
+            job(owner, project)
+        self.docker.assert_not_called()
+        self.assertEqual(self.app.row('a'), dict(spare, owner='a'))
+
+    def test_inflight_failure_cannot_mark_new_claim_failed(self):
+        self.app.create('a', 'en')
+        old = self.app.row('a')
+        spare = self._later_spare(old['expires'])
+        def fail_after_claim(*args):
+            with patch.object(trial.time, 'time', return_value=old['expires'] + 1):
+                self.app.create('a', 'pl')
+            raise RuntimeError('fixture')
+        self.docker.side_effect = fail_after_claim
+        self.app.provision('a', old['project'])
+        self.assertEqual(self.app.row('a'), dict(spare, owner='a'))
+
     def test_expiry_erases_password_and_only_expired_project(self):
         self.app.create('a', 'en')
         with patch.object(trial.time, 'time', return_value=time.time() + 100):

@@ -119,8 +119,15 @@ another visitor's workspace. Refresh or app restart preserves the same demo,
 password and expiry. Clearing cookies loses the recovery credential. This is
 browser recovery, not Cloud account claiming or cross-device recovery.
 
+During the PostgreSQL 19 upgrade, ready trials on PostgreSQL 17 are replaced
+at recovery. Pending trials are replaced when provisioning resumes and failed
+ones on retry. The same browser owner gets a fresh starter in the original
+language with a new password and lifetime. Edits do not transfer. The old
+project stays stopped with its volumes until normal expiry. See the
+[demo rollback precautions](../deploy/demos/README.md#postgresql-rollback).
+
 Demos expire up to 24 hours after preparation, including time spent waiting
-in the spare pool. By default the app keeps at most six projects and runs one
+in the spare pool. By default the app keeps at most six active slots and runs one
 provisioning job at a time. `--capacity` sets that bound (maximum ten), and
 `--warm-per-language` controls the spare pool (default one). Repeat creation requests reuse the existing project. Failures
 can be retried without reseeding user edits or resetting passwords. The expiry

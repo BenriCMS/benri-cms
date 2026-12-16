@@ -39,7 +39,7 @@ and current commit checks for the publication decision.
   unauthenticated 404 while the repository is private is not sufficient proof
   that an object was excluded.
 - [ ] Require passing hosted checks for the exact final source revision:
-  Builder, Documentation, Secrets, Contribution rules, and PostgreSQL 15/16/17. Record workflow links
+  Builder, Documentation, Secrets, Contribution rules, and PostgreSQL 18 and 19. Record workflow links
   and that revision in the [source-preview notes](releases/public-alpha-source.md).
   Earlier runs and checks on another repository are separate evidence.
 - [ ] Verify administrator/recovery access, read-only Actions token defaults,

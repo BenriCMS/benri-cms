@@ -9,7 +9,7 @@ index](README.md) and [release checklist](alpha-implementation-plan.md).
 | Area | Current behavior | Main source/reference |
 | --- | --- | --- |
 | Core | Rust/Axum HTTP server, administration API, public page rendering, exact/parameterized paths | [Architecture](ARCHITECTURE.md), [routes](../core/src/main.rs) |
-| Persistence | PostgreSQL only; ordered migrations, repository interfaces, JSONB layouts/records | [PostgreSQL](postgresql.md), [migrations](../core/migrations/postgres/) |
+| Persistence | PostgreSQL 18 and 19 only; ordered migrations, repository interfaces, JSONB layouts/records | [PostgreSQL](postgresql.md), [migrations](../core/migrations/postgres/) |
 | Accounts | First-administrator setup, cookie sessions, CSRF, administrator/editor roles, invitations, recovery, session revocation and audit events | [Authorization](authorization.md), [security](production-security.md) |
 | Builder | React/TypeScript visual editor, nested layouts, inline editing, media, templates, shared controls, EN/PL administration UI | [Authoring](authoring.md), [feature guide](feature-development.md) |
 | Native blocks | Raw HTML, Button, Text Block (including headings), Separator, Badge and Image compiled into Core | [Built-in blocks](builtin-blocks.md) |

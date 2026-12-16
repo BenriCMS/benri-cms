@@ -1,5 +1,8 @@
 # Self-hosted installation (alpha)
 
+> Existing PostgreSQL 17 installations must [migrate the database](postgresql-operations.md#upgrading-from-postgresql-17)
+> before starting the PostgreSQL 19 stack.
+
 Run **BenriCMS** on your own Linux server with PostgreSQL and automatic HTTPS.
 All self-hosted CMS features are free; no BenriCMS Cloud account or software
 subscription is required. BenriCMS is alpha software: use a test domain first,
@@ -21,7 +24,7 @@ passed the release checks below. See the [documentation index](README.md).
 | Change Core or Builder with local development tooling | [Development setup](development.md) |
 
 The server path runs three services: **Caddy** accepts public HTTPS requests,
-**CMS** serves the website and `/admin/`, and **PostgreSQL 17** stores accounts,
+**CMS** serves the website and `/admin/`, and **PostgreSQL 19** stores accounts,
 pages, and settings. Compose creates the database and login role, both named
 `cms`, when its database volume is first initialized. Core applies schema
 migrations before accepting requests. You do not need to install PostgreSQL,
@@ -358,7 +361,7 @@ Compose configuration containing secrets.
   the container. Add a Compose service environment override for mail/session
   configuration absent from the supplied YAML.
 - Operational compatibility is currently limited to the supplied Compose
-  topology and PostgreSQL 15-17.
+  topology and PostgreSQL 19.
 
 Operational commands here were checked against the source configuration; this
 document is not evidence that local containers, public HTTPS, persistence, or a

@@ -61,7 +61,7 @@ docker build -t benri-cms:local .
 
 The build needs its normal toolchain downloads. The manager never automatically
 builds the CMS image, and its Compose configuration uses `pull_policy: never`
-for it. Docker may pull `postgres:17-alpine` if that base image is absent.
+for it. Docker may pull `postgres:19-alpine` if that base image is absent.
 
 Copy the ID from preparation into this command:
 
@@ -100,6 +100,33 @@ no-new-privileges and CPU/memory/PID limits. PostgreSQL runs as its image's
 unprivileged user with a dedicated data volume and limits. Both have automatic
 restart disabled. Configuration inspection alone does not establish that a
 particular image boots or supports every editor operation under these limits.
+
+## PostgreSQL rollback
+
+Keep this version of the manager and its signing key available before a code
+rollback. Older managers reject PostgreSQL 19 projects and abort cleanup for
+the entire root. Stop Trial and other writers first. Use the compatible manager
+for status, expiry dry runs and scheduled applied expiry on the original root
+(`<trial-state>/projects` for Trial). Follow the commands below with that root.
+Repeat until all PostgreSQL 19 projects have expired and been cleaned up.
+Protected projects require separate operator handling. Do not edit signed files
+or force early deletion. Keep the compatible Trial and manager together until
+then, or use a separate empty state directory for the older version. Never
+point an older worker at a mixed root.
+
+Before starting the older Trial with separate state, stop every running
+PostgreSQL 19 demo to release its loopback port. After validating the original
+root with the compatible manager's `status`, set `PROJECT_ID` to each such
+demo's verified ID and `PROJECTS` to the absolute original projects directory.
+Run the following once per demo and check that all affected ports are free.
+Omit `--volumes` so normal expiry can remove the volumes later.
+
+```bash
+docker compose --project-name "benri-demo-$PROJECT_ID" \
+  --project-directory "$PROJECTS/$PROJECT_ID" \
+  --env-file "$PROJECTS/$PROJECT_ID/.env" \
+  --file "$PROJECTS/$PROJECT_ID/compose.json" down
+```
 
 ## Inspect expiry before deleting
 
