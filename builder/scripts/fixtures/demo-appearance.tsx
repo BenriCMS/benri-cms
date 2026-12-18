@@ -8,7 +8,8 @@ import { DndContext } from '@dnd-kit/core';
 import LayoutCanvas from '../../src/components/editor/LayoutCanvas';
 import Settings from '../../src/components/screens/Settings';
 import NavigationAppearanceSettings, { type NavigationAppearance } from '../../src/components/editor/pageEditor/NavigationAppearanceSettings';
-import { ThemeProvider } from '../../src/contexts/ThemeContext';
+import { ThemeProvider, useTheme } from '../../src/contexts/ThemeContext';
+import { applyDemoPalette } from '../../src/components/editor/pageEditor/demoPalette';
 import { DemoModeContext } from '../../src/contexts/DemoModeContext';
 import { AdminPreferencesProvider } from '../../src/contexts/AdminPreferencesContext';
 import { themesApi, pagesApi } from '../../src/api/client';
@@ -26,8 +27,18 @@ themesApi.getCss = async id => css(themes.find(theme=>theme.id===id)!.colors);
 themesApi.activate = async id => {fixtureWindow.writes.push('activate'); return {active_theme_id:id};};
 themesApi.putThemeColors = async () => {fixtureWindow.writes.push('colors'); return {ok:true};};
 themesApi.putThemeSiteFont = async () => {fixtureWindow.writes.push('font'); return {ok:true};};
-pagesApi.renderBlock = async () => '<p class="probe">Appearance sample</p>';
-const plugin = {id:'raw-html',name:'Sample',schema:{type:'object',properties:{}}};
+pagesApi.renderBlock = async block => `<p class="probe">Appearance sample</p><h1 class="authored" style="color:${block.data.title_color}">BenriCMS title</h1>`;
+const plugin = {id:'hero',name:'Sample',schema:{type:'object',properties:{title_color:{type:'string',default:'#654321'}}}};
+const originalRequest = {layout:{root:{type:'container',id:'root',flex:{display:'flex',flexDirection:'column'},children:[{type:'block',id:'sample',plugin:'hero',data:{title_color:'#654321'}}]}}} as any;
+fixtureWindow.originalRequest = originalRequest;
+function DemoCanvas({ appearance }: { appearance: NavigationAppearance }) {
+ const { demoAppearance } = useTheme();
+ const request = demoAppearance?.paletteChanged
+  ? applyDemoPalette(originalRequest,demoAppearance.config.colors,[plugin] as any) : originalRequest;
+ return <DndContext><LayoutCanvas root={request.layout.root} plugins={[plugin] as any}
+  selectedNodeId={null} hoveredNodeId={null} dragOverContainerId={null} siteNavigationData={{appearance}}
+  hideNavigation hideFooter onNodeSelect={()=>{}} onNodeHover={()=>{}} onLayoutChange={()=>{}} /></DndContext>;
+}
 function App() {
  const [appearance,setAppearance] = useState<NavigationAppearance>({enabled:true,default_mode:'light'});
  fixtureWindow.appearance = appearance;
@@ -35,10 +46,7 @@ function App() {
   <div style={{display:'grid',gridTemplateColumns:'400px 1fr',gap:30}}>
    <section id="appearance-controls"><Settings embedded /></section>
    <section><div id="navigation-controls"><NavigationAppearanceSettings value={appearance} onChange={setAppearance}/></div>
-    <DndContext><LayoutCanvas root={{type:'container',id:'root',flex:{display:'flex',flexDirection:'column'},children:[{type:'block',id:'sample',plugin:'raw-html',data:{}}]} as any}
-     plugins={[plugin] as any} selectedNodeId={null} hoveredNodeId={null} dragOverContainerId={null}
-     siteNavigationData={{appearance}} hideNavigation hideFooter onNodeSelect={()=>{}} onNodeHover={()=>{}} onLayoutChange={()=>{}} />
-    </DndContext>
+    <DemoCanvas appearance={appearance} />
    </section>
   </div>
  </DemoModeContext.Provider></ThemeProvider></AdminPreferencesProvider></MemoryRouter>;

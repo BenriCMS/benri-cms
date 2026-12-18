@@ -7,10 +7,11 @@ import LegacySettings from '../Settings';
 import { DemoModeContext } from '../../contexts/DemoModeContext';
 import { themesApi } from '../../api/client';
 
+const themeState = vi.hoisted(() => ({ demoAppearance: undefined as any }));
 const refreshTheme = vi.fn();
 const setDemoAppearance = vi.fn();
 vi.mock('../../contexts/AdminPreferencesContext', () => ({ useAdminPreferences: () => ({ preferences: { language: 'en' } }) }));
-vi.mock('../../contexts/ThemeContext', () => ({ useTheme: () => ({ refreshTheme, setDemoAppearance }) }));
+vi.mock('../../contexts/ThemeContext', () => ({ useTheme: () => ({ refreshTheme, setDemoAppearance, demoAppearance: themeState.demoAppearance }) }));
 vi.mock('./SettingsTabs', () => ({ default: () => null }));
 vi.mock('./WebsiteIdentitySettings', () => ({ default: () => null }));
 vi.mock('./NotFoundPageSettings', () => ({ default: () => null }));
@@ -32,7 +33,7 @@ beforeEach(() => {
   vi.spyOn(themesApi, 'putSiteDateDisplay').mockResolvedValue({ ok: true, date_display: config.date_display });
   vi.spyOn(window, 'alert').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  refreshTheme.mockReset(); setDemoAppearance.mockReset();
+  refreshTheme.mockReset(); setDemoAppearance.mockReset(); themeState.demoAppearance = undefined;
 });
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.useRealTimers(); vi.restoreAllMocks(); });
 function query<T extends Element = HTMLElement>(selector: string): T { const item = container.querySelector<T>(selector); expect(item, selector).not.toBeNull(); return item!; }
@@ -142,14 +143,76 @@ describe('demo appearance', () => {
     expect(container.querySelector('.editor-advanced-toggle')).toBeNull();
     await click(button('Activate'));
     expect(themesApi.getCss).toHaveBeenCalledWith('dark');
-    expect(setDemoAppearance).toHaveBeenCalledWith(expect.objectContaining({ id: 'dark' }), expect.stringContaining('#111111'));
+    expect(setDemoAppearance).toHaveBeenCalledWith(expect.objectContaining({ id: 'dark' }), expect.stringContaining('#111111'), config.colors);
     expect(themesApi.activate).not.toHaveBeenCalled();
     await input(query<HTMLInputElement>('[aria-label="Primary"]'), '#654321');
-    expect(setDemoAppearance).toHaveBeenLastCalledWith(expect.objectContaining({ colors: expect.objectContaining({ primary: '#654321', secondary: '#abcdef' }) }));
+    expect(setDemoAppearance).toHaveBeenLastCalledWith(expect.objectContaining({ colors: expect.objectContaining({ primary: '#654321', secondary: '#abcdef' }) }), undefined, config.colors);
     expect(themesApi.putThemeColors).not.toHaveBeenCalled();
     await click(query('.site-font-dropdown-trigger'));
     await click(container.querySelectorAll('.site-font-option')[1]);
-    expect(setDemoAppearance).toHaveBeenLastCalledWith(expect.objectContaining({ site_font: 'figtree' }));
+    expect(setDemoAppearance).toHaveBeenLastCalledWith(expect.objectContaining({ site_font: 'figtree' }), undefined, config.colors);
     expect(themesApi.putThemeSiteFont).not.toHaveBeenCalled();
+  });
+});
+
+describe('demo appearance failure and request ordering', () => {
+  const mountDemo = () => act(async () => root.render(<DemoModeContext.Provider value><Settings embedded /></DemoModeContext.Provider>));
+  it('never persists a demo font when configuration could not load', async () => {
+    vi.mocked(themesApi.getActiveConfig).mockRejectedValue(new Error('offline'));
+    await mountDemo();
+    await click(query('.site-font-dropdown-trigger'));
+    await click(container.querySelectorAll('.site-font-option')[1]);
+    expect(themesApi.putThemeSiteFont).not.toHaveBeenCalled();
+    expect(setDemoAppearance).not.toHaveBeenCalled();
+    expect(container.textContent).toContain('Could not load site appearance settings');
+  });
+  it('publishes the latest theme choice when stylesheet responses finish out of order', async () => {
+    vi.mocked(themesApi.list).mockResolvedValue({ active_theme_id: 'light', themes: [
+      { id: 'light', name: 'Light', colors: {} }, { id: 'dark', name: 'Dark', colors: {} }, { id: 'blue', name: 'Blue', colors: {} },
+    ] } as any);
+    let first!: (css: string) => void; let second!: (css: string) => void;
+    vi.spyOn(themesApi, 'getCss').mockImplementation(id => new Promise(resolve => { if (id === 'dark') first = resolve; else second = resolve; }));
+    await mountDemo();
+    await click(container.querySelectorAll('.theme-card')[1]);
+    await click(container.querySelectorAll('.theme-card')[2]);
+    await act(async () => second('blue-css'));
+    await act(async () => first('dark-css'));
+    expect(setDemoAppearance).toHaveBeenCalledTimes(1);
+    expect(setDemoAppearance).toHaveBeenCalledWith(expect.objectContaining({ id: 'blue' }), 'blue-css', config.colors);
+  });
+  it('keeps the selected theme when an older initial configuration request finishes late', async () => {
+    let resolve!: (value: typeof config) => void;
+    vi.mocked(themesApi.getActiveConfig).mockReturnValue(new Promise(r => { resolve = r; }));
+    vi.mocked(themesApi.list).mockResolvedValue({ active_theme_id: 'light', themes: [
+      { id: 'light', name: 'Light', colors: config.colors },
+      { id: 'dark', name: 'Dark', colors: { primary: '#ddeeff' } },
+    ] } as any);
+    vi.spyOn(themesApi, 'getCss').mockResolvedValue('dark-css');
+    setDemoAppearance.mockImplementation((selected, css) => { themeState.demoAppearance = { config: selected, css }; });
+    await mountDemo(); await click(container.querySelectorAll('.theme-card')[1]);
+    await mountDemo();
+    await act(async () => resolve(structuredClone(config)));
+    expect(query<HTMLInputElement>('[aria-label="Primary"]').value).toBe('#ddeeff');
+    await click(query('.site-font-dropdown-trigger'));
+    await click(container.querySelectorAll('.site-font-option')[1]);
+    expect(setDemoAppearance).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'dark', colors: { primary: '#ddeeff' }, site_font: 'figtree' }), undefined, { primary: '#ddeeff' });
+  });
+  it('cancels a pending demo selection when the visitor reselects the active theme', async () => {
+    let resolve!: (css: string) => void;
+    vi.spyOn(themesApi, 'getCss').mockReturnValue(new Promise(r => { resolve = r; }));
+    await mountDemo(); await click(container.querySelectorAll('.theme-card')[1]);
+    await click(container.querySelectorAll('.theme-card')[0]);
+    await act(async () => resolve('stale-css'));
+    expect(setDemoAppearance).not.toHaveBeenCalled();
+  });
+  it.each(['resolve', 'reject'])('ignores a stylesheet %s after the demo settings unmounts', async outcome => {
+    let resolve!: (css: string) => void;
+    let reject!: (error: Error) => void;
+    vi.spyOn(themesApi, 'getCss').mockReturnValue(new Promise((ok, r) => { resolve = ok; reject = r; }));
+    await mountDemo(); await click(container.querySelectorAll('.theme-card')[1]);
+    await act(async () => root.render(null));
+    await act(async () => { if (outcome === 'resolve') resolve('abandoned-css'); else reject(new Error('abandoned request')); });
+    expect(setDemoAppearance).not.toHaveBeenCalled();
+    expect(window.alert).not.toHaveBeenCalled();
   });
 });

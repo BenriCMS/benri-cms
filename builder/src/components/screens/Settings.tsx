@@ -83,15 +83,20 @@ export default function Settings({
   const [fontSaving, setFontSaving] = useState(false);
   const [dateSaving, setDateSaving] = useState(false);
   const [appearanceError, setAppearanceError] = useState<string | null>(null);
+  const themeSelectionRef = useRef(0);
+  const configRequestRef = useRef(0);
   const colorSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { refreshTheme, demoAppearance, setDemoAppearance } = useTheme();
   const demoAppearanceRef = useRef(demoAppearance);
   demoAppearanceRef.current = demoAppearance;
 
   const loadThemeConfig = useCallback(async () => {
+    const request = ++configRequestRef.current;
     try {
       setAppearanceLoading(true);
-      const config = isDemo && demoAppearance ? demoAppearance.config : await themesApi.getActiveConfig();
+      const loaded = isDemo && demoAppearanceRef.current ? demoAppearanceRef.current.config : await themesApi.getActiveConfig();
+      if (request !== configRequestRef.current) return;
+      const config = isDemo && demoAppearanceRef.current ? demoAppearanceRef.current.config : loaded;
       setThemeConfig(config);
       setColorDraft(config.colors);
       setFontDraft(config.site_font ?? null);
@@ -103,10 +108,11 @@ export default function Settings({
       setCustomFontFile(null);
       setAppearanceError(null);
     } catch (error) {
+      if (request !== configRequestRef.current) return;
       console.error('Failed to load site appearance:', error);
       setAppearanceError('Could not load site appearance settings');
     } finally {
-      setAppearanceLoading(false);
+      if (request === configRequestRef.current) setAppearanceLoading(false);
     }
   }, [isDemo, demoAppearance]);
 
@@ -128,6 +134,7 @@ export default function Settings({
 
   useEffect(() => {
     loadThemeConfig();
+    return () => { configRequestRef.current += 1; };
   }, [activeThemeId, loadThemeConfig]);
 
   useEffect(() => {
@@ -136,6 +143,7 @@ export default function Settings({
 
   useEffect(
     () => () => {
+      themeSelectionRef.current += 1;
       if (colorSaveTimerRef.current) {
         clearTimeout(colorSaveTimerRef.current);
       }
@@ -144,14 +152,19 @@ export default function Settings({
   );
 
   const handleActivateTheme = async (themeId: string) => {
-    if (themeId === activeThemeId) return;
+    const selection = ++themeSelectionRef.current;
+    if (themeId === activeThemeId) {
+      if (isDemo) setActivating(null);
+      return;
+    }
     try {
       setActivating(themeId);
       if (isDemo) {
         const theme = themes.find(item => item.id === themeId);
         if (!theme) return;
         const css = await themesApi.getCss(themeId);
-        setDemoAppearance({ ...themeConfig, ...theme, theme_source_colors: theme.colors, overrides: null }, css);
+        if (selection !== themeSelectionRef.current) return;
+        setDemoAppearance({ ...themeConfig, ...theme, theme_source_colors: theme.colors, overrides: null }, css, themeConfig?.colors);
         setActiveThemeId(themeId);
         return;
       }
@@ -160,18 +173,22 @@ export default function Settings({
       await refreshTheme();
       await loadThemeConfig();
     } catch (error) {
+      if (isDemo && selection !== themeSelectionRef.current) return;
       console.error('Failed to activate theme:', error);
       alert(text('Failed to activate theme'));
     } finally {
-      setActivating(null);
+      if (!isDemo || selection === themeSelectionRef.current) setActivating(null);
     }
   };
 
   const handleColorChange = (key: keyof ThemeColors, value: string) => {
-    if (isDemo && themeConfig) {
+    if (isDemo) {
+      if (!themeConfig) return;
+      themeSelectionRef.current += 1;
+      setActivating(null);
       const colors = { ...colorDraft, [key]: value };
       setColorDraft(colors);
-      setDemoAppearance({ ...themeConfig, colors });
+      setDemoAppearance({ ...themeConfig, colors }, undefined, themeConfig.colors);
       return;
     }
     setColorDraft((draft) => {
@@ -196,12 +213,17 @@ export default function Settings({
   };
 
   const handleSelectFont = async (font: SiteFontFamily) => {
-    setFontDraft(font);
-    setFontDropdownOpen(false);
-    if (isDemo && themeConfig) {
-      setDemoAppearance({ ...themeConfig, site_font: font });
+    if (isDemo) {
+      if (!themeConfig) return;
+      themeSelectionRef.current += 1;
+      setActivating(null);
+      setFontDraft(font);
+      setFontDropdownOpen(false);
+      setDemoAppearance({ ...themeConfig, site_font: font }, undefined, themeConfig.colors);
       return;
     }
+    setFontDraft(font);
+    setFontDropdownOpen(false);
     try {
       setFontSaving(true);
       setAppearanceError(null);

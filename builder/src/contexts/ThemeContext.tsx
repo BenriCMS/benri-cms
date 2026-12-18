@@ -16,9 +16,9 @@ interface ThemeContextType {
   isLoading: boolean;
   error: string | null;
   refreshTheme: () => Promise<void>;
-  demoAppearance?: { config: ThemeConfig; css: string };
+  demoAppearance?: { config: ThemeConfig; css: string; paletteChanged: boolean; baseColors: Partial<ThemeColors> };
   demoAppearanceCss?: string;
-  setDemoAppearance: (config: ThemeConfig, css?: string) => void;
+  setDemoAppearance: (config: ThemeConfig, css?: string, baseColors?: Partial<ThemeColors>) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | null>(null);
@@ -28,7 +28,7 @@ interface ThemeProviderProps {
 }
 
 export function ThemeProvider({ children }: ThemeProviderProps) {
-  const [demoAppearance, setDemoDraft] = useState<{ config: ThemeConfig; css: string }>();
+  const [demoDraft, setDemoDraft] = useState<{ config: ThemeConfig; css?: string; paletteChanged: boolean; baseColors: Partial<ThemeColors> }>();
   const [themeCss, setThemeCss] = useState<string>('');
   const [themeColors, setThemeColors] = useState<Partial<ThemeColors>>({});
   const [themeRevision, setThemeRevision] = useState(0);
@@ -73,9 +73,18 @@ export function ThemeProvider({ children }: ThemeProviderProps) {
     loadThemeCss();
   }, [loadThemeCss]);
 
-  const setDemoAppearance = useCallback((config: ThemeConfig, css?: string) => {
-    setDemoDraft(current => ({ config, css: css ?? current?.css ?? themeCss }));
-  }, [themeCss]);
+  const setDemoAppearance = useCallback((config: ThemeConfig, css?: string, baseColors?: Partial<ThemeColors>) => {
+    setDemoDraft(current => {
+      const originalColors = current?.baseColors ?? baseColors ?? themeColors;
+      const paletteChanged = current?.paletteChanged || css !== undefined ||
+        Object.keys({ ...originalColors, ...config.colors }).some(key =>
+          originalColors[key as keyof ThemeColors] !== config.colors[key as keyof ThemeColors]);
+      return { config, css: css ?? current?.css, baseColors: originalColors, paletteChanged };
+    });
+  }, [themeColors]);
+  // Color/font-only drafts follow stylesheet loading and recovery. Only an
+  // explicit theme selection owns a separate stylesheet.
+  const demoAppearance = demoDraft && { ...demoDraft, css: demoDraft.css ?? themeCss };
   // Only accept palette values here; never turn arbitrary user input into CSS.
   const declarations = Object.entries(demoAppearance?.config.colors ?? {})
     .filter(([key, value]) => /^[a-z_]+$/.test(key) && /^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(value ?? ''))

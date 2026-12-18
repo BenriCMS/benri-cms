@@ -68,39 +68,50 @@ try {
  const {targetId} = await send('Target.createTarget',{url:'about:blank'});
  ({sessionId} = await send('Target.attachToTarget',{targetId,flatten:true}));
  await send('Page.enable'); await send('Runtime.enable');
+ if (process.env.DEMO_ADMIN_COLOR_MODE) {
+  assert.ok(['light','dark'].includes(process.env.DEMO_ADMIN_COLOR_MODE));
+  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:process.env.DEMO_ADMIN_COLOR_MODE}]});
+ }
  await send('Emulation.setDeviceMetricsOverride',{width:1400,height:1000,deviceScaleFactor:1,mobile:false});
  writeFileSync(join(temporaryDir,'app.js'),js);
  writeFileSync(join(temporaryDir,'index.html'),'<!doctype html><html><head><style>'+css+'</style></head><body><div id="app"></div><script src="app.js"></script></body></html>');
  await send('Page.navigate',{url:'file://'+join(temporaryDir,'index.html')});
  const probe = 'document.querySelector(".block-content-shadow-host")?.shadowRoot?.querySelector(".probe")';
+ const authored = 'document.querySelector(".block-content-shadow-host")?.shadowRoot?.querySelector(".authored")';
  const computed = property => evaluate(`getComputedStyle(${probe}).${property}`);
  await waitFor(probe);
+ const initialAdminTheme = await evaluate('document.documentElement.dataset.adminTheme');
+ if (process.env.DEMO_ADMIN_COLOR_MODE) assert.equal(initialAdminTheme,process.env.DEMO_ADMIN_COLOR_MODE);
  assert.equal(await computed('color'),'rgb(37, 99, 235)');
+ assert.equal(await evaluate(`getComputedStyle(${authored}).color`),'rgb(101, 67, 33)');
  await evaluate(`document.querySelectorAll('.theme-card')[1].click()`);
- await waitFor(`getComputedStyle(${probe}).color==='rgb(96, 165, 250)'`);
+ await waitFor(`${probe} && getComputedStyle(${probe}).color==='rgb(96, 165, 250)'`);
  assert.equal(await computed('backgroundColor'),'rgb(30, 41, 59)');
+ assert.equal(await evaluate(`getComputedStyle(${authored}).color`),'rgb(248, 250, 252)');
  await evaluate(`document.querySelector('.site-font-dropdown-trigger').click()`);
  await waitFor(`document.querySelector('.site-font-option')`);
  await evaluate(`[...document.querySelectorAll('.site-font-option')].find(el=>el.textContent.includes('Inter')).click()`);
- await waitFor(`getComputedStyle(${probe}).fontFamily.includes('Inter')`);
+ await waitFor(`${probe} && getComputedStyle(${probe}).fontFamily.includes('Inter')`);
  await evaluate(`document.querySelectorAll('.theme-card')[0].click()`);
- await waitFor(`getComputedStyle(${probe}).color==='rgb(37, 99, 235)'`);
+ await waitFor(`${probe} && getComputedStyle(${probe}).color==='rgb(37, 99, 235)'`);
+ assert.equal(await evaluate(`getComputedStyle(${authored}).color`),'rgb(15, 23, 42)');
  await evaluate(`document.querySelector('[aria-label="Open color picker"]').click()`);
  await waitFor(`document.querySelector('[aria-label="Choose a custom color"]')`);
  await evaluate(`document.querySelector('[aria-label="Choose a custom color"]').click()`);
  await waitFor(`document.querySelector('[aria-label="Hex color"]')`);
  await evaluate(`(()=>{const input=document.querySelector('[aria-label="Hex color"]');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,'AABBCC');input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));input.blur();})()`);
- await waitFor(`getComputedStyle(${probe}).color==='rgb(170, 187, 204)'`);
+ await waitFor(`${probe} && getComputedStyle(${probe}).color==='rgb(170, 187, 204)'`);
  await evaluate(`document.body.click();[...document.querySelectorAll('#navigation-controls button')].find(el=>el.textContent.includes('Dark')).click()`);
- await waitFor(`getComputedStyle(${probe}).backgroundColor==='rgb(30, 41, 59)'`);
+ await waitFor(`${probe} && getComputedStyle(${probe}).backgroundColor==='rgb(30, 41, 59)'`);
  assert.equal(await computed('color'),'rgb(96, 165, 250)');
  await evaluate(`[...document.querySelectorAll('#navigation-controls button')].find(el=>el.textContent.includes('Light')).click()`);
- await waitFor(`getComputedStyle(${probe}).color==='rgb(170, 187, 204)'`);
+ await waitFor(`${probe} && getComputedStyle(${probe}).color==='rgb(170, 187, 204)'`);
  assert.equal(await computed('backgroundColor'),'rgb(248, 250, 252)');
  assert.deepEqual(await evaluate('window.writes'),[]);
- assert.equal(await evaluate('document.documentElement.dataset.adminTheme'),'light');
+ assert.equal(await evaluate('window.originalRequest.layout.root.children[0].data.title_color'),'#654321');
+ assert.equal(await evaluate('document.documentElement.dataset.adminTheme'),initialAdminTheme);
  console.log('Demo appearance isolated browser fixture: theme activation, custom color, font, navigation dark/light computed styles and zero API writes passed. Artifacts: '+temporaryDir);
 } catch(error) {
- process.stderr.write(await evaluate('document.body.innerText')+'\n');
+ try { process.stderr.write(await evaluate('document.body.innerText')+'\n'); } catch { /* Chrome may have closed before diagnostics. */ }
  throw new Error(error.message+'\n'+chromeError,{cause:error});
 } finally { chrome.kill('SIGTERM'); }

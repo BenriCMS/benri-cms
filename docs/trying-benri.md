@@ -221,8 +221,10 @@ ordinary editing remain independent of this app.
 
 The page editor sidebar keeps theme palettes, site colors and catalogue fonts
 available in demo mode. These choices update the canvas and popup preview in
-browser memory, survive navigation inside Builder and reset on refresh. They do
-not write site configuration. Custom font uploads and other site administration
+browser memory, survive navigation inside Builder and reset on refresh. Palette
+changes also update explicit component colors in the preview; individual color
+edits made afterward remain visible. Authored content and saved configuration
+are unchanged. Custom font uploads and other site administration
 are hidden from the demo appearance panel.
 
 Admin settings keeps light/dark/system appearance, language and regional
