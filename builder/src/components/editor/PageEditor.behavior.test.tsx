@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+// @vitest-environment-options {"settings":{"disableCSSFileLoading":true}}
 import { act, type ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,11 +8,12 @@ import type LayoutCanvas from './LayoutCanvas';
 import type LayersPanel from './LayersPanel';
 import type { Page, LayoutNode } from '../../api/client';
 
-const state = vi.hoisted(() => ({ id: 'existing', demo: null as null | object, navigate: vi.fn(), canvas: null as ComponentProps<typeof LayoutCanvas> | null, layers: null as ComponentProps<typeof LayersPanel> | null, dnd: null as ComponentProps<typeof import('@dnd-kit/core').DndContext> | null, settings: null as null | { data: Record<string, unknown>; onChange: (data: Record<string, unknown>) => void; onDelete?: () => void; onParentSelect?: () => void; onGeneralChange?: (data: Record<string, unknown>) => void; onStructureChange?: (data: Record<string, unknown>) => void } }));
-const api = vi.hoisted(() => ({ get: vi.fn(), create: vi.fn(), update: vi.fn(), plugins: vi.fn(), siteGet: vi.fn(), siteUpdate: vi.fn(), identity: vi.fn(), notFound: vi.fn(), seoSettings: vi.fn() }));
+const state = vi.hoisted(() => ({ id: 'existing', demoAppearance: undefined as ReturnType<typeof import('../../contexts/ThemeContext').useTheme>['demoAppearance'], demoCss: '', demo: null as null | object, navigate: vi.fn(), canvas: null as ComponentProps<typeof LayoutCanvas> | null, layers: null as ComponentProps<typeof LayersPanel> | null, dnd: null as ComponentProps<typeof import('@dnd-kit/core').DndContext> | null, settings: null as null | { data: Record<string, unknown>; onChange: (data: Record<string, unknown>) => void; onDelete?: () => void; onParentSelect?: () => void; onGeneralChange?: (data: Record<string, unknown>) => void; onStructureChange?: (data: Record<string, unknown>) => void } }));
+const api = vi.hoisted(() => ({ get: vi.fn(), create: vi.fn(), update: vi.fn(), plugins: vi.fn(), siteGet: vi.fn(), siteUpdate: vi.fn(), identity: vi.fn(), notFound: vi.fn(), seoSettings: vi.fn(), demoPreview: vi.fn() }));
 vi.mock('../../api/client', () => ({ pagesApi: { get: api.get, create: api.create, update: api.update }, pluginsApi: { list: api.plugins }, siteElementsApi: { get: api.siteGet, update: api.siteUpdate }, siteIdentityApi: { get: api.identity }, notFoundPageApi: { get: api.notFound }, seoApi: { getSettings: api.seoSettings } }));
+vi.mock('./pageEditor/demoPreview', () => ({ renderDemoPreview: api.demoPreview }));
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ demo: state.demo }) }));
-vi.mock('../../contexts/ThemeContext', () => ({ useTheme: () => ({ themeColors: {} }) }));
+vi.mock('../../contexts/ThemeContext', () => ({ useTheme: () => ({ themeColors: {}, demoAppearanceCss: state.demoCss, demoAppearance: state.demoAppearance }) }));
 vi.mock('../../i18n', async importOriginal => ({ ...await importOriginal<typeof import('../../i18n')>(), useI18n: () => ({ text: (value: string) => value, language: 'en' }) }));
 vi.mock('react-router-dom', () => ({ useParams: () => ({ id: state.id }), useNavigate: () => state.navigate, Link: ({ children }: { children: React.ReactNode }) => <span>{children}</span> }));
 vi.mock('@dnd-kit/core', async importOriginal => ({ ...await importOriginal<typeof import('@dnd-kit/core')>(), DndContext: (props: ComponentProps<typeof import('@dnd-kit/core').DndContext>) => { state.dnd = props; return <>{props.children}</>; } }));
@@ -51,11 +53,12 @@ function shortcut(key: string, options: KeyboardEventInit = {}) { act(() => { wi
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); vi.stubGlobal('alert', vi.fn()); vi.stubGlobal('confirm', vi.fn(() => true));
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  state.id = 'existing'; state.demo = null; state.navigate.mockReset(); state.canvas = null; state.layers = null; state.settings = null;
+  state.id = 'existing'; state.demoAppearance = undefined; state.demoCss = ''; state.demo = null; state.navigate.mockReset(); state.canvas = null; state.layers = null; state.settings = null;
   page = { id: 'existing', path: '/about', layout: { title: 'About', root: initialRoot() } };
   api.get.mockReset().mockImplementation(async () => page); api.create.mockReset().mockResolvedValue(undefined); api.update.mockReset().mockResolvedValue(undefined);
   api.plugins.mockReset().mockResolvedValue([{ id: 'raw-html', name: 'Custom HTML', schema: { type: 'object', properties: { html: { type: 'string' } } } }]);
   api.siteGet.mockReset().mockResolvedValue({ navigation: { brand_name: 'Site' }, footer: { copyright: 'Saved' } }); api.siteUpdate.mockReset().mockResolvedValue(undefined); api.seoSettings.mockReset().mockResolvedValue({ site_name: 'Example site', title_template: '{title}', default_description: 'Default description' }); api.identity.mockResolvedValue({ title: 'Site' }); api.notFound.mockResolvedValue({ page_id: null });
+  api.demoPreview.mockReset().mockResolvedValue('<!doctype html><html><head><title>Preview</title></head><body><p>Unsaved</p></body></html>');
   host = document.createElement('div'); document.body.append(host); root = createRoot(host);
 });
 afterEach(() => { act(() => root.unmount()); host.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
@@ -105,8 +108,19 @@ describe('PageEditor persistence', () => {
   it('does not open a preview after a failed save', async () => {
     await mount(); api.update.mockRejectedValue(new Error('offline')); await click('👁️ Preview'); expect(host.querySelector('iframe')).toBeNull();
   });
+  it('includes the local demo palette in the unsaved popup without saving', async () => {
+    state.demo = {}; state.demoCss = ':root { --theme-primary: #123abc; }';
+    await mount(); await click('👁️ Preview');
+    expect(api.update).not.toHaveBeenCalled();
+    expect(api.demoPreview).toHaveBeenCalledWith(expect.objectContaining({ page_id: 'existing', path: '/about' }));
+    const html = host.querySelector('iframe')!.getAttribute('srcdoc')!;
+    const preview = new DOMParser().parseFromString(html, 'text/html');
+    expect(preview.head.querySelector('style')?.textContent).toContain('--theme-primary: #123abc');
+    expect(preview.body.textContent).toContain('Unsaved');
+  });
   it('disables saving in the demo and guards keyboard save too', async () => {
     state.demo = {}; await mount(); expect(button('Save Page').disabled).toBe(true); shortcut('s', { ctrlKey: true }); expect(api.update).not.toHaveBeenCalled();
+    expect(host.querySelector('[aria-label="Site appearance settings"]')).not.toBeNull();
   });
 });
 
@@ -511,5 +525,73 @@ describe('PageEditor palette draft revisions', () => {
     expect(api.siteUpdate).toHaveBeenCalledTimes(1);
     expect(api.update.mock.calls.map(call => call[3])).toEqual([11, 11]);
     expect(api.get).toHaveBeenCalledTimes(1);
+  });
+});
+
+
+describe('PageEditor browser-local palette rendering', () => {
+  it('recolors explicit canvas and popup colors without mutating authored state or writing API data', async () => {
+    state.demo = {};
+    state.demoAppearance = { paletteChanged: true, css: ':root{}', baseColors: { text: '#111111' }, config: { id: 'default', colors: { text: '#aabbcc', primary: '#123456' }, fonts: {} } } as any;
+    page.layout!.root = { ...initialRoot(), children: [{ type: 'block', id: 'hero', plugin: 'hero', data: { title: 'BenriCMS', title_color: '#111111' } }] } as LayoutNode;
+    api.siteGet.mockResolvedValue({ navigation: { brand_name: 'Site', text_color: '#111111' }, footer: { copyright: 'Saved', text_color: '#111111' } });
+    const original = structuredClone(page.layout);
+    await mount();
+    expect(state.canvas!.root).toMatchObject({ children: [{ data: { title_color: '#aabbcc' } }] });
+    expect(state.canvas!.siteNavigationData).toMatchObject({ text_color: '#aabbcc' });
+    expect(state.canvas!.siteFooterData).toMatchObject({ text_color: '#aabbcc' });
+    await click('👁️ Preview');
+    expect(api.demoPreview.mock.calls[0][0]).toMatchObject({ layout: { root: { children: [{ data: { title_color: '#aabbcc' } }] } }, site_elements: { navigation: { text_color: '#aabbcc' }, footer: { text_color: '#aabbcc' } } });
+    expect(page.layout).toEqual(original);
+    expect(api.update).not.toHaveBeenCalled(); expect(api.siteUpdate).not.toHaveBeenCalled();
+    act(() => state.canvas!.onBlockUpdate!('hero', { title: 'BenriCMS', title_color: '#fedcba' }));
+    expect(state.canvas!.root).toMatchObject({ children: [{ data: { title_color: '#fedcba' } }] });
+    await click('👁️ Preview');
+    expect(api.demoPreview.mock.calls[api.demoPreview.mock.calls.length - 1][0]).toMatchObject({ layout: { root: { children: [{ data: { title_color: '#fedcba' } }] } } });
+  });
+  it('does not pass a demo rendering palette to normal persistence APIs', async () => {
+    state.demoAppearance = { paletteChanged: true, css: ':root{}', baseColors: { text: '#111111' }, config: { id: 'default', colors: { text: '#aabbcc' }, fonts: {} } } as any;
+    page.layout!.root = { ...initialRoot(), children: [{ type: 'block', id: 'hero', plugin: 'hero', data: { title: 'BenriCMS', title_color: '#111111' } }] } as LayoutNode;
+    api.siteGet.mockResolvedValue({ navigation: { text_color: '#111111' }, footer: { text_color: '#111111' } });
+    await mount(); await click('Save Page');
+    expect(api.update.mock.calls[0][1].root.children[0].data.title_color).toBe('#111111');
+    expect(api.siteUpdate).not.toHaveBeenCalled();
+  });
+  it('applies the palette after changing pages without treating the new page colors as overrides', async () => {
+    state.demo = {};
+    state.demoAppearance = { paletteChanged: true, css: ':root{}', baseColors: { text: '#111111' }, config: { id: 'default', colors: { text: '#aabbcc' }, fonts: {} } } as any;
+    const heroRoot = (title_color: string): LayoutNode => ({ ...initialRoot(), children: [{ type: 'block', id: 'hero', plugin: 'hero', data: { title: 'BenriCMS', title_color } }] } as LayoutNode);
+    page.layout!.root = heroRoot('#111111');
+    const nextRequest = deferred<Page>();
+    api.get.mockImplementation((id: string) => id === 'next' ? nextRequest.promise : Promise.resolve(page));
+    await mount();
+    expect(state.canvas!.root).toMatchObject({ children: [{ data: { title_color: '#aabbcc' } }] });
+    state.id = 'next'; await mount();
+    const nextPage: Page = { id: 'next', path: '/next', layout: { title: 'Next', root: heroRoot('#222222') } };
+    await act(async () => nextRequest.resolve(nextPage));
+    await mount();
+    expect(state.canvas!.root).toMatchObject({ children: [{ data: { title_color: '#aabbcc' } }] });
+    await click('👁️ Preview');
+    expect(api.demoPreview.mock.calls[0][0]).toMatchObject({ page_id: 'next', layout: { root: { children: [{ data: { title_color: '#aabbcc' } }] } } });
+    expect((nextPage.layout!.root as any).children[0].data.title_color).toBe('#222222');
+  });
+  it('applies an explicit selection of the initial palette after exploring another theme', async () => {
+    state.demo = {};
+    state.demoAppearance = { paletteChanged: true, css: ':root{}', baseColors: { text: '#111111' }, config: { id: 'dark-theme', colors: { text: '#aabbcc' }, fonts: {} } } as any;
+    page.layout!.root = { ...initialRoot(), children: [{ type: 'block', id: 'hero', plugin: 'hero', data: { title: 'BenriCMS', title_color: '#654321' } }] } as LayoutNode;
+    await mount();
+    expect(state.canvas!.root).toMatchObject({ children: [{ data: { title_color: '#aabbcc' } }] });
+    state.demoAppearance = { ...state.demoAppearance!, config: { ...state.demoAppearance!.config, id: 'default', colors: { text: '#111111' } } };
+    await mount();
+    expect(state.canvas!.root).toMatchObject({ children: [{ data: { title_color: '#111111' } }] });
+  });
+  it('loads the selected catalogue font stylesheet in the popup after theme activation', async () => {
+    state.demo = {}; state.demoCss = ':root { --theme-font-body: Figtree, sans-serif; }';
+    state.demoAppearance = { paletteChanged: true, css: ':root{}', baseColors: {}, config: { id: 'dark-theme', colors: {}, fonts: {}, site_font: 'figtree' } } as any;
+    await mount(); await click('👁️ Preview');
+    const document = new DOMParser().parseFromString(host.querySelector('iframe')!.srcdoc, 'text/html');
+    expect(document.querySelector('link[rel=stylesheet]')?.getAttribute('href')).toContain('fonts.googleapis.com/css2');
+    expect(document.querySelector('link[rel=stylesheet]')?.getAttribute('href')).toContain('family=Figtree');
+    expect(api.update).not.toHaveBeenCalled();
   });
 });

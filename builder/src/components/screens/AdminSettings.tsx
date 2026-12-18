@@ -25,13 +25,13 @@ const DATE_FORMATS = [
 
 export default function AdminSettings() {
   const { text } = useI18n();
-  const { user } = useAuth();
+  const { user, demo } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedSection = searchParams.get('section');
   const section =
-    requestedSection === 'users' && user?.role === 'admin'
+    !demo && requestedSection === 'users' && user?.role === 'admin'
       ? 'users'
-      : requestedSection === 'security'
+      : !demo && requestedSection === 'security'
         ? 'security'
         : 'preferences';
   const { preferences, resolvedColorMode, updatePreferences } =
@@ -89,6 +89,7 @@ export default function AdminSettings() {
                 <small>{text('Appearance and region')}</small>
               </span>
             </button>
+            {!demo && (
             <button
               type="button"
               className={section === 'security' ? 'is-active' : ''}
@@ -103,8 +104,9 @@ export default function AdminSettings() {
                 <small>{text('Password and sessions')}</small>
               </span>
             </button>
+            )}
           </div>
-          {user?.role === 'admin' && (
+          {!demo && user?.role === 'admin' && (
             <div className="admin-settings-navigation-group">
               <span>{text('Administration')}</span>
               <button

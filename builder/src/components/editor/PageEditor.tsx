@@ -6,6 +6,8 @@ import { ActionButton, Input, Textarea, NativeSelect } from '../ui/primitives';
 import { getPluginLabel, useI18n } from '../../i18n';
 import { useAuth } from '../../contexts/AuthContext';
 import { renderDemoPreview } from './pageEditor/demoPreview';
+import { applyDemoPalette } from './pageEditor/demoPalette';
+import { GOOGLE_FONTS_URL, SITE_FONT_CHOICES } from '../../utils/fontCatalog';
 import { migrateBenriDeveloperSection } from './pageEditor/benriStarterMigration';
 import { useState, useEffect, useRef } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
@@ -262,7 +264,8 @@ export default function PageEditor() {
   const isDemo = demo !== null;
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { themeColors } = useTheme();
+  const { themeColors, demoAppearanceCss, demoAppearance } = useTheme();
+  const demoPaletteSnapshotRef = useRef<{ colors: unknown; pageId: string | undefined; request: { layout: PageLayout; site_elements: SiteElements } } | null>(null);
 
   const [page, setPage] = useState<{ id: string; path: string } | null>(null);
   const [isNotFoundPage, setIsNotFoundPage] = useState(false);
@@ -1617,6 +1620,16 @@ export default function PageEditor() {
     }
   };
 
+  const renderingRequest = (request: { layout: PageLayout; site_elements: SiteElements }) => {
+    if (!isDemo || !demoAppearance || !demoAppearance.paletteChanged) return request;
+    if (!siteElementsLoaded || loadedPageIdRef.current !== id) return applyDemoPalette(request, demoAppearance.config.colors, plugins);
+    const snapshot = demoPaletteSnapshotRef.current;
+    if (!snapshot || snapshot.colors !== demoAppearance.config.colors || snapshot.pageId !== id) {
+      demoPaletteSnapshotRef.current = { colors: demoAppearance.config.colors, pageId: id, request: structuredClone(request) };
+    }
+    return applyDemoPalette(request, demoAppearance.config.colors, plugins, demoPaletteSnapshotRef.current!.request);
+  };
+
   const handlePreview = async () => {
     if (isDemo) {
       if (!layout || !id || previewLoading) return;
@@ -1628,10 +1641,24 @@ export default function PageEditor() {
         if (!elements) throw new Error('Missing site elements');
         const html = await renderDemoPreview({
           page_id: id, path: pagePath,
-          layout: { ...layout, title: pageTitle || undefined },
-          site_elements: { ...elements, navigation: navigationWithAppearanceFallback(elements.navigation, layout.appearance) },
+          ...renderingRequest({
+            layout: { ...layout, title: pageTitle || undefined },
+            site_elements: { ...elements, navigation: navigationWithAppearanceFallback(elements.navigation, layout.appearance) },
+          }),
         });
-        setDemoPreviewHtml(html);
+        const previewDocument = new DOMParser().parseFromString(html, 'text/html');
+        if (demoAppearanceCss) {
+          const style = previewDocument.createElement('style');
+          style.textContent = demoAppearanceCss;
+          previewDocument.head.append(style);
+        }
+        if (SITE_FONT_CHOICES.some(font => font.id === demoAppearance?.config.site_font)) {
+          const link = previewDocument.createElement('link');
+          link.rel = 'stylesheet';
+          link.href = GOOGLE_FONTS_URL;
+          previewDocument.head.append(link);
+        }
+        setDemoPreviewHtml('<!doctype html>' + previewDocument.documentElement.outerHTML);
         setPreviewOpen(true);
       } catch {
         alert(text('Could not open the preview. Please try again.'));
@@ -1905,6 +1932,11 @@ export default function PageEditor() {
   if (!layout) {
     return <div className="page-editor-error">{text("Failed to load layout")}</div>;
   }
+
+  const demoRendering = renderingRequest({
+    layout,
+    site_elements: { navigation: navigationWithAppearanceFallback(siteNavigationData, layout.appearance), footer: siteFooterData },
+  });
 
   const updatePageSeo = (updates: Partial<PageSeoSettings>) => {
     setLayout((current) =>
@@ -3261,14 +3293,14 @@ export default function PageEditor() {
             >
               {layout.root && (
                 <LayoutCanvas
-                  root={layout.root}
+                  root={demoRendering.layout.root!}
                   plugins={plugins}
                   selectedNodeId={sidebarOpen ? selectedNodeId : null}
                   selectedSitePart={sidebarOpen ? selectedPagePart : null}
                   hoveredNodeId={sidebarOpen ? hoveredNodeId : null}
                   dragOverContainerId={sidebarOpen ? dragOverContainerId : null}
-                  siteNavigationData={navigationWithAppearanceFallback(siteNavigationData, layout.appearance)}
-                  siteFooterData={siteFooterData}
+                  siteNavigationData={demoRendering.site_elements.navigation}
+                  siteFooterData={demoRendering.site_elements.footer}
                   hideNavigation={layout.hideNavigation}
                   hideFooter={layout.hideFooter}
                   isEditingEnabled={sidebarOpen}

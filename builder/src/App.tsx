@@ -10,6 +10,7 @@ import { lazy, ReactNode, Suspense, useState } from 'react';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { AdminPreferencesProvider } from './contexts/AdminPreferencesContext';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { DemoModeContext } from './contexts/DemoModeContext';
 import AdminSidebar from './components/layout/AdminSidebar';
 import DemoNotice from './components/layout/DemoNotice';
 import AuthScreen from './components/screens/AuthScreen';
@@ -59,7 +60,7 @@ function AdministratorOnly({ children }: { children: ReactNode }) {
 
 function AdminApp() {
   const { text } = useI18n();
-  const { user, loading, initializationError, retryInitialization } = useAuth();
+  const { user, demo, loading, initializationError, retryInitialization } = useAuth();
   const location = useLocation();
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
@@ -103,6 +104,7 @@ function AdminApp() {
   }
 
   return (
+    <DemoModeContext.Provider value={Boolean(demo)}>
     <div className="app">
       <AdminSidebar
         mobileOpen={mobileSidebarOpen}
@@ -194,6 +196,7 @@ function AdminApp() {
         </main>
       </div>
     </div>
+    </DemoModeContext.Provider>
   );
 }
 

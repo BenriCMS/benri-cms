@@ -412,3 +412,21 @@ describe('LayoutCanvas Feature Grid card reordering', () => {
     expect(target.classList.contains('feature-grid-editor-drop-target')).toBe(false);
   });
 });
+
+ it('applies navigation dark defaults to all canvas blocks without changing admin appearance', async () => {
+  const view = await mount('hero', '<h1>Example</h1>', {}, { siteNavigationData: { appearance: { enabled: true, default_mode: 'dark' } } });
+  expect(view.shadow.querySelector('style')!.textContent).toContain('--theme-background:#0f172a;');
+  const css = view.shadow.querySelector('style')!.textContent!;
+  expect(css).toContain('--theme-text:#f8fafc;');
+  // Inherited colors and semantic aliases must match Core public rendering.
+  expect(css).toContain('--theme-accent:#06b6d4;');
+  expect(css).toContain('--theme-error:#dc2626;');
+  expect(css).toContain('--cms-dark-surface:var(--theme-surface);');
+  expect(css).toContain('--cms-dark-surface-elevated:var(--theme-surface-elevated);');
+  expect(css).toContain('--cms-dark-text:var(--theme-text);');
+  expect(css).toContain('--cms-dark-border:var(--theme-border);');
+  expect(css).toContain('--cms-primary-foreground:var(--theme-background);');
+  expect(host.querySelector<HTMLElement>('.layout-canvas')!.style.backgroundColor).toBe('#0f172a');
+  await mount('hero', '<h1>Example</h1>', {}, { siteNavigationData: { appearance: { enabled: true, default_mode: 'light' } } });
+  expect(host.querySelector('.block-content-shadow-host')!.shadowRoot!.querySelector('style')!.textContent).not.toContain('--theme-background:#0f172a;');
+ });

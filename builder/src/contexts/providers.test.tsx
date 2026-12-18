@@ -135,3 +135,60 @@ it('allows standalone shared controls to request an empty optional theme', async
   expect(theme.isLoading).toBe(false);
   expect(themesApi.getActiveConfig).not.toHaveBeenCalled();
 });
+
+it('keeps demo appearance across editor remounts, applies colors and fonts, and discards it with the provider', async () => {
+  await act(async () => root.render(<ThemeProvider><ThemeProbe /></ThemeProvider>));
+  await act(async () => theme.setDemoAppearance({ id: 'dark', name: 'Dark', colors: { primary: '#abcdef' }, fonts: {}, site_font: 'figtree' }, ':root { --theme-background: #111111; }'));
+  expect(theme.themeColors.primary).toBe('#abcdef');
+  expect(theme.demoAppearanceCss).toContain('--theme-background: #111111');
+  expect(theme.demoAppearanceCss).toContain('--theme-primary: #abcdef');
+  expect(theme.demoAppearanceCss).toContain("--theme-font-body: 'Figtree'");
+  const revision = theme.themeRevision;
+  await act(async () => theme.setDemoAppearance({ ...theme.demoAppearance!.config, colors: { primary: '#123abc' } }));
+  expect(theme.themeRevision).toBe(revision);
+  expect(theme.demoAppearanceCss).toContain('--theme-background: #111111');
+  await act(async () => root.render(<ThemeProvider><div /><ThemeProbe /></ThemeProvider>));
+  expect(theme.themeColors.primary).toBe('#123abc');
+  await act(async () => root.render(<div />));
+  await act(async () => root.render(<ThemeProvider><ThemeProbe /></ThemeProvider>));
+  expect(theme.demoAppearance).toBeUndefined();
+  expect(theme.themeColors.primary).toBe('#123456');
+});
+
+it('lets a color-only demo draft follow the initial stylesheet completion', async () => {
+  let resolve!: (css: string) => void;
+  vi.mocked(themesApi.getActiveCss).mockReturnValue(new Promise(r => { resolve = r; }));
+  await act(async () => root.render(<ThemeProvider><ThemeProbe /></ThemeProvider>));
+  await act(async () => theme.setDemoAppearance({ id: 'default', name: 'Default', colors: { primary: '#abcdef' }, fonts: {} }, undefined, { primary: '#123456' }));
+  await act(async () => resolve('.loaded { display: grid; }'));
+  expect(theme.demoAppearanceCss).toContain('.loaded { display: grid; }');
+  expect(theme.demoAppearanceCss).toContain('--theme-primary: #abcdef');
+  expect(theme.demoAppearance!.baseColors).toEqual({ primary: '#123456' });
+});
+
+it('recovers a font-only draft stylesheet without replacing an explicit theme selection', async () => {
+  vi.mocked(themesApi.getActiveCss).mockRejectedValueOnce(new Error('offline'));
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  await act(async () => root.render(<ThemeProvider><ThemeProbe /></ThemeProvider>));
+  const config = { id: 'default', name: 'Default', colors: {}, fonts: {}, site_font: 'figtree' as const };
+  await act(async () => theme.setDemoAppearance(config));
+  vi.mocked(themesApi.getActiveCss).mockResolvedValue('.recovered { display: flex; }');
+  await act(async () => theme.refreshTheme());
+  expect(theme.demoAppearanceCss).toContain('.recovered { display: flex; }');
+  expect(theme.demoAppearanceCss).toContain("--theme-font-body: 'Figtree'");
+  await act(async () => theme.setDemoAppearance(config, '.selected { display: block; }'));
+  await act(async () => theme.refreshTheme());
+  expect(theme.demoAppearanceCss).toContain('.selected { display: block; }');
+  expect(theme.demoAppearanceCss).not.toContain('.recovered');
+});
+
+it('keeps palette application enabled when returning to the initial palette, but not for font-only edits', async () => {
+  await act(async () => root.render(<ThemeProvider><ThemeProbe /></ThemeProvider>));
+  const original = { id: 'default', name: 'Default', colors: { primary: '#123456' }, fonts: {} };
+  await act(async () => theme.setDemoAppearance({ ...original, site_font: 'figtree' }));
+  expect(theme.demoAppearance!.paletteChanged).toBe(false);
+  await act(async () => theme.setDemoAppearance({ ...original, colors: { primary: '#abcdef' } }));
+  expect(theme.demoAppearance!.paletteChanged).toBe(true);
+  await act(async () => theme.setDemoAppearance(original));
+  expect(theme.demoAppearance!.paletteChanged).toBe(true);
+});
