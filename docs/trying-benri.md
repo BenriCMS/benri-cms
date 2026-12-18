@@ -97,6 +97,23 @@ It retries failures and records successes per list in SQLite. Changing the list 
 copies all eligible signups to the new destination. Keep consent records private.
 The worker never explicitly clears a blocklist flag. Check suppressions before
 importing and keep welcome automations off during backfill to avoid old welcomes.
+Before enabling the welcome automation, check the pending count in the private
+control database, replacing `123` with the configured Brevo list ID:
+
+```sql
+SELECT COUNT(*) FROM launch_waitlist w
+WHERE w.consent_version = 'cloud-launch-v1'
+  AND NOT EXISTS (
+    SELECT 1 FROM brevo_synced s
+    WHERE s.email = w.email AND s.list_id = 123
+  );
+```
+
+Wait for zero before activating the automation. A non-zero count means signups
+are still pending; persistent failures need operator investigation in the private
+database and Brevo before activation. Do not copy subscriber addresses into logs
+or support reports. This form uses single opt-in: it records a checkbox assertion,
+not verified mailbox ownership. The welcome email is not double opt-in confirmation.
 
 Authenticate the sender domain and verify the sender in Brevo. Import the
 [English](../app/trial/emails/welcome-en.html) and
