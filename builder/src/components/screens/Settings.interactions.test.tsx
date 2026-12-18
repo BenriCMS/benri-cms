@@ -197,6 +197,17 @@ describe('demo appearance failure and request ordering', () => {
     await click(container.querySelectorAll('.site-font-option')[1]);
     expect(setDemoAppearance).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'dark', colors: { primary: '#ddeeff' }, site_font: 'figtree' }), undefined, { primary: '#ddeeff' });
   });
+  it('keeps a font chosen while a theme stylesheet is pending', async () => {
+    let resolve!: (css: string) => void;
+    vi.spyOn(themesApi, 'getCss').mockReturnValue(new Promise(r => { resolve = r; }));
+    setDemoAppearance.mockImplementation((selected, css) => { themeState.demoAppearance = { config: selected, css }; });
+    await mountDemo(); await click(container.querySelectorAll('.theme-card')[1]);
+    await click(query('.site-font-dropdown-trigger'));
+    await click(container.querySelectorAll('.site-font-option')[1]);
+    await mountDemo();
+    await act(async () => resolve('dark-css'));
+    expect(setDemoAppearance).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'dark', site_font: 'figtree' }), 'dark-css', config.colors);
+  });
   it('cancels a pending demo selection when the visitor reselects the active theme', async () => {
     let resolve!: (css: string) => void;
     vi.spyOn(themesApi, 'getCss').mockReturnValue(new Promise(r => { resolve = r; }));

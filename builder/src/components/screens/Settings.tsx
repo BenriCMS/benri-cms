@@ -164,7 +164,8 @@ export default function Settings({
         if (!theme) return;
         const css = await themesApi.getCss(themeId);
         if (selection !== themeSelectionRef.current) return;
-        setDemoAppearance({ ...themeConfig, ...theme, theme_source_colors: theme.colors, overrides: null }, css, themeConfig?.colors);
+        const latestConfig = demoAppearanceRef.current?.config ?? themeConfig;
+        setDemoAppearance({ ...latestConfig, ...theme, theme_source_colors: theme.colors, overrides: null }, css, latestConfig?.colors);
         setActiveThemeId(themeId);
         return;
       }
@@ -215,8 +216,6 @@ export default function Settings({
   const handleSelectFont = async (font: SiteFontFamily) => {
     if (isDemo) {
       if (!themeConfig) return;
-      themeSelectionRef.current += 1;
-      setActivating(null);
       setFontDraft(font);
       setFontDropdownOpen(false);
       setDemoAppearance({ ...themeConfig, site_font: font }, undefined, themeConfig.colors);
