@@ -4,16 +4,19 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 // Chrome's debugging pipe avoids a TCP listener and parsing startup log lines.
-export async function launchChrome({ binary = process.env.CHROME_BIN || 'google-chrome', startupTimeoutMs = 15000, requestTimeoutMs = 30000, shutdownTimeoutMs = 3000, profileParent = tmpdir() } = {}) {
+export async function launchChrome({ binary = process.env.CHROME_BIN || 'google-chrome', startupTimeoutMs = 60000, requestTimeoutMs = 30000, shutdownTimeoutMs = 3000, profileParent = tmpdir() } = {}) {
+  const startupStartedAt = performance.now();
   const profile = await mkdtemp(join(profileParent, 'cms-cookie-e2e-'));
   const chrome = spawn(binary, [
     '--headless=new', '--no-sandbox', '--disable-gpu', '--disable-background-networking',
+    '--no-first-run', '--no-default-browser-check',
     '--disable-dev-shm-usage', '--remote-debugging-pipe', `--user-data-dir=${profile}`, 'about:blank',
   ], { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] });
   const pending = new Map(), listeners = new Map(), eventWaiters = new Set();
   let sequence = 0, sessionId, buffer = '', stderr = '', failure, finished = false, closing;
-  let resolveExit;
+  let resolveExit, resolveClosed;
   const exited = new Promise(resolve => { resolveExit = resolve; });
+  const closed = new Promise(resolve => { resolveClosed = resolve; });
   const diagnostic = message => new Error(`${message}\nChrome stderr: ${stderr.trim() || '(empty)'}`);
   const fail = error => {
     failure ||= error;
@@ -28,6 +31,8 @@ export async function launchChrome({ binary = process.env.CHROME_BIN || 'google-
     finished = true; resolveExit();
     fail(diagnostic(`Chrome exited (code=${code}, signal=${signal})`));
   });
+  // exit can precede the final stderr data; close means all stdio has drained.
+  chrome.once('close', () => resolveClosed());
   chrome.stdio[3].on('error', error => fail(diagnostic(`Chrome input pipe: ${error.message}`)));
   chrome.stdio[4].on('error', error => fail(diagnostic(`Chrome output pipe: ${error.message}`)));
   chrome.stdio[4].setEncoding('utf8');
@@ -76,31 +81,44 @@ export async function launchChrome({ binary = process.env.CHROME_BIN || 'google-
     promise.catch(() => {});
     return promise;
   };
-  const waitForExit = async timeoutMs => {
+  const waitFor = async (completion, timeoutMs) => {
     let timer;
-    try { return await Promise.race([exited.then(() => true), new Promise(resolve => { timer = setTimeout(() => resolve(false), timeoutMs); })]); }
+    try { return await Promise.race([completion.then(() => true), new Promise(resolve => { timer = setTimeout(() => resolve(false), timeoutMs); })]); }
     finally { clearTimeout(timer); }
   };
   const close = () => closing ||= (async () => {
     try {
       if (!finished) {
         try { await send('Browser.close', {}, shutdownTimeoutMs); } catch { /* Force termination below if needed. */ }
-        if (!await waitForExit(shutdownTimeoutMs)) chrome.kill('SIGTERM');
-        if (!await waitForExit(shutdownTimeoutMs)) { chrome.kill('SIGKILL'); await exited; }
+        if (!await waitFor(exited, shutdownTimeoutMs)) chrome.kill('SIGTERM');
+        if (!await waitFor(exited, shutdownTimeoutMs)) {
+          chrome.kill('SIGKILL');
+          if (!await waitFor(exited, shutdownTimeoutMs)) throw diagnostic('Chrome did not exit after SIGKILL');
+        }
       }
+      await waitFor(closed, shutdownTimeoutMs);
     } finally {
       fail(diagnostic('Chrome client closed'));
       await rm(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
     }
   })();
+  // Cold Chrome startup on a shared runner can exceed 15 seconds. Give the
+  // entire handshake one bounded budget, rather than a new budget per command.
+  const startupSend = (method, params = {}) => {
+    const remaining = startupTimeoutMs - (performance.now() - startupStartedAt);
+    if (remaining <= 0) return Promise.reject(diagnostic(`Chrome startup timeout: ${method}`));
+    return send(method, params, remaining);
+  };
   try {
-    await send('Browser.getVersion', {}, startupTimeoutMs);
-    const { targetId } = await send('Target.createTarget', { url: 'about:blank' }, startupTimeoutMs);
-    ({ sessionId } = await send('Target.attachToTarget', { targetId, flatten: true }, startupTimeoutMs));
+    await startupSend('Browser.getVersion');
+    const { targetId } = await startupSend('Target.createTarget', { url: 'about:blank' });
+    ({ sessionId } = await startupSend('Target.attachToTarget', { targetId, flatten: true }));
     return { send, on, once, close };
   } catch (error) {
-    await close();
+    const elapsed = Math.round(performance.now() - startupStartedAt);
+    let cleanupError = '';
+    try { await close(); } catch (cleanup) { cleanupError = `\nChrome cleanup failed: ${cleanup.message}`; }
     const latestStderr = stderr.trim() && !error.message.includes(stderr.trim()) ? `\nChrome stderr: ${stderr.trim()}` : '';
-    throw new Error(`${error.message}\nChrome final status: code=${chrome.exitCode}, signal=${chrome.signalCode}${latestStderr}`);
+    throw new Error(`${error.message}\nChrome startup elapsed: ${elapsed}ms (budget ${startupTimeoutMs}ms)\nChrome final status: code=${chrome.exitCode}, signal=${chrome.signalCode}${latestStderr}${cleanupError}`);
   }
 }
