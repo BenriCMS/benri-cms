@@ -7,11 +7,12 @@ import type LayoutCanvas from './LayoutCanvas';
 import type LayersPanel from './LayersPanel';
 import type { Page, LayoutNode } from '../../api/client';
 
-const state = vi.hoisted(() => ({ id: 'existing', demo: null as null | object, navigate: vi.fn(), canvas: null as ComponentProps<typeof LayoutCanvas> | null, layers: null as ComponentProps<typeof LayersPanel> | null, dnd: null as ComponentProps<typeof import('@dnd-kit/core').DndContext> | null, settings: null as null | { data: Record<string, unknown>; onChange: (data: Record<string, unknown>) => void; onDelete?: () => void; onParentSelect?: () => void; onGeneralChange?: (data: Record<string, unknown>) => void; onStructureChange?: (data: Record<string, unknown>) => void } }));
-const api = vi.hoisted(() => ({ get: vi.fn(), create: vi.fn(), update: vi.fn(), plugins: vi.fn(), siteGet: vi.fn(), siteUpdate: vi.fn(), identity: vi.fn(), notFound: vi.fn(), seoSettings: vi.fn() }));
+const state = vi.hoisted(() => ({ id: 'existing', demoCss: '', demo: null as null | object, navigate: vi.fn(), canvas: null as ComponentProps<typeof LayoutCanvas> | null, layers: null as ComponentProps<typeof LayersPanel> | null, dnd: null as ComponentProps<typeof import('@dnd-kit/core').DndContext> | null, settings: null as null | { data: Record<string, unknown>; onChange: (data: Record<string, unknown>) => void; onDelete?: () => void; onParentSelect?: () => void; onGeneralChange?: (data: Record<string, unknown>) => void; onStructureChange?: (data: Record<string, unknown>) => void } }));
+const api = vi.hoisted(() => ({ get: vi.fn(), create: vi.fn(), update: vi.fn(), plugins: vi.fn(), siteGet: vi.fn(), siteUpdate: vi.fn(), identity: vi.fn(), notFound: vi.fn(), seoSettings: vi.fn(), demoPreview: vi.fn() }));
 vi.mock('../../api/client', () => ({ pagesApi: { get: api.get, create: api.create, update: api.update }, pluginsApi: { list: api.plugins }, siteElementsApi: { get: api.siteGet, update: api.siteUpdate }, siteIdentityApi: { get: api.identity }, notFoundPageApi: { get: api.notFound }, seoApi: { getSettings: api.seoSettings } }));
+vi.mock('./pageEditor/demoPreview', () => ({ renderDemoPreview: api.demoPreview }));
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ demo: state.demo }) }));
-vi.mock('../../contexts/ThemeContext', () => ({ useTheme: () => ({ themeColors: {} }) }));
+vi.mock('../../contexts/ThemeContext', () => ({ useTheme: () => ({ themeColors: {}, demoAppearanceCss: state.demoCss }) }));
 vi.mock('../../i18n', async importOriginal => ({ ...await importOriginal<typeof import('../../i18n')>(), useI18n: () => ({ text: (value: string) => value, language: 'en' }) }));
 vi.mock('react-router-dom', () => ({ useParams: () => ({ id: state.id }), useNavigate: () => state.navigate, Link: ({ children }: { children: React.ReactNode }) => <span>{children}</span> }));
 vi.mock('@dnd-kit/core', async importOriginal => ({ ...await importOriginal<typeof import('@dnd-kit/core')>(), DndContext: (props: ComponentProps<typeof import('@dnd-kit/core').DndContext>) => { state.dnd = props; return <>{props.children}</>; } }));
@@ -51,11 +52,12 @@ function shortcut(key: string, options: KeyboardEventInit = {}) { act(() => { wi
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); vi.stubGlobal('alert', vi.fn()); vi.stubGlobal('confirm', vi.fn(() => true));
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  state.id = 'existing'; state.demo = null; state.navigate.mockReset(); state.canvas = null; state.layers = null; state.settings = null;
+  state.id = 'existing'; state.demoCss = ''; state.demo = null; state.navigate.mockReset(); state.canvas = null; state.layers = null; state.settings = null;
   page = { id: 'existing', path: '/about', layout: { title: 'About', root: initialRoot() } };
   api.get.mockReset().mockImplementation(async () => page); api.create.mockReset().mockResolvedValue(undefined); api.update.mockReset().mockResolvedValue(undefined);
   api.plugins.mockReset().mockResolvedValue([{ id: 'raw-html', name: 'Custom HTML', schema: { type: 'object', properties: { html: { type: 'string' } } } }]);
   api.siteGet.mockReset().mockResolvedValue({ navigation: { brand_name: 'Site' }, footer: { copyright: 'Saved' } }); api.siteUpdate.mockReset().mockResolvedValue(undefined); api.seoSettings.mockReset().mockResolvedValue({ site_name: 'Example site', title_template: '{title}', default_description: 'Default description' }); api.identity.mockResolvedValue({ title: 'Site' }); api.notFound.mockResolvedValue({ page_id: null });
+  api.demoPreview.mockReset().mockResolvedValue('<!doctype html><html><head><title>Preview</title></head><body><p>Unsaved</p></body></html>');
   host = document.createElement('div'); document.body.append(host); root = createRoot(host);
 });
 afterEach(() => { act(() => root.unmount()); host.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
@@ -105,8 +107,19 @@ describe('PageEditor persistence', () => {
   it('does not open a preview after a failed save', async () => {
     await mount(); api.update.mockRejectedValue(new Error('offline')); await click('👁️ Preview'); expect(host.querySelector('iframe')).toBeNull();
   });
+  it('includes the local demo palette in the unsaved popup without saving', async () => {
+    state.demo = {}; state.demoCss = ':root { --theme-primary: #123abc; }';
+    await mount(); await click('👁️ Preview');
+    expect(api.update).not.toHaveBeenCalled();
+    expect(api.demoPreview).toHaveBeenCalledWith(expect.objectContaining({ page_id: 'existing', path: '/about' }));
+    const html = host.querySelector('iframe')!.getAttribute('srcdoc')!;
+    const preview = new DOMParser().parseFromString(html, 'text/html');
+    expect(preview.head.querySelector('style')?.textContent).toContain('--theme-primary: #123abc');
+    expect(preview.body.textContent).toContain('Unsaved');
+  });
   it('disables saving in the demo and guards keyboard save too', async () => {
     state.demo = {}; await mount(); expect(button('Save Page').disabled).toBe(true); shortcut('s', { ctrlKey: true }); expect(api.update).not.toHaveBeenCalled();
+    expect(host.querySelector('[aria-label="Site appearance settings"]')).not.toBeNull();
   });
 });
 

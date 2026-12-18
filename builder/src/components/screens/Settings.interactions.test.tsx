@@ -4,11 +4,13 @@ import { createRoot, Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Settings from './Settings';
 import LegacySettings from '../Settings';
+import { DemoModeContext } from '../../contexts/DemoModeContext';
 import { themesApi } from '../../api/client';
 
 const refreshTheme = vi.fn();
+const setDemoAppearance = vi.fn();
 vi.mock('../../contexts/AdminPreferencesContext', () => ({ useAdminPreferences: () => ({ preferences: { language: 'en' } }) }));
-vi.mock('../../contexts/ThemeContext', () => ({ useTheme: () => ({ refreshTheme }) }));
+vi.mock('../../contexts/ThemeContext', () => ({ useTheme: () => ({ refreshTheme, setDemoAppearance }) }));
 vi.mock('./SettingsTabs', () => ({ default: () => null }));
 vi.mock('./WebsiteIdentitySettings', () => ({ default: () => null }));
 vi.mock('./NotFoundPageSettings', () => ({ default: () => null }));
@@ -30,7 +32,7 @@ beforeEach(() => {
   vi.spyOn(themesApi, 'putSiteDateDisplay').mockResolvedValue({ ok: true, date_display: config.date_display });
   vi.spyOn(window, 'alert').mockImplementation(() => {});
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  refreshTheme.mockReset();
+  refreshTheme.mockReset(); setDemoAppearance.mockReset();
 });
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.useRealTimers(); vi.restoreAllMocks(); });
 function query<T extends Element = HTMLElement>(selector: string): T { const item = container.querySelector<T>(selector); expect(item, selector).not.toBeNull(); return item!; }
@@ -130,5 +132,24 @@ describe('embedded website appearance', () => {
     await input(query<HTMLInputElement>('[aria-label="Primary"]'), '#654321');
     await act(async () => root.render(<div>Closed</div>)); await flushColor();
     expect(themesApi.putThemeColors).not.toHaveBeenCalled();
+  });
+});
+
+describe('demo appearance', () => {
+  it('previews theme, palette and font choices locally without writing configuration', async () => {
+    vi.spyOn(themesApi, 'getCss').mockResolvedValue(':root { --theme-background: #111111; }');
+    await act(async () => root.render(<DemoModeContext.Provider value><Settings embedded /></DemoModeContext.Provider>));
+    expect(container.querySelector('.editor-advanced-toggle')).toBeNull();
+    await click(button('Activate'));
+    expect(themesApi.getCss).toHaveBeenCalledWith('dark');
+    expect(setDemoAppearance).toHaveBeenCalledWith(expect.objectContaining({ id: 'dark' }), expect.stringContaining('#111111'));
+    expect(themesApi.activate).not.toHaveBeenCalled();
+    await input(query<HTMLInputElement>('[aria-label="Primary"]'), '#654321');
+    expect(setDemoAppearance).toHaveBeenLastCalledWith(expect.objectContaining({ colors: expect.objectContaining({ primary: '#654321', secondary: '#abcdef' }) }));
+    expect(themesApi.putThemeColors).not.toHaveBeenCalled();
+    await click(query('.site-font-dropdown-trigger'));
+    await click(container.querySelectorAll('.site-font-option')[1]);
+    expect(setDemoAppearance).toHaveBeenLastCalledWith(expect.objectContaining({ site_font: 'figtree' }));
+    expect(themesApi.putThemeSiteFont).not.toHaveBeenCalled();
   });
 });

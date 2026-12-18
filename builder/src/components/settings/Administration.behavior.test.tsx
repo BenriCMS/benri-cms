@@ -8,7 +8,7 @@ import AuditLogSettings from './AuditLogSettings';
 import EmailDeliverySettings from './EmailDeliverySettings';
 import AdminSettings from '../screens/AdminSettings';
 import { authApi } from '../../api/auth';
-const state = vi.hoisted(() => ({ user: { role: 'admin' }, logoutAllDevices: vi.fn(), updatePreferences: vi.fn(), preferences: { language: 'en', colorMode: 'system', dateFormat: 'system', timezone: 'UTC' }, resolvedColorMode: 'dark' }));
+const state = vi.hoisted(() => ({ user: { role: 'admin' }, demo: null as null | object, logoutAllDevices: vi.fn(), updatePreferences: vi.fn(), preferences: { language: 'en', colorMode: 'system', dateFormat: 'system', timezone: 'UTC' }, resolvedColorMode: 'dark' }));
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => state }));
 vi.mock('../../contexts/AdminPreferencesContext', () => ({ useAdminPreferences: () => state }));
 vi.mock('../../i18n', () => ({ useI18n: () => ({ language: 'en', text: (s: string, values?: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, key) => values?.[key] || key) }) }));
@@ -16,7 +16,7 @@ vi.mock('./UserManagement', () => ({ default: () => <div>Users panel fixture</di
 vi.mock('../../api/auth', () => ({ authApi: { listSessions: vi.fn(), changePassword: vi.fn(), revokeSession: vi.fn(), auditLog: vi.fn(), mailStatus: vi.fn(), sendTestEmail: vi.fn() } }));
 let root: Root; let host: HTMLDivElement;
 beforeEach(() => {
- vi.resetAllMocks(); vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); state.user = { role: 'admin' }; state.resolvedColorMode = 'dark';
+ vi.resetAllMocks(); vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true); state.user = { role: 'admin' }; state.demo = null; state.resolvedColorMode = 'dark';
  vi.mocked(authApi.listSessions).mockResolvedValue([]); vi.mocked(authApi.auditLog).mockResolvedValue([]);
  vi.mocked(authApi.mailStatus).mockResolvedValue({ configured: true, transport: 'smtp', automatic_delivery: true, from: 'cms@example.test' } as any);
  vi.mocked(authApi.sendTestEmail).mockResolvedValue({ sent_to: 'admin@example.test' } as any);
@@ -96,3 +96,15 @@ it('uses fallback timezones and denies editors the users section', async () => {
  state.user = { role: 'editor' }; state.resolvedColorMode = 'light'; vi.spyOn(Intl as any, 'supportedValuesOf').mockImplementation(() => { throw new Error('unsupported'); });
  await mount(AdminSettings, '/?section=users'); expect(host.textContent).not.toContain('Users panel fixture'); expect(host.textContent).toContain('Your preferences'); expect([...host.querySelectorAll('option')].some(e => e.value === 'Europe/Warsaw')).toBe(true);
 });
+
+for (const section of ['users', 'security', 'preferences']) {
+ it(`keeps demo ${section} links in browser-local preferences`, async () => {
+  state.demo = {}; await mount(AdminSettings, '/?section=' + section);
+  expect(host.textContent).toContain('Your preferences');
+  expect(host.textContent).not.toContain('Users panel fixture');
+  expect(host.querySelector('aside')!.textContent).not.toContain('Security');
+  expect(host.querySelector('aside')!.textContent).not.toContain('User accounts');
+  expect(authApi.listSessions).not.toHaveBeenCalled();
+  await click('Dark'); expect(state.updatePreferences).toHaveBeenCalledWith({ colorMode: 'dark' });
+ });
+}

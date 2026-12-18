@@ -1,7 +1,7 @@
 import { ActionButton, Input, NativeSelect } from '../ui/primitives';
 import { themePreviewLabels } from '../../utils/themePreviewLabels';
 import { useI18n } from '../../i18n';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
   SiteFontFamily,
   SiteDateDisplay,
@@ -12,6 +12,7 @@ import {
   themesApi,
   type SiteIdentity,
 } from '../../api/client';
+import { DemoModeContext } from '../../contexts/DemoModeContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import {
   installFontCatalogLink,
@@ -59,6 +60,7 @@ export default function Settings({
   onIdentityChange,
 }: SettingsProps) {
   const { text } = useI18n();
+  const isDemo = useContext(DemoModeContext);
   const [themes, setThemes] = useState<Theme[]>([]);
   const [activeThemeId, setActiveThemeId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -82,12 +84,14 @@ export default function Settings({
   const [dateSaving, setDateSaving] = useState(false);
   const [appearanceError, setAppearanceError] = useState<string | null>(null);
   const colorSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const { refreshTheme } = useTheme();
+  const { refreshTheme, demoAppearance, setDemoAppearance } = useTheme();
+  const demoAppearanceRef = useRef(demoAppearance);
+  demoAppearanceRef.current = demoAppearance;
 
   const loadThemeConfig = useCallback(async () => {
     try {
       setAppearanceLoading(true);
-      const config = await themesApi.getActiveConfig();
+      const config = isDemo && demoAppearance ? demoAppearance.config : await themesApi.getActiveConfig();
       setThemeConfig(config);
       setColorDraft(config.colors);
       setFontDraft(config.site_font ?? null);
@@ -104,19 +108,19 @@ export default function Settings({
     } finally {
       setAppearanceLoading(false);
     }
-  }, []);
+  }, [isDemo, demoAppearance]);
 
   const loadThemes = useCallback(async () => {
     try {
       const data: ThemeListResponse = await themesApi.list();
       setThemes(data.themes);
-      setActiveThemeId(data.active_theme_id);
+      setActiveThemeId(isDemo && demoAppearanceRef.current ? demoAppearanceRef.current.config.id : data.active_theme_id);
     } catch (error) {
       console.error('Failed to load themes:', error);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isDemo]);
 
   useEffect(() => {
     loadThemes();
@@ -143,6 +147,14 @@ export default function Settings({
     if (themeId === activeThemeId) return;
     try {
       setActivating(themeId);
+      if (isDemo) {
+        const theme = themes.find(item => item.id === themeId);
+        if (!theme) return;
+        const css = await themesApi.getCss(themeId);
+        setDemoAppearance({ ...themeConfig, ...theme, theme_source_colors: theme.colors, overrides: null }, css);
+        setActiveThemeId(themeId);
+        return;
+      }
       await themesApi.activate(themeId);
       setActiveThemeId(themeId);
       await refreshTheme();
@@ -156,6 +168,12 @@ export default function Settings({
   };
 
   const handleColorChange = (key: keyof ThemeColors, value: string) => {
+    if (isDemo && themeConfig) {
+      const colors = { ...colorDraft, [key]: value };
+      setColorDraft(colors);
+      setDemoAppearance({ ...themeConfig, colors });
+      return;
+    }
     setColorDraft((draft) => {
       const nextDraft = { ...draft, [key]: value };
 
@@ -180,6 +198,10 @@ export default function Settings({
   const handleSelectFont = async (font: SiteFontFamily) => {
     setFontDraft(font);
     setFontDropdownOpen(false);
+    if (isDemo && themeConfig) {
+      setDemoAppearance({ ...themeConfig, site_font: font });
+      return;
+    }
     try {
       setFontSaving(true);
       setAppearanceError(null);
@@ -261,14 +283,14 @@ export default function Settings({
         </>
       )}
 
-      <WebsiteIdentitySettings onSaved={onIdentityChange} />
-      <NotFoundPageSettings />
+      {!isDemo && <WebsiteIdentitySettings onSaved={onIdentityChange} />}
+      {!isDemo && <NotFoundPageSettings />}
 
-      <AdvancedToggle
+      {!isDemo && <AdvancedToggle
         isSelected={showAdvancedSettings}
         onChange={setShowAdvancedSettings}
         controls="site-appearance-settings-panel"
-      />
+      />}
 
       <div id="site-appearance-settings-panel">
         <>
@@ -360,11 +382,11 @@ export default function Settings({
           <div className="settings-section" hidden={showAdvancedSettings}>
             <div className="settings-section-header">
               <h3>{text('Site colors')}</h3>
-              <p className="settings-section-description">
+              {!isDemo && <p className="settings-section-description">
                 {text(
                   'Changing site colors replaces existing element colors across the website. You can customize individual elements afterward.'
                 )}
-              </p>
+              </p>}
             </div>
             {appearanceLoading ? (
               <p className="settings-muted">{text('Loading colors…')}</p>

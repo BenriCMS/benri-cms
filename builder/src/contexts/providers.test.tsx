@@ -135,3 +135,22 @@ it('allows standalone shared controls to request an empty optional theme', async
   expect(theme.isLoading).toBe(false);
   expect(themesApi.getActiveConfig).not.toHaveBeenCalled();
 });
+
+it('keeps demo appearance across editor remounts, applies colors and fonts, and discards it with the provider', async () => {
+  await act(async () => root.render(<ThemeProvider><ThemeProbe /></ThemeProvider>));
+  await act(async () => theme.setDemoAppearance({ id: 'dark', name: 'Dark', colors: { primary: '#abcdef' }, fonts: {}, site_font: 'figtree' }, ':root { --theme-background: #111111; }'));
+  expect(theme.themeColors.primary).toBe('#abcdef');
+  expect(theme.demoAppearanceCss).toContain('--theme-background: #111111');
+  expect(theme.demoAppearanceCss).toContain('--theme-primary: #abcdef');
+  expect(theme.demoAppearanceCss).toContain("--theme-font-body: 'Figtree'");
+  const revision = theme.themeRevision;
+  await act(async () => theme.setDemoAppearance({ ...theme.demoAppearance!.config, colors: { primary: '#123abc' } }));
+  expect(theme.themeRevision).toBe(revision);
+  expect(theme.demoAppearanceCss).toContain('--theme-background: #111111');
+  await act(async () => root.render(<ThemeProvider><div /><ThemeProbe /></ThemeProvider>));
+  expect(theme.themeColors.primary).toBe('#123abc');
+  await act(async () => root.render(<div />));
+  await act(async () => root.render(<ThemeProvider><ThemeProbe /></ThemeProvider>));
+  expect(theme.demoAppearance).toBeUndefined();
+  expect(theme.themeColors.primary).toBe('#123456');
+});

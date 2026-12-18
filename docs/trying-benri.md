@@ -50,10 +50,9 @@ window matches the full session lifetime, so an idle session remains valid until
 its absolute expiry or revocation. Temporary demo workspace expiry still applies.
 Regular installations retain their configured inactivity timeout.
 
-The demo disables **Add user** and invitation links. The server also rejects
-account creation and reissuing invitations, so visitors cannot add real users or
-send invitation emails. Existing users remain visible; regular installations
-keep user management.
+Demo admin settings hides user management. The server also rejects account
+creation and reissuing invitations, so visitors cannot add real users or send
+invitation emails. Regular installations keep user management.
 
 The app binds only to loopback and accepts the configured local Host/Origin.
 It is for a trusted local workstation. Do not proxy it onto a public domain.
@@ -217,3 +216,23 @@ origin, hardened provisioning workers, storage quotas, abuse controls and a
 production identity/recovery design. Account claiming, payments, export and
 paid publication are separate launch-plan work. Self-hosted CMS startup and
 ordinary editing remain independent of this app.
+
+## Demo appearance controls
+
+The page editor sidebar keeps theme palettes, site colors and catalogue fonts
+available in demo mode. These choices update the canvas and popup preview in
+browser memory, survive navigation inside Builder and reset on refresh. They do
+not write site configuration. Custom font uploads and other site administration
+are hidden from the demo appearance panel.
+
+Admin settings keeps light/dark/system appearance, language and regional
+preferences available. These preferences stay in browser storage, separately
+from website appearance. Demo admin settings shows preferences even when a URL
+requests the users or security section; those panels are hidden.
+
+Run `node builder/scripts/demo-appearance-browser-e2e.mjs` for an isolated Chrome
+check using real Builder components and mocked APIs. It verifies computed theme
+colors, a custom color, font selection and navigation dark/light appearance
+without configuration writes. This fixture does not verify a deployed demo or
+saved page. The live trial browser check above also checks appearance controls
+and admin light/dark preferences when a rebuilt trial runtime is available.

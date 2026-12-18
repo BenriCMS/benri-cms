@@ -262,7 +262,7 @@ export default function PageEditor() {
   const isDemo = demo !== null;
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { themeColors } = useTheme();
+  const { themeColors, demoAppearanceCss } = useTheme();
 
   const [page, setPage] = useState<{ id: string; path: string } | null>(null);
   const [isNotFoundPage, setIsNotFoundPage] = useState(false);
@@ -1631,7 +1631,13 @@ export default function PageEditor() {
           layout: { ...layout, title: pageTitle || undefined },
           site_elements: { ...elements, navigation: navigationWithAppearanceFallback(elements.navigation, layout.appearance) },
         });
-        setDemoPreviewHtml(html);
+        const previewDocument = new DOMParser().parseFromString(html, 'text/html');
+        if (demoAppearanceCss) {
+          const style = previewDocument.createElement('style');
+          style.textContent = demoAppearanceCss;
+          previewDocument.head.append(style);
+        }
+        setDemoPreviewHtml('<!doctype html>' + previewDocument.documentElement.outerHTML);
         setPreviewOpen(true);
       } catch {
         alert(text('Could not open the preview. Please try again.'));

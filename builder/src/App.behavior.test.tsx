@@ -1,9 +1,10 @@
 // @vitest-environment happy-dom
-import { act, type ReactNode } from 'react';
+import { act, useContext, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import App from './App';
-const auth = vi.hoisted(() => ({ user: null as null | { role: string }, loading: false, initializationError: null as string | null, retryInitialization: vi.fn() }));
+import { DemoModeContext } from './contexts/DemoModeContext';
+const auth = vi.hoisted(() => ({ user: null as null | { role: string }, demo: null as null | object, loading: false, initializationError: null as string | null, retryInitialization: vi.fn() }));
 vi.mock('./i18n', () => ({ useI18n: () => ({ text: (s: string) => s }) }));
 vi.mock('./contexts/AuthContext', () => ({ useAuth: () => auth, AuthProvider: ({ children }: { children: ReactNode }) => children }));
 vi.mock('./contexts/ThemeContext', () => ({ ThemeProvider: ({ children }: { children: ReactNode }) => children }));
@@ -21,13 +22,13 @@ vi.mock('./components/screens/MediaLibrary', () => ({ default: () => <h1>Media s
 vi.mock('./components/screens/Plugins', () => ({ default: () => <h1>Plugins screen</h1> }));
 vi.mock('./components/screens/CookieConsentSettings', () => ({ default: () => <h1>Cookies screen</h1> }));
 vi.mock('./components/screens/SeoSettings', () => ({ default: () => <h1>SEO screen</h1> }));
-vi.mock('./components/screens/Settings', () => ({ default: () => <h1>Site settings screen</h1> }));
+vi.mock('./components/screens/Settings', () => ({ default: () => <h1 data-demo={String(useContext(DemoModeContext))}>Site settings screen</h1> }));
 vi.mock('./components/screens/AdminSettings', () => ({ default: () => <h1>Admin settings screen</h1> }));
 vi.mock('./components/screens/Support', () => ({ default: () => <h1>Support screen</h1> }));
 let root: Root; let host: HTMLDivElement;
 beforeEach(() => {
  vi.clearAllMocks(); vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
- auth.user = { role: 'admin' }; auth.loading = false; auth.initializationError = null;
+ auth.demo = null; auth.user = { role: 'admin' }; auth.loading = false; auth.initializationError = null;
  host = document.createElement('div'); document.body.append(host); root = createRoot(host);
 });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
@@ -51,4 +52,9 @@ it('redirects editors to personal settings and manages mobile navigation state',
  const open = host.querySelector<HTMLButtonElement>('[aria-label="Open navigation"]')!;
  expect(open.getAttribute('aria-expanded')).toBe('false'); await act(async () => open.click()); expect(host.querySelector('aside')!.getAttribute('data-open')).toBe('true');
  await act(async () => host.querySelector<HTMLButtonElement>('aside button')!.click()); expect(open.getAttribute('aria-expanded')).toBe('false');
+});
+
+it('provides demo mode to appearance controls while retaining the settings routes', async () => {
+ auth.demo = {}; await mount('/settings/site');
+ expect(host.querySelector('h1')?.dataset.demo).toBe('true');
 });

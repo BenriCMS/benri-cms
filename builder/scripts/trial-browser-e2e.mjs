@@ -168,14 +168,19 @@ try {
   await screenshot(join(options.artifacts,'demo-editor-mobile.png'));
   assert.equal(await evaluate('document.documentElement.scrollWidth>document.documentElement.clientWidth+2'),false);
 
-  stage='admin settings and return link';
+  stage='demo appearance and admin preferences';
+  await evaluate('document.querySelector(".page-editor-sidebar-icon-button").click()');
+  await waitFor('document.querySelector(".settings--embedded .site-palette-row")','The demo exposes theme, colors and font controls');
+  await screenshot(join(options.artifacts,'demo-appearance-controls.png'));
   await navigate(new URL(editorUrl).origin+'/admin/settings/admin?section=users');
-  await waitFor('document.querySelector(".user-table")','Demo user accounts load');
-  const addUserLabel=options.language==='pl'?'Dodaj użytkownika':'Add user';
-  assert.ok(await evaluate(`[...document.querySelectorAll('.user-management-header button')].some(button=>button.textContent.trim()===${JSON.stringify(addUserLabel)}&&button.disabled)`),'Add user is disabled in the demo');
-  assert.ok(await evaluate('!!document.querySelector("#demo-user-invitations-notice")'),'The demo explains why invitations are unavailable');
-  await evaluate('document.querySelector(".user-management-header button").click()');
-  assert.equal(await evaluate('!!document.querySelector(".user-dialog")'),false,'The disabled action cannot open account creation');
+  await waitFor('document.querySelector(".admin-choice-grid")','Demo admin settings show browser-local preferences');
+  assert.equal(await evaluate('document.querySelectorAll(".admin-settings-navigation button").length'),1);
+  assert.equal(await evaluate('!!document.querySelector(".user-table")'),false);
+  await evaluate('document.querySelector(".admin-theme-preview--dark").closest("button").click()');
+  await waitFor('document.documentElement.dataset.adminTheme === "dark"','Dark admin mode applies');
+  await screenshot(join(options.artifacts,'demo-admin-dark.png'));
+  await evaluate('document.querySelector(".admin-theme-preview--light").closest("button").click()');
+  await waitFor('document.documentElement.dataset.adminTheme === "light"','Light admin mode applies');
   const usersBefore=await api('/api/auth/users');
   for (const [path,body] of [
     ['/api/auth/users',{email:'qa+blocked-user@benri.invalid',role:'editor'}],
@@ -184,7 +189,7 @@ try {
     assert.equal(await evaluate(`(async()=>{const r=await fetch(${JSON.stringify(path)},{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':${JSON.stringify(csrfToken)}},body:JSON.stringify(${JSON.stringify(body)})});return r.status;})()`),403,'The demo backend rejects account creation and invitations');
   }
   assert.deepEqual(await api('/api/auth/users'),usersBefore,'Blocked invitations leave the user list unchanged');
-  await screenshot(join(options.artifacts,'demo-user-accounts.png'));
+  await screenshot(join(options.artifacts,'demo-admin-preferences.png'));
   await navigate(new URL(editorUrl).origin+'/admin/settings/admin?section=audit');
   await waitFor('document.querySelector(".admin-settings-page")','Admin Settings loads');
   assert.equal(await evaluate('/Audit log|Dziennik audytu|SMTP|Email delivery|Dostarczanie e-mail/.test(document.querySelector(".admin-settings-page").textContent)'),false);
@@ -193,7 +198,7 @@ try {
   assert.equal(await evaluate('!!document.querySelector(".email-delivery-settings,.audit-log-settings")'),false);
   await evaluate('document.querySelector(".demo-notice a").click()');
   await waitFor(`location.origin==='http://benri.localhost:8180' && document.querySelector('.hero')`,'Back to BenriCMS opens the product website');
-  console.log(`Demo ${options.language}: Cloud launch signup, disabled Save, demo notice, unsaved popup preview, API save denial, disabled user creation/invitations, discarded edits and Back to BenriCMS passed. Artifacts: ${options.artifacts}`);
+  console.log(`Demo ${options.language}: Cloud launch signup, disabled Save, demo notice, unsaved popup preview, API save denial, page appearance controls, admin light/dark mode, API user/invitation protection, discarded edits and Back to BenriCMS passed. Artifacts: ${options.artifacts}`);
 } catch(error) {
   console.error(`Demo acceptance failed during ${stage}: ${error.message}`);
   process.exitCode=1;

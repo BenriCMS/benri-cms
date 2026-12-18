@@ -6,7 +6,9 @@ import { captureFeatureGridEditingSession } from './pageEditor/featureGridEditin
 import { getDefaultsFromSchema } from './pageEditor/schemaUtils';
 import { translateSampleText } from '../../utils/sampleContent';
 import { getPluginLabel, useI18n } from '../../i18n';
-import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useLayoutEffect } from 'react';
+import darkTheme from '../../../../themes/dark-theme/theme.json';
+import defaultTheme from '../../../../themes/default/theme.json';
 import {
   SortableContext,
   verticalListSortingStrategy,
@@ -565,6 +567,14 @@ interface LayoutCanvasProps {
   ) => void;
 }
 
+const CanvasAppearanceContext = createContext('');
+// Match Core's fallback_dark_colors inheritance and APPEARANCE_CSS aliases.
+const canvasDarkColors = { ...defaultTheme.colors, ...darkTheme.colors };
+const canvasDarkAliases = '--cms-dark-surface:var(--theme-surface);' +
+  '--cms-dark-surface-elevated:var(--theme-surface-elevated);' +
+  '--cms-dark-text:var(--theme-text);--cms-dark-border:var(--theme-border);' +
+  '--cms-primary-foreground:var(--theme-background);';
+
 export default function LayoutCanvas({
   root,
   plugins,
@@ -594,6 +604,21 @@ export default function LayoutCanvas({
   onGalleryElementSelect,
 }: LayoutCanvasProps) {
   const { language } = useI18n();
+  const navigationBlock = root.type === 'container'
+    ? root.children.find(child => child.type === 'block' && child.plugin === 'nav-bar')
+    : undefined;
+  const appearance = { ...(navigationBlock?.type === 'block' ? navigationBlock.data : {}), ...siteNavigationData }.appearance;
+  const [systemDark, setSystemDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches);
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const update = (event: MediaQueryListEvent) => setSystemDark(event.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+  const dark = appearance?.enabled && (appearance.default_mode === 'dark' ||
+    (appearance.default_mode !== 'light' && systemDark));
+  const darkCss = dark ? ':root {' + Object.entries(canvasDarkColors)
+    .map(([key, color]) => `--theme-${key.replace(/_/g, '-')}:${color};`).join('') + canvasDarkAliases + '}' : '';
   const hasNavigationBlock =
     root.type === 'container' &&
     root.children.some(
@@ -612,7 +637,9 @@ export default function LayoutCanvas({
     !hideFooter && !hasFooterBlock && Boolean(footerPlugin);
 
   return (
+    <CanvasAppearanceContext.Provider value={darkCss}>
     <div
+      style={dark ? { backgroundColor: darkTheme.colors.background } : undefined}
       className={`layout-canvas ${isEditingEnabled ? 'layout-canvas--editing' : 'layout-canvas--preview'}`}
     >
       {showsGlobalNavigation && navPlugin && (
@@ -710,6 +737,7 @@ export default function LayoutCanvas({
         </div>
       )}
     </div>
+    </CanvasAppearanceContext.Provider>
   );
 }
 
@@ -2388,7 +2416,8 @@ function BlockContentRenderer({
 }: BlockContentRendererProps) {
   const { text, language } = useI18n();
   const { resolvedColorMode } = useAdminPreferences();
-  const { themeRevision } = useTheme();
+  const { themeRevision, demoAppearanceCss } = useTheme();
+  const canvasAppearanceCss = useContext(CanvasAppearanceContext);
   const [html, setHtml] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -2626,8 +2655,9 @@ function BlockContentRenderer({
     // Extract font imports from page CSS and add them to the main document
     // (fonts need to be loaded at document level to work in shadow DOM)
     const fontImportRegex = /@import\s+url\([^)]+\);?/g;
-    const fontImports = pagePluginCss.match(fontImportRegex) || [];
-    let cssWithoutImports = pagePluginCss.replace(fontImportRegex, '');
+    const combinedCss = pagePluginCss + (demoAppearanceCss || '') + canvasAppearanceCss;
+    const fontImports = combinedCss.match(fontImportRegex) || [];
+    let cssWithoutImports = combinedCss.replace(fontImportRegex, '');
 
     // CRITICAL: Replace document-level selectors with :host for Shadow DOM compatibility
     // CSS custom properties and styles defined on html/body/:root won't work in Shadow DOM
@@ -6466,7 +6496,7 @@ function BlockContentRenderer({
       featureGridInlineEditCleanup();
       buttonInlineEditCleanup.forEach((cleanup) => cleanup());
     };
-  }, [html, pagePluginCss, isEditingEnabled, selected, block.id, block.plugin, galleryEditorTarget, text]);
+  }, [html, pagePluginCss, demoAppearanceCss, canvasAppearanceCss, isEditingEnabled, selected, block.id, block.plugin, galleryEditorTarget, text]);
 
   if (loading) {
     return (
