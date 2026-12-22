@@ -70,6 +70,12 @@ the public page: use the sun/moon toggle to change between light and dark.
 Visitors' browsers remember their choices. Remove the navigation
 element to hide it. Check custom colors in both appearances.
 
+When the navigation includes this switch, solid-color controls in the sidebar
+show **Light / Dark** tabs. Choose a tab to preview that appearance. In Dark,
+use the theme colors, choose a custom dark color, or keep the light color.
+Light and dark choices are saved separately. Removing the switch hides these
+controls and keeps the saved dark choices for when you add it again.
+
 ## Reuse a section
 
 Select a section in the canvas or element tree. **Duplicate section** inserts an
