@@ -214,4 +214,7 @@ Dark overrides are stored with their owning component/item in `_dark_colors`,
 and are projected into render-only CSS for both native and WASM components.
 Explicit light colors use `light-dark()`; uncolored fields retain their original
 light styling through CSS variable fallbacks and `revert-layer`. These features
-require a modern browser.
+require a modern browser. Missing dark metadata is shown as
+**Existing appearance behavior**, distinct from explicitly choosing **Keep light
+color**; viewing the controls does not create an override. For older-version
+writer limitations, see [rollback guidance](self-hosted-alpha.md#backup-and-restore-boundary).

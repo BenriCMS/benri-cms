@@ -323,6 +323,17 @@ alone does not restore uploaded files. Application rollback may require
 restoring both pre-update backups; checking out older code does not reverse
 schema migrations.
 
+Section appearance overrides also require a compatible content writer. After
+saving `_dark_colors`, older Builders can discard those choices when editing
+comparison options/values or additional navigation buttons. Deploy matching
+Builder and Core versions; do not treat an older Builder as a compatible writer.
+To roll back both applications, stop administrative writes and restore the
+coordinated pre-update database/uploads backup. To retain newer content, keep a
+compatible writer available or block mutating `/api/` requests at ingress,
+including direct origin access, until the compatible Builder is restored.
+The older Core does not enforce this restriction itself. A source checkout or
+public-page smoke test alone does not establish safe writable rollback.
+
 The Caddy volumes contain certificates and state but are not content backups;
 Caddy can recreate them when DNS and ports are correct.
 
