@@ -133,3 +133,37 @@ fn dark_only_overrides_preserve_missing_empty_auto_and_keep_light_semantics() {
         assert_eq!(kept, value);
     }
 }
+
+#[test]
+fn dark_metadata_cannot_replace_renderer_cells_or_non_color_fields() {
+    let mut data = json!({
+        "_cell_html":["<section>Rendered child</section>"],
+        "title":"", "columns":3, "text_color":["not a color"],
+        "_dark_colors":{"_cell_html":"#123456", "title":"#123456", "columns":"#123456", "text_color":"#123456", "invented":"#123456"}
+    });
+    let original = data.clone();
+    apply_dark_colors(&mut data);
+    for key in ["_cell_html", "title", "columns", "text_color"] {
+        assert_eq!(data[key], original[key], "{key}");
+    }
+    assert!(data.get("invented").is_none());
+}
+
+#[test]
+fn component_projection_respects_schema_and_explicit_color_controls() {
+    let schema = json!({"properties":{
+        "header_background":{"type":"string"}, "text_color":{"type":"string","enum":["auto","light"]},
+        "colorful_count":{"type":"number"},
+        "items":{"type":"array","items":{"properties":{"foreground":{"type":"string"}}}}
+    }});
+    let ui = json!({"fields":{"header_background":{"type":"color"},"items":{"itemFields":{"foreground":{"type":"color"}}}}});
+    let mut data = json!({"header_background":"", "text_color":"auto", "colorful_count":5,
+        "_dark_colors":{"header_background":"#123456","text_color":"#123456","colorful_count":"#123456","invented_color":"#123456"},
+        "items":[{"foreground":"#abcdef","_dark_colors":{"foreground":"#123456"}}]});
+    apply_component_dark_colors(&mut data, &schema, &ui);
+    assert!(data["header_background"].as_str().unwrap().contains("#123456"));
+    assert_eq!(data["text_color"], "auto");
+    assert_eq!(data["colorful_count"], 5);
+    assert!(data.get("invented_color").is_none());
+    assert_eq!(data["items"][0]["foreground"], "light-dark(#abcdef, #123456)");
+}

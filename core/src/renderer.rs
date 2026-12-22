@@ -1247,7 +1247,7 @@ impl Renderer {
             current_time,
         };
 
-        crate::site_appearance::apply_dark_colors(&mut data);
+        crate::site_appearance::apply_component_dark_colors(&mut data, &plugin.schema, &plugin.ui_config);
 
         // Render block based on plugin type
         let engine = self.plugin_registry.engine();

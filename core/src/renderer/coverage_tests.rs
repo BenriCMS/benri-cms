@@ -308,3 +308,52 @@ async fn dark_colors_reach_native_renderer_without_mutating_saved_content() {
     assert!(!html.contains("color-scheme:dark"));
     assert_eq!(fixture.content.0, saved);
 }
+
+#[tokio::test]
+#[ignore = "requires built Content Grid WASM artifact"]
+async fn appearance_metadata_cannot_replace_rendered_content_grid_children() {
+    let saved = json!({"root":{"id":"root","type":"container","flex":{},"children":[{
+        "id":"grid","type":"block","plugin":"content-grid",
+        "data":{"columns":"2","_dark_colors":{"_cell_html":"#123456"}},
+        "children":[{"id":"child","type":"block","plugin":"text-block","data":{"content":"Preserved rendered child"}}]
+    }]}});
+    let fixture = Fixture::new(saved.clone()).await;
+    let source = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../plugins/content-grid");
+    let manifest: Value = serde_json::from_slice(&std::fs::read(source.join("plugin.json")).unwrap()).unwrap();
+    let destination = fixture.directory.join("content-grid");
+    std::fs::create_dir_all(&destination).unwrap();
+    for name in ["plugin.json", manifest["wasm"].as_str().unwrap()] {
+        std::fs::copy(source.join(name), destination.join(name)).unwrap();
+    }
+    fixture.plugins.load_plugins().await.unwrap();
+    let html = fixture.renderer.render_page("fixture", HashMap::new(), HashMap::new(), false).await.unwrap();
+    assert!(html.contains("Preserved rendered child"));
+    assert_eq!(fixture.content.0, saved);
+}
+
+#[tokio::test]
+#[ignore = "requires built FAQ and Data Table WASM artifacts"]
+async fn projected_colors_reach_real_faq_and_comparison_headings() {
+    let saved = json!({"root":{"id":"root","type":"container","flex":{},"children":[
+        {"id":"faq","type":"block","plugin":"faq","data":{"question_color":"","_dark_colors":{"question_color":"#abcdef"},"items":[{"question":"Question","answer":"Answer"}]}},
+        {"id":"comparison","type":"block","plugin":"data-table","data":{"plans":[{"name":"Styled option"}],"heading_styles":{"option_name":{"color":"#112233","_dark_colors":{"color":"#abcdef"}}}}},
+        {"id":"kept","type":"block","plugin":"data-table","data":{"plans":[{"name":"Kept option"}],"heading_styles":{"option_name":{"color":"#445566","_dark_colors":{"color":"light"}}}}}
+    ]}});
+    let fixture = Fixture::new(saved.clone()).await;
+    for id in ["faq", "data-table"] {
+        let source = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../plugins").join(id);
+        let manifest: Value = serde_json::from_slice(&std::fs::read(source.join("plugin.json")).unwrap()).unwrap();
+        let destination = fixture.directory.join(id);
+        std::fs::create_dir_all(&destination).unwrap();
+        for name in ["plugin.json", manifest["wasm"].as_str().unwrap()] {
+            std::fs::copy(source.join(name), destination.join(name)).unwrap();
+        }
+    }
+    fixture.plugins.load_plugins().await.unwrap();
+    let html = fixture.renderer.render_page("fixture", HashMap::new(), HashMap::new(), false).await.unwrap();
+    assert!(html.contains("--faq-question-color: var(--cms-only-dark, revert-layer) var(--cms-only-light, #abcdef)"));
+    assert!(!html.contains("--faq-question-color: transparent"));
+    assert!(html.contains("color:light-dark(#112233, #abcdef)"));
+    assert!(html.contains("color:light-dark(#445566, #445566)"));
+    assert_eq!(fixture.content.0, saved);
+}

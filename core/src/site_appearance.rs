@@ -106,19 +106,47 @@ pub(crate) const LIGHT_COLOR_CSS: &str = "<style>html{color-scheme:light;--cms-o
 /// Render-only color projection shared by native and WASM components. The
 /// metadata remains in saved JSON; plugins receive only their ordinary fields.
 pub(crate) fn apply_dark_colors(value: &mut Value) {
-    apply_dark_colors_in(value, "");
+    apply_dark_colors_in(value, "", None, None);
 }
 
-fn apply_dark_colors_in(value: &mut Value, parent: &str) {
+pub(crate) fn apply_component_dark_colors(value: &mut Value, schema: &Value, ui: &Value) {
+    apply_dark_colors_in(value, "", Some(schema), Some(ui));
+}
+
+fn color_field(field: &str, schema: Option<&Value>, ui: Option<&Value>) -> bool {
+    // Match the shared form's color controls, never renderer-owned/private data.
+    if field.starts_with('_') || schema.is_some_and(|s| s.get("enum").is_some()
+        || s.get("type").and_then(Value::as_str).is_some_and(|t| t != "string")) {
+        return false;
+    }
+    ui.and_then(|u| u.get("type")).and_then(Value::as_str) == Some("color")
+        || (field.to_ascii_lowercase().contains("color") && !field.contains("gradient"))
+}
+
+fn apply_dark_colors_in(value: &mut Value, parent: &str, schema: Option<&Value>, ui: Option<&Value>) {
     match value {
-        Value::Array(items) => items.iter_mut().for_each(|item| apply_dark_colors_in(item, parent)),
+        Value::Array(items) => items.iter_mut().for_each(|item| apply_dark_colors_in(
+            item, parent, schema.map(|s| s.get("items").unwrap_or(&Value::Null)), ui.and_then(|u| u.get("itemFields")),
+        )),
         Value::Object(object) => {
             let overrides = object.remove("_dark_colors");
             for (key, child) in object.iter_mut() {
-                apply_dark_colors_in(child, key);
+                let child_schema = schema.map(|s| s.get("properties").and_then(|p| p.get(key))
+                    .or_else(|| s.get("additionalProperties").filter(|p| p.is_object())).unwrap_or(&Value::Null));
+                let child_ui = ui.and_then(|u| u.get("fields").unwrap_or(u).get(key));
+                apply_dark_colors_in(child, key, child_schema, child_ui);
             }
             if let Some(overrides) = overrides.and_then(|v| v.as_object().cloned()) {
                 for (field, dark) in overrides {
+                    let field_schema = schema.and_then(|s| s.get("properties").and_then(|p| p.get(&field))
+                        .or_else(|| s.get("additionalProperties").filter(|p| p.is_object())));
+                    let field_ui = ui.and_then(|u| u.get("fields").unwrap_or(u).get(&field));
+                    if (schema.is_some() && field_schema.is_none()
+                        && field_ui.and_then(|u| u.get("type")).and_then(Value::as_str) != Some("color"))
+                        || !color_field(&field, field_schema, field_ui)
+                        || object.get(&field).is_some_and(|value| !value.is_string()) {
+                        continue;
+                    }
                     let inherited = if field == "color" && !(parent.contains("button") || parent.contains("cta") || object.contains_key("text_color")) {
                         "var(--cms-appearance-text)"
                     } else { theme_color(&field) };
