@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { ColorAppearanceContext, type ColorAppearanceMode } from '../../contexts/ColorAppearanceContext';
 import { duplicateSection, pasteSection } from './pageEditor/duplicateSection';
 import { SECTION_CLIPBOARD_KEY, SECTION_CLIPBOARD_LOCAL_ONLY_KEY, parseSection, serializeSection } from './pageEditor/sectionClipboard';
 import AccordionSection from '../ui/AccordionSection';
@@ -320,6 +321,7 @@ export default function PageEditor() {
   const [siteNavigationData, setSiteNavigationData] = useState<
     Record<string, any>
   >({});
+  const [colorPreviewMode, setColorPreviewMode] = useState<ColorAppearanceMode | undefined>();
   const [siteFooterData, setSiteFooterData] = useState<Record<string, any>>({});
   const loadedPagePaletteRevisionRef = useRef(0);
   const loadedSitePaletteRevisionRef = useRef(0);
@@ -489,6 +491,7 @@ export default function PageEditor() {
         setPageTitle('');
         setLayout({ root: createDefaultRoot() });
       }
+      setColorPreviewMode(undefined);
       loadedPageIdRef.current = id;
     } catch (error) {
       if (!load.isCurrent()) return;
@@ -2131,7 +2134,18 @@ export default function PageEditor() {
     setGalleryEditorTarget(target);
   };
 
+  const colorAppearanceEnabled = siteNavigationData.appearance?.enabled === true;
+  const defaultColorMode = siteNavigationData.appearance?.default_mode;
+  const followsDarkAppearance = defaultColorMode === 'dark' ||
+    (defaultColorMode !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+
   return (
+    <ColorAppearanceContext.Provider value={{
+      enabled: colorAppearanceEnabled,
+      mode: colorPreviewMode || (colorAppearanceEnabled && followsDarkAppearance ? 'dark' : 'light'),
+      previewMode: colorAppearanceEnabled ? colorPreviewMode : undefined,
+      setMode: setColorPreviewMode,
+    }}>
     <DndContext
       sensors={sensors}
       collisionDetection={pageCollisionDetection}
@@ -3377,5 +3391,6 @@ export default function PageEditor() {
         ) : null}
       </DragOverlay>
     </DndContext>
+    </ColorAppearanceContext.Provider>
   );
 }

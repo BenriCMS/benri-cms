@@ -10,7 +10,6 @@ import { shouldUseSpacingControl } from './fieldRouting';
 import MediaPicker from './MediaPicker';
 import SliderControl from '../ui/SliderControl';
 import {
-  ColorPicker,
   GradientPicker,
   SpacingControl,
   VisualSelect,
@@ -28,6 +27,7 @@ import {
   SITE_FONT_CHOICES,
 } from '../../utils/fontCatalog';
 import './DynamicForm.css';
+import AppearanceColorPicker from '../ui/AppearanceColorPicker';
 
 const ENUM_SLIDER_ORDERS = [
   ['auto', 'xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl'],
@@ -354,11 +354,12 @@ export default function DynamicForm({
       );
       return (
         <div key={fieldName} className="form-field" data-form-field={fieldName}>
-          <ColorPicker
+          <AppearanceColorPicker
             showAlpha={fieldUi.showAlpha === true}
             label={label}
-            value={(formData[fieldName] ?? '') as string}
-            onChange={(value) => handleChange(fieldName, value)}
+            data={formData}
+            field={fieldName}
+            onChange={handleChanges}
             defaultColor={fieldSchema.default || themeDefaultColor}
           />
         </div>
@@ -822,15 +823,16 @@ export default function DynamicForm({
                             ) {
                               return (
                                 <div key={propName} className="form-field">
-                                  <ColorPicker
+                                  <AppearanceColorPicker
                                     showAlpha={propUi.showAlpha === true}
                                     label={propLabel}
-                                    value={(currentValue ?? '') as string}
-                                    onChange={(value) => {
+                                    data={item}
+                                    field={propName}
+                                    onChange={(updates) => {
                                       const newArray = [...arrayValue];
                                       newArray[index] = {
                                         ...item,
-                                        [propName]: value,
+                                        ...updates,
                                       };
                                       handleChange(fieldName, newArray);
                                     }}

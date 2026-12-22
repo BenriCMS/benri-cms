@@ -105,6 +105,13 @@ describe('comparison editor data', () => {
     });
   });
 
+  it('retains per-option dark colors during comparison normalization', () => {
+    const colors = { background_color: '#123456', text_color: 'theme' };
+    const { plans } = normalizeComparison([{ name: 'Studio', _dark_colors: colors }, { name: 'Other' }], []);
+    expect(plans[0]._dark_colors).toEqual(colors);
+    expect(plans[1]).not.toHaveProperty('_dark_colors');
+  });
+
   it('updates canvas text at the selected comparison path without changing other content', () => {
     const source = {
       title: 'Compare',

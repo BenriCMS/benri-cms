@@ -108,6 +108,8 @@ export type AlignSelf =
 
 // Pełne właściwości flexbox
 export interface FlexProperties {
+  /** Optional per-field dark appearance overrides; omitted on legacy content. */
+  _dark_colors?: Record<string, string>;
   // Flex container properties
   display: FlexDisplay;
   flexDirection: FlexDirection;

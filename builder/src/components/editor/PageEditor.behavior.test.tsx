@@ -4,11 +4,12 @@ import { act, type ComponentProps } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PageEditor from './PageEditor';
+import { useColorAppearance } from '../../contexts/ColorAppearanceContext';
 import type LayoutCanvas from './LayoutCanvas';
 import type LayersPanel from './LayersPanel';
 import type { Page, LayoutNode } from '../../api/client';
 
-const state = vi.hoisted(() => ({ id: 'existing', demoAppearance: undefined as ReturnType<typeof import('../../contexts/ThemeContext').useTheme>['demoAppearance'], demoCss: '', demo: null as null | object, navigate: vi.fn(), canvas: null as ComponentProps<typeof LayoutCanvas> | null, layers: null as ComponentProps<typeof LayersPanel> | null, dnd: null as ComponentProps<typeof import('@dnd-kit/core').DndContext> | null, settings: null as null | { data: Record<string, unknown>; onChange: (data: Record<string, unknown>) => void; onDelete?: () => void; onParentSelect?: () => void; onGeneralChange?: (data: Record<string, unknown>) => void; onStructureChange?: (data: Record<string, unknown>) => void } }));
+const state = vi.hoisted(() => ({ id: 'existing', demoAppearance: undefined as ReturnType<typeof import('../../contexts/ThemeContext').useTheme>['demoAppearance'], demoCss: '', demo: null as null | object, navigate: vi.fn(), colorAppearance: null as ReturnType<typeof useColorAppearance> | null, canvas: null as ComponentProps<typeof LayoutCanvas> | null, layers: null as ComponentProps<typeof LayersPanel> | null, dnd: null as ComponentProps<typeof import('@dnd-kit/core').DndContext> | null, settings: null as null | { data: Record<string, unknown>; onChange: (data: Record<string, unknown>) => void; onDelete?: () => void; onParentSelect?: () => void; onGeneralChange?: (data: Record<string, unknown>) => void; onStructureChange?: (data: Record<string, unknown>) => void } }));
 const api = vi.hoisted(() => ({ get: vi.fn(), create: vi.fn(), update: vi.fn(), plugins: vi.fn(), siteGet: vi.fn(), siteUpdate: vi.fn(), identity: vi.fn(), notFound: vi.fn(), seoSettings: vi.fn(), demoPreview: vi.fn() }));
 vi.mock('../../api/client', () => ({ pagesApi: { get: api.get, create: api.create, update: api.update }, pluginsApi: { list: api.plugins }, siteElementsApi: { get: api.siteGet, update: api.siteUpdate }, siteIdentityApi: { get: api.identity }, notFoundPageApi: { get: api.notFound }, seoApi: { getSettings: api.seoSettings } }));
 vi.mock('./pageEditor/demoPreview', () => ({ renderDemoPreview: api.demoPreview }));
@@ -17,7 +18,7 @@ vi.mock('../../contexts/ThemeContext', () => ({ useTheme: () => ({ themeColors: 
 vi.mock('../../i18n', async importOriginal => ({ ...await importOriginal<typeof import('../../i18n')>(), useI18n: () => ({ text: (value: string) => value, language: 'en' }) }));
 vi.mock('react-router-dom', () => ({ useParams: () => ({ id: state.id }), useNavigate: () => state.navigate, Link: ({ children }: { children: React.ReactNode }) => <span>{children}</span> }));
 vi.mock('@dnd-kit/core', async importOriginal => ({ ...await importOriginal<typeof import('@dnd-kit/core')>(), DndContext: (props: ComponentProps<typeof import('@dnd-kit/core').DndContext>) => { state.dnd = props; return <>{props.children}</>; } }));
-vi.mock('./LayoutCanvas', () => ({ default: (props: ComponentProps<typeof LayoutCanvas>) => { state.canvas = props; return <div data-canvas>{JSON.stringify(props.root)}</div>; } }));
+vi.mock('./LayoutCanvas', () => ({ default: (props: ComponentProps<typeof LayoutCanvas>) => { state.canvas = props; state.colorAppearance = useColorAppearance(); return <div data-canvas>{JSON.stringify(props.root)}</div>; } }));
 vi.mock('./LayersPanel', () => ({ default: (props: ComponentProps<typeof LayersPanel>) => { state.layers = props; return <div data-layers />; } }));
 vi.mock('./BlockPalette', () => ({ default: () => null }));
 vi.mock('../form/RichTextEditor', () => ({ default: () => null }));
@@ -593,5 +594,31 @@ describe('PageEditor browser-local palette rendering', () => {
     expect(document.querySelector('link[rel=stylesheet]')?.getAttribute('href')).toContain('fonts.googleapis.com/css2');
     expect(document.querySelector('link[rel=stylesheet]')?.getAttribute('href')).toContain('family=Figtree');
     expect(api.update).not.toHaveBeenCalled();
+  });
+});
+
+describe('PageEditor section appearance controls', () => {
+  it('requires an explicit navigation appearance switch even with a legacy page fallback', async () => {
+    page.layout!.appearance = { enabled: true, default_mode: 'dark' };
+    await mount();
+    expect(state.colorAppearance!.enabled).toBe(false);
+  });
+  it('previews colors without persisting the preview and hides controls after switch removal', async () => {
+    api.siteGet.mockResolvedValue({ navigation: { appearance: { enabled: true, default_mode: 'light' } }, footer: {} });
+    await mount();
+    expect(state.colorAppearance!.enabled).toBe(true);
+    act(() => state.colorAppearance!.setMode('dark'));
+    expect(state.colorAppearance!.previewMode).toBe('dark');
+    act(() => state.canvas!.onNavbarDataChange!({ appearance: { enabled: false, default_mode: 'light' } }));
+    expect(state.colorAppearance!.enabled).toBe(false);
+    expect(state.colorAppearance!.previewMode).toBeUndefined();
+    await click('Save Page');
+    // Previewing the dark controls never changes saved visitor defaults.
+    expect(api.siteUpdate.mock.lastCall?.[0].navigation.appearance).toEqual({ enabled: false, default_mode: 'light' });
+  });
+  it('opens the dark color controls when navigation defaults to dark', async () => {
+    api.siteGet.mockResolvedValue({ navigation: { appearance: { enabled: true, default_mode: 'dark' } }, footer: {} });
+    await mount();
+    expect(state.colorAppearance).toMatchObject({ enabled: true, mode: 'dark' });
   });
 });

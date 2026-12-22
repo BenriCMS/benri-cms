@@ -1,3 +1,4 @@
+import { useColorAppearance } from '../../contexts/ColorAppearanceContext';
 import { useAdminPreferences } from '../../contexts/AdminPreferencesContext';
 import { createPortal } from 'react-dom';
 import primitiveControlsCss from '../ui/primitive-controls.css?inline';
@@ -570,6 +571,10 @@ interface LayoutCanvasProps {
 const CanvasAppearanceContext = createContext('');
 // Match Core's fallback_dark_colors inheritance and APPEARANCE_CSS aliases.
 const canvasDarkColors = { ...defaultTheme.colors, ...darkTheme.colors };
+const canvasColorAliases = '--cms-appearance-text:var(--theme-text);' +
+  '--cms-appearance-surface:var(--theme-surface);' +
+  '--cms-appearance-border:var(--theme-border);' +
+  '--cms-appearance-text-muted:var(--theme-text-muted);';
 const canvasDarkAliases = '--cms-dark-surface:var(--theme-surface);' +
   '--cms-dark-surface-elevated:var(--theme-surface-elevated);' +
   '--cms-dark-text:var(--theme-text);--cms-dark-border:var(--theme-border);' +
@@ -615,10 +620,15 @@ export default function LayoutCanvas({
     media.addEventListener('change', update);
     return () => media.removeEventListener('change', update);
   }, []);
-  const dark = appearance?.enabled && (appearance.default_mode === 'dark' ||
-    (appearance.default_mode !== 'light' && systemDark));
-  const darkCss = dark ? ':root {' + Object.entries(canvasDarkColors)
-    .map(([key, color]) => `--theme-${key.replace(/_/g, '-')}:${color};`).join('') + canvasDarkAliases + '}' : '';
+  const colorAppearance = useColorAppearance();
+  const { themeColors } = useTheme();
+  const dark = appearance?.enabled && (colorAppearance.previewMode
+    ? colorAppearance.previewMode === 'dark'
+    : appearance.default_mode === 'dark' || (appearance.default_mode !== 'light' && systemDark));
+  const canvasColors = dark ? canvasDarkColors : themeColors;
+  const canvasThemeStyle = Object.fromEntries(Object.entries(canvasColors).map(([key, color]) => [`--theme-${key.replace(/_/g, '-')}`, color]));
+  const darkCss = dark ? ':root {color-scheme:dark;--cms-only-light:initial;--cms-only-dark: ;' + Object.entries(canvasDarkColors)
+    .map(([key, color]) => `--theme-${key.replace(/_/g, '-')}:${color};`).join('') + canvasDarkAliases + canvasColorAliases + '}' : ':root {color-scheme:light;--cms-only-light: ;--cms-only-dark:initial;' + canvasColorAliases + '}';
   const hasNavigationBlock =
     root.type === 'container' &&
     root.children.some(
@@ -639,7 +649,7 @@ export default function LayoutCanvas({
   return (
     <CanvasAppearanceContext.Provider value={darkCss}>
     <div
-      style={dark ? { backgroundColor: darkTheme.colors.background } : undefined}
+      style={{ ...canvasThemeStyle, '--cms-appearance-text': 'var(--theme-text)', '--cms-appearance-surface': 'var(--theme-surface)', '--cms-appearance-border': 'var(--theme-border)', '--cms-appearance-text-muted': 'var(--theme-text-muted)', '--cms-only-light': dark ? 'initial' : ' ', '--cms-only-dark': dark ? ' ' : 'initial', colorScheme: dark ? 'dark' : 'light', ...(dark ? { backgroundColor: darkTheme.colors.background } : {}) } as React.CSSProperties}
       className={`layout-canvas ${isEditingEnabled ? 'layout-canvas--editing' : 'layout-canvas--preview'}`}
     >
       {showsGlobalNavigation && navPlugin && (
@@ -6696,7 +6706,11 @@ function buildFlexStyle(flex: FlexProperties): React.CSSProperties {
     maxHeight: flex.maxHeight,
     padding: flex.padding,
     margin: flex.margin,
-    backgroundColor: flex.backgroundColor,
+    backgroundColor: flex._dark_colors?.backgroundColor && flex._dark_colors.backgroundColor !== 'light'
+      ? flex.backgroundColor && flex.backgroundColor !== 'auto'
+        ? `light-dark(${flex.backgroundColor}, ${flex._dark_colors.backgroundColor === 'theme' ? 'var(--cms-appearance-surface)' : flex._dark_colors.backgroundColor})`
+        : `var(--cms-only-dark, revert-layer) var(--cms-only-light, ${flex._dark_colors.backgroundColor === 'theme' ? 'var(--cms-appearance-surface)' : flex._dark_colors.backgroundColor})`
+      : flex.backgroundColor,
     border: flex.border,
     borderRadius: flex.borderRadius,
   };

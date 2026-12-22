@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
+import { ColorAppearanceContext } from '../../../contexts/ColorAppearanceContext';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import FaqSettingsEditor from './editors/FaqSettingsEditor';
@@ -40,7 +41,7 @@ vi.mock('../../form/DynamicForm', () => ({ default: (props: any) => { captures.f
 vi.mock('./NestedLayoutElements', () => ({ default: (props: any) => { captures.nested.push(props); return <div data-testid="nested-layout" />; } }));
 vi.mock('./AdvancedToggle', () => ({ default: (props: any) => <button onClick={() => props.onChange(!props.isSelected)}>Toggle advanced</button> }));
 vi.mock('./PageVisibilityToggle', () => ({ default: (props: any) => <button onClick={() => props.onChange(true)}>Hide on page</button> }));
-vi.mock('../../ui', () => ({ IconPicker: (props: any) => { captures.icons.push(props); return null; }, VisualSelect: (props: any) => <button onClick={() => props.onChange('top-right')}>Choose badge position</button> }));
+vi.mock('../../ui', () => ({ ColorPicker: (props: any) => { captures.colors.push(props); return null; }, IconPicker: (props: any) => { captures.icons.push(props); return null; }, VisualSelect: (props: any) => <button onClick={() => props.onChange('top-right')}>Choose badge position</button> }));
 vi.mock('../../ui/ColorPicker', () => ({ default: (props: any) => { captures.colors.push(props); return null; } }));
 vi.mock('../../form/MediaPicker', () => ({ default: (props: any) => { captures.media.push(props); return null; } }));
 vi.mock('../../form/RichTextEditor', () => ({ default: (props: any) => { captures.richtext.push(props); return null; } }));
@@ -315,6 +316,23 @@ function navbar(target: any, data: any) {
   return { onChange, onTargetChange, onSave, onHiddenOnPageChange };
 }
 describe('Navigation settings persistence', () => {
+  it('retains dark color choices through navigation field filtering', () => {
+    const dark = { background_color: '#123456', text_color: 'theme' };
+    const { onChange } = navbar({ type: 'general' }, { background_color: '#ffffff', _dark_colors: dark });
+    const form = lastForm();
+    expect(form.data._dark_colors).toEqual(dark);
+    const updated = { ...dark, background_color: '#345678' };
+    act(() => form.onChange(form.data, { _dark_colors: updated }));
+    expect(onChange.mock.lastCall?.[0]._dark_colors).toEqual(updated);
+  });
+  it('retains additional CTA dark choices without changing sibling CTAs', () => {
+    const first = { cta_text: 'First', _dark_colors: { cta_color: '#111111' } };
+    const { onChange } = navbar({ type: 'additionalCta', index: 1 }, { additional_ctas: [first, { cta_text: 'Second', _dark_colors: { cta_color: '#222222' } }] });
+    const form = lastForm();
+    act(() => form.onChange(form.data, { _dark_colors: { cta_color: '#333333' } }));
+    expect(onChange.mock.lastCall?.[0].additional_ctas[0]).toEqual(first);
+    expect(onChange.mock.lastCall?.[0].additional_ctas[1]._dark_colors).toEqual({ cta_color: '#333333' });
+  });
   it.each([{ type: 'general' }, { type: 'logo' }, { type: 'brand' }, { type: 'cta', variant: 'primary' }, { type: 'cta', variant: 'secondary' }])('retains authored data when editing $type', (target) => {
     const { onChange } = navbar(target, { logo_text: 'Brand', retained: true });
     const field = Object.keys(lastForm().schema.properties)[0];
@@ -558,6 +576,16 @@ function changeLabeled(label: string, value: string, checked?: boolean) {
   act(() => Simulate.change(input, { target: { value, checked } } as any));
 }
 describe('Comparison table data editing', () => {
+  it('resets the dark option color without clearing its authored light color', () => {
+    const onChange = vi.fn();
+    const data = { ...comparisonData, plans: [{ ...comparisonData.plans[0], background_color: '#abcdef', _dark_colors: { background_color: '#123456', text_color: '#eeeeee' } }, comparisonData.plans[1]] };
+    act(() => root.render(<ColorAppearanceContext.Provider value={{ enabled: true, mode: 'dark', setMode: vi.fn() }}>
+      <DataTableSettingsEditor plugin={comparisonManifest as any} data={data} selectedOptionIndex={0} selectedOptionTextField={null} selectedOptionRevision={0} onOptionSelect={vi.fn()} onChange={onChange} onDelete={vi.fn()} />
+    </ColorAppearanceContext.Provider>));
+    click('Use inherited background');
+    expect(onChange.mock.lastCall?.[0].plans[0]).toMatchObject({ background_color: '#abcdef', _dark_colors: { background_color: 'theme', text_color: '#eeeeee' } });
+    expect(onChange.mock.lastCall?.[0].plans[1].name).toBe('Two');
+  });
   it.each([['option_name', 'Option name', 'name'], ['option_value_label', 'Label', 'primary_value_label'], ['option_value', 'Main value', 'primary_value'], ['option_value_note', 'Visible context', 'primary_value_note'], ['option_description', 'Description', 'description'], ['option_list', 'Bullet list', 'bullet_list'], ['option_note', 'Option note', 'note'], ['option_badge', 'Badge text', 'highlight_label'], ['option_cta', 'Button label', 'cta_label']])('updates %s content without changing the other option', (field, label, property) => {
     const { onChange } = comparison(0, field);
     changeLabeled(label, 'Edited');

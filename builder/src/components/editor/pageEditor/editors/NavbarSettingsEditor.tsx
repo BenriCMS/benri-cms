@@ -538,10 +538,10 @@ export default function NavbarSettingsEditor({
       key={key}
       schema={pickSchemaFields(plugin.schema, fields)}
       uiConfig={pickUiFields(plugin.ui_config, fields)}
-      data={Object.fromEntries(fields.filter(field => field in formData).map(field => [field, formData[field]]))}
+      data={Object.fromEntries([...fields, '_dark_colors'].filter(field => field in formData).map(field => [field, formData[field]]))}
       onChange={(_next, changes) => {
         const current = { ...formData, ...changes };
-        onFormChange(Object.fromEntries(fields.filter(field => field in current).map(field => [field, current[field]])));
+        onFormChange(Object.fromEntries([...fields, '_dark_colors'].filter(field => field in current).map(field => [field, current[field]])));
       }}
     />
   );
@@ -727,7 +727,7 @@ export default function NavbarSettingsEditor({
         updateData(nextData);
         return;
       }
-      const allowedFields = new Set([...basicFields, ...advancedFields]);
+      const allowedFields = new Set([...basicFields, ...advancedFields, '_dark_colors']);
       const nextCta = Object.fromEntries(
         Object.entries(nextData).filter(([fieldName]) =>
           allowedFields.has(fieldName)
