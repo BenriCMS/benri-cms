@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { useSystemDark } from '../../hooks/useSystemDark';
 import { ColorAppearanceContext, type ColorAppearanceMode } from '../../contexts/ColorAppearanceContext';
 import { duplicateSection, pasteSection } from './pageEditor/duplicateSection';
 import { SECTION_CLIPBOARD_KEY, SECTION_CLIPBOARD_LOCAL_ONLY_KEY, parseSection, serializeSection } from './pageEditor/sectionClipboard';
@@ -81,7 +82,7 @@ import {
   validateComparisonData,
   type ComparisonOptionTextField,
 } from './pageEditor/dataTableUtils';
-import { applyGridCardTemplate } from './pageEditor/cardUtils';
+import { applyGridCardTemplate, pickCardStyleFields } from './pageEditor/cardUtils';
 import { syncNavigationToFooter } from './pageEditor/siteElementSync';
 import { createPageLoadScope } from './pageEditor/pageLoadScope';
 import { navigationWithAppearanceFallback, navigationFromCanvas, updateLegacySiteElements } from './pageEditor/siteElementEditing';
@@ -321,6 +322,7 @@ export default function PageEditor() {
   const [siteNavigationData, setSiteNavigationData] = useState<
     Record<string, any>
   >({});
+  const systemDark = useSystemDark();
   const [colorPreviewMode, setColorPreviewMode] = useState<ColorAppearanceMode | undefined>();
   const [siteFooterData, setSiteFooterData] = useState<Record<string, any>>({});
   const loadedPagePaletteRevisionRef = useRef(0);
@@ -1437,7 +1439,7 @@ export default function PageEditor() {
         node.id === gridId &&
         node.plugin === 'content-grid'
       ) {
-        const nextGridData = { ...(node.data || {}), ...data };
+        const nextGridData: Record<string, any> = { ...(node.data || {}), ...data, ...(data._dark_colors ? { _dark_colors: { ...node.data?._dark_colors, ...data._dark_colors } } : {}) };
         const shareCardDesign =
           nextGridData.same_design_for_all_cards !== false;
         return {
@@ -1485,7 +1487,7 @@ export default function PageEditor() {
         node.id === gridId &&
         node.plugin === 'content-grid'
       ) {
-        const nextGridData = { ...(node.data || {}), ...definedGridData };
+        const nextGridData: Record<string, any> = { ...(node.data || {}), ...definedGridData, ...(definedGridData._dark_colors ? { _dark_colors: { ...node.data?._dark_colors, ...definedGridData._dark_colors } } : {}) };
         const shareCardDesign =
           nextGridData.same_design_for_all_cards !== false;
         return {
@@ -2137,7 +2139,7 @@ export default function PageEditor() {
   const colorAppearanceEnabled = siteNavigationData.appearance?.enabled === true;
   const defaultColorMode = siteNavigationData.appearance?.default_mode;
   const followsDarkAppearance = defaultColorMode === 'dark' ||
-    (defaultColorMode !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    (defaultColorMode !== 'light' && systemDark);
 
   return (
     <ColorAppearanceContext.Provider value={{
@@ -3111,11 +3113,7 @@ export default function PageEditor() {
                                 return;
                               }
                               if (cardEditorTarget.type === 'icon') {
-                                const sharedIcon = Object.fromEntries(
-                                  CARD_ICON_STYLE_FIELDS.filter(
-                                    (field) => data[field] !== undefined
-                                  ).map((field) => [field, data[field]])
-                                );
+                                const sharedIcon = pickCardStyleFields(data, CARD_ICON_STYLE_FIELDS);
                                 updateSharedGridCardData(
                                   selectedNodeParent.id,
                                   selectedNode.id,
@@ -3136,6 +3134,7 @@ export default function PageEditor() {
                                     title_font_family: data.title_font_family,
                                     title_text_decoration:
                                       data.title_text_decoration,
+                                    ...pickCardStyleFields(data, ['title_color']),
                                   }
                                 );
                                 return;
@@ -3149,6 +3148,7 @@ export default function PageEditor() {
                                     texts: data.texts,
                                     description_size: data.description_size,
                                     description_color: data.description_color,
+                                    ...pickCardStyleFields(data, ['description_color']),
                                   }
                                 );
                                 return;
@@ -3164,11 +3164,7 @@ export default function PageEditor() {
                             selectedCardUsesSharedGridDesign &&
                             selectedNodeParent?.type === 'block'
                               ? (data) => {
-                                  const sharedGeneral = Object.fromEntries(
-                                    CARD_GENERAL_FIELDS.filter(
-                                      (field) => data[field] !== undefined
-                                    ).map((field) => [field, data[field]])
-                                  );
+                                  const sharedGeneral = pickCardStyleFields(data, CARD_GENERAL_FIELDS);
                                   updateContentGridData(
                                     selectedNodeParent.id,
                                     sharedGeneral

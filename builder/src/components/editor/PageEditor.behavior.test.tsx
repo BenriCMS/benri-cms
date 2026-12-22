@@ -598,6 +598,20 @@ describe('PageEditor browser-local palette rendering', () => {
 });
 
 describe('PageEditor section appearance controls', () => {
+  it('tracks system appearance until an explicit color preview overrides it', async () => {
+    const media = new EventTarget() as EventTarget & { matches: boolean; addListener: () => void; removeListener: () => void };
+    media.matches = false;
+    vi.spyOn(window, 'matchMedia').mockReturnValue(media as unknown as MediaQueryList);
+    api.siteGet.mockResolvedValue({ navigation: { appearance: { enabled: true, default_mode: 'system' } }, footer: {} });
+    await mount();
+    expect(state.colorAppearance!.mode).toBe('light');
+    act(() => { media.matches = true; media.dispatchEvent(new Event('change')); });
+    expect(state.colorAppearance!.mode).toBe('dark');
+    act(() => state.colorAppearance!.setMode('light'));
+    act(() => { media.matches = false; media.dispatchEvent(new Event('change')); media.matches = true; media.dispatchEvent(new Event('change')); });
+    expect(state.colorAppearance!.mode).toBe('light');
+    expect(state.colorAppearance!.previewMode).toBe('light');
+  });
   it('requires an explicit navigation appearance switch even with a legacy page fallback', async () => {
     page.layout!.appearance = { enabled: true, default_mode: 'dark' };
     await mount();
@@ -620,5 +634,22 @@ describe('PageEditor section appearance controls', () => {
     api.siteGet.mockResolvedValue({ navigation: { appearance: { enabled: true, default_mode: 'dark' } }, footer: {} });
     await mount();
     expect(state.colorAppearance).toMatchObject({ enabled: true, mode: 'dark' });
+  });
+});
+
+describe('PageEditor shared card dark colors', () => {
+  it.each([['general', 'background_color'], ['icon', 'icon_color'], ['heading', 'title_color'], ['text', 'description_color']])('shares %s dark choices and preserves independent card content', async (type, field) => {
+    api.plugins.mockResolvedValue(['content-grid', 'card'].map(id => ({ id, name: id, schema: { type: 'object', properties: {} } })));
+    page.layout!.root = layoutContainer('root', [{ type: 'block', id: 'grid', plugin: 'content-grid', data: { same_design_for_all_cards: true, _dark_colors: { retained_color: '#111111' } }, children: ['a', 'b'].map(id => ({ type: 'block' as const, id, plugin: 'card', data: { title: id, _dark_colors: { private_color: '#222222' } } })) }]);
+    await mount();
+    act(() => state.canvas!.onCardElementSelect!('a', { type, ...(type === 'text' ? { index: 0 } : {}) } as any));
+    const update = { ...state.settings!.data, _dark_colors: { private_color: '#222222', [field]: '#abcdef' } };
+    act(() => type === 'general' ? state.settings!.onGeneralChange!(update) : state.settings!.onChange(update));
+    await click('Save Page');
+    const grid = api.update.mock.lastCall![1].root.children[0];
+    expect(grid.data._dark_colors).toMatchObject({ retained_color: '#111111', [field]: '#abcdef' });
+    expect(grid.data._dark_colors).not.toHaveProperty('private_color');
+    expect(grid.children.map((c: any) => c.data.title)).toEqual(['a', 'b']);
+    for (const card of grid.children) expect(card.data._dark_colors).toMatchObject({ private_color: '#222222', [field]: '#abcdef' });
   });
 });

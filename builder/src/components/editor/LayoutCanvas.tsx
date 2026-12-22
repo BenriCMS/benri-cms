@@ -1,3 +1,4 @@
+import { useSystemDark } from '../../hooks/useSystemDark';
 import { useColorAppearance } from '../../contexts/ColorAppearanceContext';
 import { useAdminPreferences } from '../../contexts/AdminPreferencesContext';
 import { createPortal } from 'react-dom';
@@ -613,13 +614,7 @@ export default function LayoutCanvas({
     ? root.children.find(child => child.type === 'block' && child.plugin === 'nav-bar')
     : undefined;
   const appearance = { ...(navigationBlock?.type === 'block' ? navigationBlock.data : {}), ...siteNavigationData }.appearance;
-  const [systemDark, setSystemDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches);
-  useEffect(() => {
-    const media = window.matchMedia('(prefers-color-scheme: dark)');
-    const update = (event: MediaQueryListEvent) => setSystemDark(event.matches);
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
-  }, []);
+  const systemDark = useSystemDark();
   const colorAppearance = useColorAppearance();
   const { themeColors } = useTheme();
   const dark = appearance?.enabled && (colorAppearance.previewMode

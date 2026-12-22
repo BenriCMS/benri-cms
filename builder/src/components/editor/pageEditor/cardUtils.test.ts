@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyGridCardTemplate,
+  pickCardStyleFields,
   getCardTexts,
   getDefaultCardElementOrder,
   updateCardText,
@@ -61,4 +62,11 @@ describe('shared grid card icon design', () => {
     expect(result.icon_color).toBe('#FF0000');
     expect(result.icon_background).toBe(true);
   });
+});
+
+it('shares only relevant dark choices and preserves independent card metadata and content', () => {
+  const data = { background_color: '#ffffff', _dark_colors: { background_color: '#123456', title_color: '#abcdef', private_color: '#111111' } };
+  expect(pickCardStyleFields(data, ['background_color'])).toEqual({ background_color: '#ffffff', _dark_colors: { background_color: '#123456' } });
+  const updated = applyGridCardTemplate(data, { title: 'Authored', _dark_colors: { private_color: '#222222' } }, ['background_color', 'title_color']);
+  expect(updated).toMatchObject({ title: 'Authored', _dark_colors: { background_color: '#123456', title_color: '#abcdef', private_color: '#222222' } });
 });

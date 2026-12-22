@@ -49,3 +49,29 @@ it('edits and resets dark colors without changing light colors or sibling overri
   expect(change).toHaveBeenLastCalledWith({ _dark_colors: { background_color: 'theme', text_color: 'theme' } });
   act(() => root.unmount()); host.remove();
 });
+
+
+it('distinguishes legacy behavior from explicitly keeping the light color without materializing metadata', () => {
+  (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+  const host = document.createElement('div'); document.body.append(host);
+  const root = createRoot(host); const change = vi.fn();
+  const render = (data: Record<string, any>) => act(() => root.render(
+    <ColorAppearanceContext.Provider value={{ enabled: true, mode: 'dark', setMode: vi.fn() }}>
+      <AppearanceColorPicker label="Background" data={data} field="background_color" onChange={change} />
+    </ColorAppearanceContext.Provider>
+  ));
+  const legacy = { background_color: '#FFFFFF' };
+  render(legacy);
+  expect(host.querySelector('select')?.value).toBe('legacy');
+  expect(host.textContent).toContain('Existing appearance behavior');
+  expect(change).not.toHaveBeenCalled();
+  act(() => Simulate.change(host.querySelector('select')!, { target: { value: 'legacy' } } as any));
+  expect(change).not.toHaveBeenCalled();
+  act(() => Simulate.change(host.querySelector('select')!, { target: { value: 'light' } } as any));
+  expect(change).toHaveBeenLastCalledWith({ _dark_colors: { background_color: 'light' } });
+  render({ ...legacy, _dark_colors: { background_color: 'light' } });
+  expect(host.querySelector('select')?.value).toBe('light');
+  expect(host.textContent).not.toContain('Existing appearance behavior');
+  expect(legacy).not.toHaveProperty('_dark_colors');
+  act(() => root.unmount()); host.remove();
+});

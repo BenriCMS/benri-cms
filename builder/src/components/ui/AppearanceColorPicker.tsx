@@ -24,7 +24,7 @@ export default function AppearanceColorPicker({ data, field, onChange, label, de
     onChange={(value) => onChange({ [field]: value, ...(enabled && darkValue === undefined
       ? { _dark_colors: { ...darkColors, [field]: 'theme' } } : {}) })} />;
   if (!enabled) return lightPicker;
-  const selection = darkValue === 'theme' ? 'theme' : darkValue === undefined || darkValue === 'light' ? 'light' : 'custom';
+  const selection = darkValue === undefined ? 'legacy' : darkValue === 'theme' ? 'theme' : darkValue === 'light' ? 'light' : 'custom';
   return <Tabs selectedKey={mode} onSelectionChange={(key) => setMode(key as 'light' | 'dark')}>
     <TabsList aria-label={`${label || text('Colors')} — ${text('Appearance')}`}>
       <TabsTrigger id="light">{text('Light')}</TabsTrigger>
@@ -35,7 +35,10 @@ export default function AppearanceColorPicker({ data, field, onChange, label, de
       <label className="ui-field-label">
         {label}
         <NativeSelect aria-label={`${label || text('Colors')} — ${text('Dark color')}`} value={selection}
-          onChange={(event) => setDark(event.target.value === 'custom' ? '#1E293B' : event.target.value)}>
+          onChange={(event) => {
+            if (event.target.value !== 'legacy') setDark(event.target.value === 'custom' ? '#1E293B' : event.target.value);
+          }}>
+          {darkValue === undefined && <option value="legacy" disabled>{text('Existing appearance behavior')}</option>}
           <option value="theme">{text('Use dark theme colors')}</option>
           <option value="custom">{text('Custom dark color')}</option>
           <option value="light">{text('Keep light color')}</option>

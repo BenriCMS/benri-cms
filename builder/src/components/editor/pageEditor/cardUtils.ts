@@ -45,6 +45,9 @@ export function applyGridCardTemplate(
     if (hasGridField(field)) next[field] = gridData[field];
   }
 
+  const dark = pickCardStyleFields(gridData, sharedFields)._dark_colors;
+  if (dark) next._dark_colors = { ...cardData._dark_colors, ...dark };
+
   if (hasGridField('badges')) {
     next.badges = mergeTemplateItems(gridData.badges, cardData.badges);
   }
@@ -141,4 +144,11 @@ export function getNormalizedCardElementOrder(
 ): string[] {
   const visible = getDefaultCardElementOrder(data);
   return normalizeOrderWithPluginLayouts(data, visible);
+}
+
+export function pickCardStyleFields(data: Record<string, any>, fields: readonly string[]): Record<string, any> {
+  const next = Object.fromEntries(fields.filter(field => data[field] !== undefined).map(field => [field, data[field]]));
+  const dark = Object.fromEntries(fields.filter(field => typeof data._dark_colors?.[field] === 'string').map(field => [field, data._dark_colors[field]]));
+  if (Object.keys(dark).length) next._dark_colors = dark;
+  return next;
 }

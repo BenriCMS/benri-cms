@@ -102,6 +102,12 @@ describe('Card settings scopes', () => {
     expect(onGeneralChange.mock.lastCall?.[0]).toMatchObject({ title: 'Saved', title_color: '#eee' });
     expect(onChange).not.toHaveBeenCalled();
   });
+  it('preserves owned dark text colors while filtering unrelated item metadata', () => {
+    const texts = [{ text: 'First', _dark_colors: { background_color: '#111111' } }, { text: 'Second' }];
+    const { onChange } = card({ type: 'text', index: 0 }, { texts });
+    act(() => lastForm().onChange({ _dark_colors: { text_color: '#abcdef', unrelated: '#ffffff' } }));
+    expect(onChange.mock.lastCall?.[0].texts).toEqual([{ text: 'First', _dark_colors: { background_color: '#111111', text_color: '#abcdef' } }, { text: 'Second' }]);
+  });
   it('updates one text style while retaining content and sibling texts', () => {
     const texts = [{ text: 'First', text_color: '#000' }, { text: 'Second' }];
     const { onChange } = card({ type: 'text', index: 0 }, { texts });

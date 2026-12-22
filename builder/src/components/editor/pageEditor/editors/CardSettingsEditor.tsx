@@ -292,6 +292,8 @@ export default function CardSettingsEditor({
             },
             {}
           );
+          const dark = Object.fromEntries(itemFields.filter(field => typeof nextItem._dark_colors?.[field] === 'string').map(field => [field, nextItem._dark_colors[field]]));
+          if (Object.keys(dark).length) scopedNextItem._dark_colors = { ...currentItem._dark_colors, ...dark };
           if (
             arrayFieldName === 'badges' &&
             scopedNextItem.icon_position === 'both'

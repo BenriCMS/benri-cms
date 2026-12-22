@@ -1,4 +1,5 @@
 const controls: Record<string, string> = {
+  'Existing appearance behavior': 'Dotychczasowy wygląd',
   'Use dark theme colors': 'Użyj kolorów ciemnego motywu',
   'Custom dark color': 'Własny kolor w trybie ciemnym',
   'Keep light color': 'Zachowaj kolor z trybu jasnego',
