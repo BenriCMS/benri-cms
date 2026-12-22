@@ -147,6 +147,7 @@ impl Guest for Component {
             .add_if(grid.incomplete_row == "space", "feature-grid--lastrow-space")
             // Background type (structural — affects rendering)
             .add_if(grid.background_type == "color", "feature-grid--bg-color")
+            .add_if(grid.background_color.starts_with("light-dark(") || grid.background_color.starts_with("var(--cms-only-dark,"), "feature-grid--custom-appearance")
             .add_if(grid.background_type == "gradient", "feature-grid--bg-gradient")
             .add_if(grid.background_type == "none", "feature-grid--bg-none")
             // Card style (structural — affects rendering)
@@ -737,5 +738,12 @@ mod appearance_surface_tests {
         assert!(html.contains("background: var(--cms-dark-surface-elevated, #ffffff)"));
         let branded = Component::render(serde_json::json!({"background_type":"color","background_color":"#146c4c","features":[]}).to_string(), "{}".into());
         assert!(branded.contains("--fg-bg-color: #146c4c"));
+        assert!(!branded.contains("feature-grid--custom-appearance"));
+        let explicit = Component::render(serde_json::json!({"background_type":"color","background_color":"light-dark(#ffffff, #123456)","features":[]}).to_string(), "{}".into());
+        assert!(explicit.contains("feature-grid--custom-appearance"));
+        assert!(explicit.contains("--fg-bg-color: light-dark(#ffffff, #123456)"));
+        let dark_only = Component::render(serde_json::json!({"background_type":"color","background_color":"var(--cms-only-dark, revert-layer) var(--cms-only-light, #123456)","features":[]}).to_string(), "{}".into());
+        assert!(dark_only.contains("feature-grid--custom-appearance"));
+        assert!(dark_only.contains("--fg-bg-color: var(--cms-only-dark, revert-layer) var(--cms-only-light, #123456)"));
     }
 }

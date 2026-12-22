@@ -416,6 +416,7 @@ impl Renderer {
         let language = crate::site_identity::page_language(layout);
         html.push_str(&format!("<!DOCTYPE html>\n<html lang=\"{}\">\n<head>\n", escape_html(&language)));
         html.push_str("<meta charset=\"UTF-8\">\n");
+        html.push_str(crate::site_appearance::LIGHT_COLOR_CSS);
         let dark_theme = self.theme_registry.get_theme("dark-theme").await;
         html.push_str(&crate::site_appearance::render_head(&appearance, dark_theme.as_ref().map(|theme| &theme.config.colors)));
         html.push_str(
@@ -845,11 +846,15 @@ impl Renderer {
                     .get("flex")
                     .ok_or_else(|| anyhow::anyhow!("Container missing 'flex' field"))?;
 
-                let style = self.build_flex_style(flex_props)?;
+                let mut flex_props = flex_props.clone();
+                crate::site_appearance::apply_dark_colors(&mut flex_props);
+                let style = self.build_flex_style(&flex_props)?;
 
                 // Additional inline styles
                 let mut additional_style = String::new();
-                if let Some(style_obj) = node.get("style").and_then(|v| v.as_object()) {
+                let mut node_style = node.get("style").cloned().unwrap_or(Value::Null);
+                crate::site_appearance::apply_dark_colors(&mut node_style);
+                if let Some(style_obj) = node_style.as_object() {
                     for (key, value) in style_obj {
                         if let Some(val_str) = value.as_str() {
                             additional_style.push_str(&format!(
@@ -1241,6 +1246,8 @@ impl Renderer {
             block_id,
             current_time,
         };
+
+        crate::site_appearance::apply_dark_colors(&mut data);
 
         // Render block based on plugin type
         let engine = self.plugin_registry.engine();

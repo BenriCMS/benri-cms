@@ -569,6 +569,10 @@
   background-color: var(--theme-surface-elevated, #f8f9fa);
 }
 
+.feature-grid--bg-color.feature-grid--custom-appearance {
+  background-color: var(--fg-bg-color, var(--theme-surface-elevated, #f8f9fa));
+}
+
 .feature-grid--bg-gradient {
   /* gradient set via inline style */
 }

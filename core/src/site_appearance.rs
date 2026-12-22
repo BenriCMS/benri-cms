@@ -97,8 +97,86 @@ fn dark_palette_css(dark_colors: Option<&crate::theme::ThemeColors>) -> String {
 }
 
 const APPEARANCE_CSS: &str = r#"
-html[data-cms-appearance="dark"]{--cms-dark-surface:var(--theme-surface);--cms-dark-surface-elevated:var(--theme-surface-elevated);--cms-dark-text:var(--theme-text);--cms-dark-border:var(--theme-border);--cms-primary-foreground:var(--theme-background)}
+html[data-cms-appearance="dark"]{color-scheme:dark;--cms-only-light:initial;--cms-only-dark: ;--cms-dark-surface:var(--theme-surface);--cms-dark-surface-elevated:var(--theme-surface-elevated);--cms-dark-text:var(--theme-text);--cms-dark-border:var(--theme-border);--cms-primary-foreground:var(--theme-background)}
 "#;
+
+/// Root palette aliases avoid cycles when plugins override theme tokens locally.
+pub(crate) const LIGHT_COLOR_CSS: &str = "<style>html{color-scheme:light;--cms-only-light: ;--cms-only-dark:initial;--cms-appearance-text:var(--theme-text);--cms-appearance-surface:var(--theme-surface);--cms-appearance-border:var(--theme-border);--cms-appearance-text-muted:var(--theme-text-muted)}</style>\n";
+
+/// Render-only color projection shared by native and WASM components. The
+/// metadata remains in saved JSON; plugins receive only their ordinary fields.
+pub(crate) fn apply_dark_colors(value: &mut Value) {
+    apply_dark_colors_in(value, "");
+}
+
+fn apply_dark_colors_in(value: &mut Value, parent: &str) {
+    match value {
+        Value::Array(items) => items.iter_mut().for_each(|item| apply_dark_colors_in(item, parent)),
+        Value::Object(object) => {
+            let overrides = object.remove("_dark_colors");
+            for (key, child) in object.iter_mut() {
+                apply_dark_colors_in(child, key);
+            }
+            if let Some(overrides) = overrides.and_then(|v| v.as_object().cloned()) {
+                for (field, dark) in overrides {
+                    let inherited = if field == "color" && !(parent.contains("button") || parent.contains("cta") || object.contains_key("text_color")) {
+                        "var(--cms-appearance-text)"
+                    } else { theme_color(&field) };
+                    let light = object.get(&field).and_then(Value::as_str).filter(|v| !v.is_empty() && *v != "auto");
+                    if light.is_some_and(|v| !safe_color(v)) { continue; }
+                    let Some(choice) = dark.as_str() else { continue };
+                    let dark = match choice {
+                        "light" => match light { Some(light) => light, None => continue },
+                        "theme-text" => "var(--cms-appearance-text)",
+                        "theme" => inherited,
+                        color if safe_color(color) => color,
+                        _ => continue,
+                    };
+                    let rendered = match light {
+                        Some(light) => format!("light-dark({light}, {dark})"),
+                        None => format!("var(--cms-only-dark, revert-layer) var(--cms-only-light, {dark})"),
+                    };
+                    object.insert(field, Value::String(rendered));
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+// Accept picker hex, theme tokens, basic names and bounded numeric color functions.
+// Arbitrary CSS must never enter a generated function or style boundary.
+fn safe_color(color: &str) -> bool {
+    if let Some(hex) = color.strip_prefix('#') {
+        return matches!(hex.len(), 3 | 4 | 6 | 8) && hex.bytes().all(|c| c.is_ascii_hexdigit());
+    }
+    if matches!(color, "transparent" | "white" | "black" | "currentColor") { return true; }
+    if let Some((function, body)) = color.split_once('(') {
+        if matches!(function, "rgb" | "rgba" | "hsl" | "hsla") {
+            let Some(body) = body.strip_suffix(')') else { return false };
+            if body.len() > 128 || body.matches('/').count() > 1 { return false; }
+            let parts: Vec<_> = body.split(|c: char| c == ',' || c == '/' || c.is_ascii_whitespace())
+                .filter(|part| !part.is_empty()).collect();
+            return matches!(parts.len(), 3 | 4) && parts.iter().all(|part| {
+                let number = part.strip_suffix('%').or_else(|| part.strip_suffix("deg")).unwrap_or(part);
+                !number.is_empty() && number.bytes().all(|c| c.is_ascii_digit() || matches!(c, b'.' | b'+' | b'-'))
+                    && number.parse::<f64>().is_ok_and(|value| value.is_finite())
+            });
+        }
+    }
+    color.strip_prefix("var(--theme-").and_then(|v| v.strip_suffix(')'))
+        .is_some_and(|name| !name.is_empty() && name.bytes().all(|c| c.is_ascii_lowercase() || c == b'-'))
+}
+
+fn theme_color(field: &str) -> &'static str {
+    if field.contains("border") { "var(--cms-appearance-border)" }
+    else if field.to_ascii_lowercase().contains("background") || field.ends_with("_bg") || field == "color"
+        || matches!(field, "cta_color" | "secondary_cta_color" | "secondary_color")
+        || (field.contains("button") && field.ends_with("_color") && !field.contains("text") && !field.contains("icon")) {
+        "var(--cms-appearance-surface)"
+    } else if field.contains("muted") { "var(--cms-appearance-text-muted)" }
+    else { "var(--cms-appearance-text)" }
+}
 
 #[cfg(test)]
 #[path = "site_appearance/tests.rs"]

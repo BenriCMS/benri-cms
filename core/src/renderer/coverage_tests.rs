@@ -295,3 +295,16 @@ async fn consent_integrations_filter_category_placement_and_unsafe_urls() {
     assert!(body.contains("a=1&amp;b=2"));
     assert!(body.contains("data-consent-cleanup=\"cleanup\""));
 }
+
+
+#[tokio::test]
+async fn dark_colors_reach_native_renderer_without_mutating_saved_content() {
+    let saved = json!({"root":{"id":"root","type":"container","flex":{"backgroundColor":"#ffffff","_dark_colors":{"backgroundColor":"#101010"}},"children":[{"id":"text","type":"block","plugin":"text-block","data":{"content":"Hello","color":"#111111","_dark_colors":{"color":"#eeeeee"}}}]}});
+    let fixture = Fixture::new(saved.clone()).await;
+    let html = fixture.renderer.render_page("fixture", HashMap::new(), HashMap::new(), false).await.unwrap();
+    assert!(html.contains("light-dark(#111111, #eeeeee)"));
+    assert!(html.contains("light-dark(#ffffff, #101010)"));
+    assert!(html.contains("html{color-scheme:light;"));
+    assert!(!html.contains("color-scheme:dark"));
+    assert_eq!(fixture.content.0, saved);
+}
