@@ -566,7 +566,7 @@ fn heading_style_attr(styles: &HashMap<String, HeadingStyle>, key: &str) -> Stri
     if !family.is_empty() { styles.push(format!("font-family:{}", family)); }
     if (1.0..=64.0).contains(&style.font_size) { styles.push(format!("font-size:{}px", style.font_size)); }
     if ["400", "500", "600", "700"].contains(&style.font_weight.as_str()) { styles.push(format!("font-weight:{}", style.font_weight)); }
-    if style.color.len() == 7 && style.color.starts_with('#') && style.color[1..].bytes().all(|byte| byte.is_ascii_hexdigit()) { styles.push(format!("color:{}", style.color)); }
+    if cms_plugin_utils::is_projected_color(&style.color) || (style.color.len() == 7 && style.color.starts_with('#') && style.color[1..].bytes().all(|byte| byte.is_ascii_hexdigit())) { styles.push(format!("color:{}", style.color)); }
     if ["left", "center", "right"].contains(&style.alignment.as_str()) { styles.push(format!("text-align:{}", style.alignment)); }
     let mut decorations = Vec::new();
     if style.text_decoration.iter().any(|item| item == "underline") { decorations.push("underline"); }
@@ -952,6 +952,16 @@ fn allowed<'a>(value: &'a str, choices: &[&str], fallback: &'a str) -> &'a str {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn projected_heading_colors_reach_actual_option_output() {
+        for color in ["light-dark(#123456, #abcdef)", "light-dark(#123456, #123456)", "var(--cms-only-dark, revert-layer) var(--cms-only-light, #abcdef)"] {
+            let html = render_comparison(&serde_json::json!({"plans":[{"name":"First"}],"heading_styles":{"option_name":{"color":color}}}).to_string());
+            assert!(html.contains(&format!("color:{color}")), "{color}");
+        }
+        let html = render_comparison(&serde_json::json!({"plans":[{"name":"First"}],"heading_styles":{"option_name":{"color":"light-dark(#fff, url(x))"}}}).to_string());
+        assert!(!html.contains("url(x)"));
+    }
+
     use super::*;
     use serde_json::json;
 
