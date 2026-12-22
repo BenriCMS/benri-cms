@@ -509,9 +509,14 @@ fn render_feature_item(feature: &FeatureItem, index: usize, grid: &FeatureGridDa
     }
     if !grid.card_background_color.is_empty() {
         item_style = item_style.prop("background", &adaptive_background(&grid.card_background_color));
-        // Themes with transparent legacy cards need a separate hook to retain
-        // that light baseline while applying a dark-only authored background.
-        if grid.card_background_color.starts_with("var(--cms-only-dark,") {
+        // Workflow themes historically hide stored white card backgrounds.
+        // Keep that transparent light baseline for white and dark-only projections.
+        let projected_white = cms_plugin_utils::is_projected_color(&grid.card_background_color)
+            && grid.card_background_color.strip_prefix("light-dark(")
+                .and_then(|value| value.split_once(','))
+                .is_some_and(|(light, _)| matches!(light.trim().to_ascii_lowercase().as_str(),
+                    "white" | "#fff" | "#ffffff" | "#ffff" | "#ffffffff"));
+        if grid.card_background_color.starts_with("var(--cms-only-dark,") || projected_white {
             item_style = item_style.var("--fg-appearance-background", &grid.card_background_color);
         }
     }
@@ -744,6 +749,18 @@ mod appearance_surface_tests {
             let html = Component::render(serde_json::json!({"card_background_color":color,"features":[{"title":"A"}]}).to_string(), "{}".into());
             assert!(!html.contains("--fg-appearance-background"));
         }
+    }
+
+    #[test]
+    fn projected_white_cards_expose_transparent_light_baseline_hook() {
+        for light in ["#ffffff", "#FFFFFF", "#fff", "white", "#ffffffff"] {
+            let color = format!("light-dark({light}, #123456)");
+            let html = Component::render(serde_json::json!({"card_background_color":color,"features":[{"title":"A"}]}).to_string(), "{}".into());
+            assert!(html.contains(&format!("--fg-appearance-background: {color}")));
+            assert!(html.contains(&format!("background: {color}")));
+        }
+        let html = Component::render(serde_json::json!({"card_background_color":"#ffffff","features":[{"title":"A"}]}).to_string(), "{}".into());
+        assert!(!html.contains("--fg-appearance-background"));
     }
 
     use super::*;
