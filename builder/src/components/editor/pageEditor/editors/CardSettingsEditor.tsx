@@ -239,9 +239,11 @@ export default function CardSettingsEditor({
         ],
       };
     }
-    const items = Array.isArray(mergedData[arrayFieldName])
-      ? mergedData[arrayFieldName]
-      : [];
+    const items = arrayFieldName === 'texts'
+      ? getCardTexts(mergedData)
+      : Array.isArray(mergedData[arrayFieldName])
+        ? mergedData[arrayFieldName]
+        : [];
     const currentItem = items[index] || {};
     const formItem =
       arrayFieldName === 'badges'

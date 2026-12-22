@@ -638,6 +638,22 @@ describe('PageEditor section appearance controls', () => {
 });
 
 describe('PageEditor shared card dark colors', () => {
+  it('clears independent shared-field dark choices when sharing is re-enabled and saves consistent cards', async () => {
+    api.plugins.mockResolvedValue(['content-grid', 'card'].map(id => ({ id, name: id, schema: { type: 'object', properties: {} } })));
+    page.layout!.root = layoutContainer('root', [{ type: 'block', id: 'grid', plugin: 'content-grid', data: { same_design_for_all_cards: false, title_color: '#123456' }, children: ['a', 'b'].map(id => ({ type: 'block' as const, id, plugin: 'card', data: { title: id, _dark_colors: { title_color: id === 'a' ? '#abcdef' : '#fedcba', private_color: '#222222' } } })) }]);
+    await mount();
+    act(() => state.canvas!.onNodeSelect!('grid'));
+    act(() => state.settings!.onChange({ same_design_for_all_cards: true }));
+    await click('Save Page');
+    const grid = api.update.mock.lastCall![1].root.children[0];
+    expect(grid.data.same_design_for_all_cards).toBe(true);
+    expect(grid.children.map((c: any) => c.data.title)).toEqual(['a', 'b']);
+    for (const card of grid.children) {
+      expect(card.data.title_color).toBe('#123456');
+      expect(card.data._dark_colors).toEqual({ private_color: '#222222' });
+    }
+  });
+
   it.each([['general', 'background_color'], ['icon', 'icon_color'], ['heading', 'title_color'], ['text', 'description_color']])('shares %s dark choices and preserves independent card content', async (type, field) => {
     api.plugins.mockResolvedValue(['content-grid', 'card'].map(id => ({ id, name: id, schema: { type: 'object', properties: {} } })));
     page.layout!.root = layoutContainer('root', [{ type: 'block', id: 'grid', plugin: 'content-grid', data: { same_design_for_all_cards: true, _dark_colors: { retained_color: '#111111' } }, children: ['a', 'b'].map(id => ({ type: 'block' as const, id, plugin: 'card', data: { title: id, _dark_colors: { private_color: '#222222' } } })) }]);

@@ -46,7 +46,15 @@ export function applyGridCardTemplate(
   }
 
   const dark = pickCardStyleFields(gridData, sharedFields)._dark_colors;
-  if (dark) next._dark_colors = { ...cardData._dark_colors, ...dark };
+  const previousDark = cardData._dark_colors;
+  if (previousDark || dark) {
+    const inheritedDark = Object.fromEntries(Object.entries(previousDark || {}).filter(
+      ([field]) => !sharedFields.includes(field) || !hasGridField(field)
+    ));
+    const sharedDark = { ...inheritedDark, ...dark };
+    if (Object.keys(sharedDark).length) next._dark_colors = sharedDark;
+    else delete next._dark_colors;
+  }
 
   if (hasGridField('badges')) {
     next.badges = mergeTemplateItems(gridData.badges, cardData.badges);

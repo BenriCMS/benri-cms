@@ -108,6 +108,14 @@ describe('Card settings scopes', () => {
     act(() => lastForm().onChange({ _dark_colors: { text_color: '#abcdef', unrelated: '#ffffff' } }));
     expect(onChange.mock.lastCall?.[0].texts).toEqual([{ text: 'First', _dark_colors: { background_color: '#111111', text_color: '#abcdef' } }, { text: 'Second' }]);
   });
+  it.each([{ text_color: '#abcdef' }, { _dark_colors: { text_color: '#123456' } }])('preserves a legacy paragraph when saving indexed text styling %j', (patch) => {
+    const { onChange } = card({ type: 'text', index: 0 }, { description: 'Authored legacy paragraph', texts: [] });
+    expect(lastForm().data.text).toBe('Authored legacy paragraph');
+    act(() => lastForm().onChange(patch));
+    const saved = JSON.parse(JSON.stringify(onChange.mock.lastCall?.[0]));
+    expect(saved.texts).toEqual([{ text: 'Authored legacy paragraph', ...patch }]);
+    expect(saved.description).toBe('Authored legacy paragraph');
+  });
   it('updates one text style while retaining content and sibling texts', () => {
     const texts = [{ text: 'First', text_color: '#000' }, { text: 'Second' }];
     const { onChange } = card({ type: 'text', index: 0 }, { texts });

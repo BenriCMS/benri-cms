@@ -70,3 +70,16 @@ it('shares only relevant dark choices and preserves independent card metadata an
   const updated = applyGridCardTemplate(data, { title: 'Authored', _dark_colors: { private_color: '#222222' } }, ['background_color', 'title_color']);
   expect(updated).toMatchObject({ title: 'Authored', _dark_colors: { background_color: '#123456', title_color: '#abcdef', private_color: '#222222' } });
 });
+
+
+it('realigns a shared light field with omitted dark behavior while retaining unrelated card choices', () => {
+  const grid = { title_color: '#123456' };
+  const card = { title: 'Authored card', _dark_colors: { title_color: '#abcdef', private_color: '#222222' } };
+  const updated = applyGridCardTemplate(grid, card, ['title_color']);
+  expect(updated).toMatchObject({ title: 'Authored card', title_color: '#123456', _dark_colors: { private_color: '#222222' } });
+  expect(updated._dark_colors).not.toHaveProperty('title_color');
+  expect(card._dark_colors.title_color).toBe('#abcdef');
+  const shared = applyGridCardTemplate({ ...grid, _dark_colors: { title_color: '#fedcba' } }, card, ['title_color']);
+  expect(shared._dark_colors).toEqual({ private_color: '#222222', title_color: '#fedcba' });
+  expect(applyGridCardTemplate(grid, { _dark_colors: { title_color: '#abcdef' } }, ['title_color'])).not.toHaveProperty('_dark_colors');
+});
