@@ -149,12 +149,20 @@ try {
  ${componentCss}\n${benriCss}
  .table-option{color:var(--theme-text);background:#abcdef}.faq-probe{background:var(--faq-item-background,var(--theme-background))}
  </style></head><body>
+ <section class="benri-workflow">
+ <article id="workflow-legacy" class="feature-grid__item">Legacy</article>
+ <article id="workflow-explicit" class="feature-grid__item" style="background:light-dark(#112233,#445566)">Explicit</article>
+ <article id="workflow-dark-only" class="feature-grid__item" style="--fg-appearance-background:${onlyDark('#123456')};background:${onlyDark('#123456')}">Dark only</article>
+ </section>
  <div id="empty-container" style="background-color:${onlyDark('#123456')}">Container</div>
  <article class="table-option" style="--theme-text:${onlyDark('var(--cms-appearance-text)')};background:${onlyDark('#123456')}">Option</article>
  <section class="benri-faq" style="--faq-item-background:${onlyDark('#123456')}"><div class="faq-probe">FAQ</div></section>
  <section class="benri-features feature-grid feature-grid--bg-color feature-grid--custom-appearance" style="--fg-bg-color:${onlyDark('#123456')}">Grid</section>
  </body></html>`;
  await send('Page.setDocumentContent',{frameId:(await send('Page.getFrameTree')).frameTree.frame.id,html:toggleHtml});
+ assert.equal(await starterStyle('#workflow-legacy','background-color'),'rgba(0, 0, 0, 0)');
+ assert.equal(await starterStyle('#workflow-explicit','background-color'),'rgb(17, 34, 51)');
+ assert.equal(await starterStyle('#workflow-dark-only','background-color'),'rgba(0, 0, 0, 0)');
  assert.equal(await starterStyle('#empty-container','background-color'),'rgba(0, 0, 0, 0)');
  assert.equal(await starterStyle('.table-option','background-color'),'rgb(171, 205, 239)');
  assert.equal(await starterStyle('.table-option','color'),'rgb(248, 250, 252)');
@@ -165,7 +173,13 @@ try {
    assert.equal(await starterStyle(selector,'background-color'),'rgb(18, 52, 86)',selector);
  }
  assert.equal(await starterStyle('.table-option','color'),'rgb(248, 250, 252)');
+ assert.equal(await starterStyle('#workflow-legacy','background-color'),'rgba(0, 0, 0, 0)');
+ assert.equal(await starterStyle('#workflow-explicit','background-color'),'rgb(68, 85, 102)');
+ assert.equal(await starterStyle('#workflow-dark-only','background-color'),'rgb(18, 52, 86)');
  await evaluate(`delete document.documentElement.dataset.cmsAppearance`);
+ assert.equal(await starterStyle('#workflow-legacy','background-color'),'rgba(0, 0, 0, 0)');
+ assert.equal(await starterStyle('#workflow-explicit','background-color'),'rgb(17, 34, 51)');
+ assert.equal(await starterStyle('#workflow-dark-only','background-color'),'rgba(0, 0, 0, 0)');
  assert.equal(await starterStyle('#empty-container','background-color'),'rgba(0, 0, 0, 0)');
  assert.equal(await starterStyle('.faq-probe','background-color'),'rgb(15, 23, 42)');
  console.log('Section appearance isolated browser fixture passed: switch gating, actual canvas computed colors, theme/custom dark, independent light edits, switch removal, EN/PL, narrow sidebar and Benri starter per-field override precedence. Mock render transport; no live storage proof. Artifacts: '+temporaryDir);

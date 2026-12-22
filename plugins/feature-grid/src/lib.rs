@@ -509,6 +509,11 @@ fn render_feature_item(feature: &FeatureItem, index: usize, grid: &FeatureGridDa
     }
     if !grid.card_background_color.is_empty() {
         item_style = item_style.prop("background", &adaptive_background(&grid.card_background_color));
+        // Themes with transparent legacy cards need a separate hook to retain
+        // that light baseline while applying a dark-only authored background.
+        if grid.card_background_color.starts_with("var(--cms-only-dark,") {
+            item_style = item_style.var("--fg-appearance-background", &grid.card_background_color);
+        }
     }
     if !grid.card_padding.is_empty() {
         item_style = item_style.prop("padding", &spacing_to_css(&grid.card_padding));
@@ -729,6 +734,18 @@ mod icon_image_position_tests {
 
 #[cfg(test)]
 mod appearance_surface_tests {
+    #[test]
+    fn dark_only_card_background_exposes_theme_hook_without_changing_background() {
+        let color = "var(--cms-only-dark, revert-layer) var(--cms-only-light, #123456)";
+        let html = Component::render(serde_json::json!({"card_background_color":color,"features":[{"title":"A"}]}).to_string(), "{}".into());
+        assert!(html.contains(&format!("background: {color}")));
+        assert!(html.contains(&format!("--fg-appearance-background: {color}")));
+        for color in ["", "#abcdef", "light-dark(#abcdef, #123456)"] {
+            let html = Component::render(serde_json::json!({"card_background_color":color,"features":[{"title":"A"}]}).to_string(), "{}".into());
+            assert!(!html.contains("--fg-appearance-background"));
+        }
+    }
+
     use super::*;
     #[test]
     fn neutral_gradients_and_cards_adapt_while_custom_colors_remain() {
