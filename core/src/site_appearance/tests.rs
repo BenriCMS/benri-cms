@@ -156,7 +156,7 @@ fn component_projection_respects_schema_and_explicit_color_controls() {
         "colorful_count":{"type":"number"},
         "items":{"type":"array","items":{"properties":{"foreground":{"type":"string"}}}}
     }});
-    let ui = json!({"fields":{"header_background":{"type":"color"},"items":{"itemFields":{"foreground":{"type":"color"}}}}});
+    let ui = json!({"fields":{"header_background":{"type":"color"},"items":{"fields":{"foreground":{"type":"color"}}}}});
     let mut data = json!({"header_background":"", "text_color":"auto", "colorful_count":5,
         "_dark_colors":{"header_background":"#123456","text_color":"#123456","colorful_count":"#123456","invented_color":"#123456"},
         "items":[{"foreground":"#abcdef","_dark_colors":{"foreground":"#123456"}}]});
@@ -166,4 +166,28 @@ fn component_projection_respects_schema_and_explicit_color_controls() {
     assert_eq!(data["colorful_count"], 5);
     assert!(data.get("invented_color").is_none());
     assert_eq!(data["items"][0]["foreground"], "light-dark(#abcdef, #123456)");
+}
+
+
+#[test]
+fn additional_navigation_buttons_declare_and_project_the_editor_color_contract() {
+    let manifest: Value = serde_json::from_str(include_str!("../../../plugins/nav-bar/plugin.json")).unwrap();
+    let properties = &manifest["schema"]["properties"];
+    for field in ["cta_color", "cta_text_color", "cta_border_color", "cta_icon_color", "cta_icon_hover_color", "cta_icon_background_color", "cta_icon_border_color"] {
+        let declared = &properties["additional_ctas"]["items"]["properties"][field];
+        let mut top = properties[field].clone();
+        top.as_object_mut().unwrap().remove("default");
+        assert_eq!(declared, &top, "{field}");
+        assert!(declared.get("default").is_none());
+    }
+    let saved = json!({"additional_ctas":[{"cta_text":"Action","cta_color":"#112233","_dark_colors":{"cta_color":"#abcdef","_cell_html":"#123456","invented_color":"#123456"}}]});
+    let mut rendered = saved.clone();
+    apply_component_dark_colors(&mut rendered, &manifest["schema"], &manifest["ui_config"]);
+    assert_eq!(rendered["additional_ctas"][0]["cta_color"], "light-dark(#112233, #abcdef)");
+    assert!(rendered["additional_ctas"][0].get("_cell_html").is_none());
+    assert!(rendered["additional_ctas"][0].get("invented_color").is_none());
+    assert!(saved["additional_ctas"][0].get("_dark_colors").is_some());
+    let mut inherited = json!({"additional_ctas":[{"cta_color":"","_dark_colors":{"cta_color":"#abcdef"}}]});
+    apply_component_dark_colors(&mut inherited, &manifest["schema"], &manifest["ui_config"]);
+    assert_eq!(inherited["additional_ctas"][0]["cta_color"], "var(--cms-only-dark, revert-layer) var(--cms-only-light, #abcdef)");
 }

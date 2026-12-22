@@ -357,3 +357,23 @@ async fn projected_colors_reach_real_faq_and_comparison_headings() {
     assert!(html.contains("color:light-dark(#445566, #445566)"));
     assert_eq!(fixture.content.0, saved);
 }
+
+
+#[tokio::test]
+#[ignore = "requires built Navbar WASM artifact"]
+async fn additional_navbar_color_overrides_reach_the_guest() {
+    let saved = json!({"root":{"id":"root","type":"container","flex":{},"children":[]},"localization":{"site_elements":{"navigation":{"logo_text":"Site","appearance":{"enabled":true,"default_mode":"light"},"additional_ctas":[{"cta_text":"Extra action","cta_url":"/extra","cta_style":"primary","cta_color":"#112233","_dark_colors":{"cta_color":"#abcdef","_cell_html":"#123456"}}]}}}});
+    let fixture = Fixture::new(saved.clone()).await;
+    let source = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../plugins/nav-bar");
+    let manifest: Value = serde_json::from_slice(&std::fs::read(source.join("plugin.json")).unwrap()).unwrap();
+    let destination = fixture.directory.join("nav-bar");
+    std::fs::create_dir_all(&destination).unwrap();
+    for name in ["plugin.json", manifest["wasm"].as_str().unwrap()] {
+        std::fs::copy(source.join(name), destination.join(name)).unwrap();
+    }
+    fixture.plugins.load_plugins().await.unwrap();
+    let html = fixture.renderer.render_page("fixture", HashMap::new(), HashMap::new(), false).await.unwrap();
+    assert!(html.contains("Extra action"));
+    assert!(html.contains("light-dark(#112233, #abcdef)"));
+    assert_eq!(fixture.content.0, saved);
+}

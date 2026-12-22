@@ -166,7 +166,33 @@
         "type": "array",
         "default": [],
         "items": {
-          "type": "object"
+          "type": "object",
+          "properties": {
+            "cta_color": {
+              "type": "string",
+              "description": "CTA button background color"
+            },
+            "cta_text_color": {
+              "type": "string",
+              "description": "CTA button text color"
+            },
+            "cta_border_color": {
+              "type": "string",
+              "description": "CTA button border color"
+            },
+            "cta_icon_color": {
+              "type": "string"
+            },
+            "cta_icon_hover_color": {
+              "type": "string"
+            },
+            "cta_icon_background_color": {
+              "type": "string"
+            },
+            "cta_icon_border_color": {
+              "type": "string"
+            }
+          }
         }
       },
       "dividers": {

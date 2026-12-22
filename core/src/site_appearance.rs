@@ -126,7 +126,7 @@ fn color_field(field: &str, schema: Option<&Value>, ui: Option<&Value>) -> bool 
 fn apply_dark_colors_in(value: &mut Value, parent: &str, schema: Option<&Value>, ui: Option<&Value>) {
     match value {
         Value::Array(items) => items.iter_mut().for_each(|item| apply_dark_colors_in(
-            item, parent, schema.map(|s| s.get("items").unwrap_or(&Value::Null)), ui.and_then(|u| u.get("itemFields")),
+            item, parent, schema.map(|s| s.get("items").unwrap_or(&Value::Null)), ui.and_then(|u| u.get("fields")),
         )),
         Value::Object(object) => {
             let overrides = object.remove("_dark_colors");
