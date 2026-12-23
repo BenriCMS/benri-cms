@@ -151,8 +151,10 @@ try {
  </style></head><body>
  <section class="benri-workflow">
  <article id="workflow-legacy" class="feature-grid__item">Legacy</article>
+ <article id="workflow-chosen-white" class="feature-grid__item feature-grid__item--explicit-light-background" style="background:light-dark(#ffffff,#123456)">Chosen white</article>
+ <article id="workflow-chosen-white-no-switch" class="feature-grid__item feature-grid__item--explicit-light-background" style="background:white">Chosen white without dark override</article>
  <article id="workflow-white" class="feature-grid__item" style="--fg-appearance-background:light-dark(#ffffff,#123456);background:light-dark(#ffffff,#123456)">Projected white</article>
- <article id="workflow-explicit" class="feature-grid__item" style="background:light-dark(#112233,#445566)">Explicit</article>
+ <article id="workflow-explicit" class="feature-grid__item feature-grid__item--explicit-light-background" style="background:light-dark(#112233,#445566)">Explicit</article>
  <article id="workflow-dark-only" class="feature-grid__item" style="--fg-appearance-background:${onlyDark('#123456')};background:${onlyDark('#123456')}">Dark only</article>
  </section>
  <div id="empty-container" style="background-color:${onlyDark('#123456')}">Container</div>
@@ -163,6 +165,8 @@ try {
  await send('Page.setDocumentContent',{frameId:(await send('Page.getFrameTree')).frameTree.frame.id,html:toggleHtml});
  assert.equal(await starterStyle('#workflow-legacy','background-color'),'rgba(0, 0, 0, 0)');
  assert.equal(await starterStyle('#workflow-white','background-color'),'rgba(0, 0, 0, 0)');
+ assert.equal(await starterStyle('#workflow-chosen-white','background-color'),'rgb(255, 255, 255)');
+ assert.equal(await starterStyle('#workflow-chosen-white-no-switch','background-color'),'rgb(255, 255, 255)');
  assert.equal(await starterStyle('#workflow-explicit','background-color'),'rgb(17, 34, 51)');
  assert.equal(await starterStyle('#workflow-dark-only','background-color'),'rgba(0, 0, 0, 0)');
  assert.equal(await starterStyle('#empty-container','background-color'),'rgba(0, 0, 0, 0)');
@@ -177,11 +181,14 @@ try {
  assert.equal(await starterStyle('.table-option','color'),'rgb(248, 250, 252)');
  assert.equal(await starterStyle('#workflow-legacy','background-color'),'rgba(0, 0, 0, 0)');
  assert.equal(await starterStyle('#workflow-white','background-color'),'rgb(18, 52, 86)');
+ assert.equal(await starterStyle('#workflow-chosen-white','background-color'),'rgb(18, 52, 86)');
  assert.equal(await starterStyle('#workflow-explicit','background-color'),'rgb(68, 85, 102)');
  assert.equal(await starterStyle('#workflow-dark-only','background-color'),'rgb(18, 52, 86)');
  await evaluate(`delete document.documentElement.dataset.cmsAppearance`);
  assert.equal(await starterStyle('#workflow-legacy','background-color'),'rgba(0, 0, 0, 0)');
  assert.equal(await starterStyle('#workflow-white','background-color'),'rgba(0, 0, 0, 0)');
+ assert.equal(await starterStyle('#workflow-chosen-white','background-color'),'rgb(255, 255, 255)');
+ assert.equal(await starterStyle('#workflow-chosen-white-no-switch','background-color'),'rgb(255, 255, 255)');
  assert.equal(await starterStyle('#workflow-explicit','background-color'),'rgb(17, 34, 51)');
  assert.equal(await starterStyle('#workflow-dark-only','background-color'),'rgba(0, 0, 0, 0)');
  assert.equal(await starterStyle('#empty-container','background-color'),'rgba(0, 0, 0, 0)');

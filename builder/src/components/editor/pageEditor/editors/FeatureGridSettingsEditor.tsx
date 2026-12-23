@@ -62,7 +62,12 @@ export default function FeatureGridSettingsEditor({
       schema={pickSchemaFields(plugin.schema, fields)}
       uiConfig={pickUiFields(plugin.ui_config, fields)}
       data={mergedData}
-      onChange={(_nextData, changes) => updateData(changes)}
+      onChange={(_nextData, changes) => updateData({
+        ...changes,
+        ...(Object.prototype.hasOwnProperty.call(changes || {}, 'card_background_color')
+          ? { card_background_light_explicit: Boolean(changes.card_background_color) }
+          : {}),
+      })}
     />
   );
   const updateFeature = (index: number, feature: Record<string, any>) => {

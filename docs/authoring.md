@@ -218,3 +218,9 @@ require a modern browser. Missing dark metadata is shown as
 **Existing appearance behavior**, distinct from explicitly choosing **Keep light
 color**; viewing the controls does not create an override. For older-version
 writer limitations, see [rollback guidance](self-hosted-alpha.md#backup-and-restore-boundary).
+
+Feature Grid records explicit light card-background edits separately. In the
+Benri workflow layout, legacy card backgrounds retain their transparent light
+appearance until that light background is edited; a dark-only edit preserves
+that baseline. Explicitly choosing white in Light makes the card white, even
+when its previously saved color was already white.

@@ -52,8 +52,8 @@ button, input, select, textarea { font: inherit; }
 .benri-workflow-heading p:last-child { max-width: 560px; margin: 0 auto; color: #57695f; }
 .benri-workflow { background: #eef3e7; }
 .benri-workflow .feature-grid__item { border: 0; padding: 1.5rem; }
-.benri-workflow .feature-grid__item:not([style^="background: light-dark("]):not([style^="background: var(--cms-only-dark,"]):not([style*="; background: light-dark("]):not([style*="; background: var(--cms-only-dark,"]):not([style*=";background: light-dark("]):not([style*=";background: var(--cms-only-dark,"]):not([style^="background:light-dark("]):not([style^="background:var(--cms-only-dark,"]):not([style*="; background:light-dark("]):not([style*="; background:var(--cms-only-dark,"]):not([style*=";background:light-dark("]):not([style*=";background:var(--cms-only-dark,"]) { background: transparent !important; }
-/* White legacy and dark-only projections keep the transparent light baseline. */
+.benri-workflow .feature-grid__item:not(.feature-grid__item--explicit-light-background):not([style^="background: light-dark("]):not([style^="background: var(--cms-only-dark,"]):not([style*="; background: light-dark("]):not([style*="; background: var(--cms-only-dark,"]):not([style*=";background: light-dark("]):not([style*=";background: var(--cms-only-dark,"]):not([style^="background:light-dark("]):not([style^="background:var(--cms-only-dark,"]):not([style*="; background:light-dark("]):not([style*="; background:var(--cms-only-dark,"]):not([style*=";background:light-dark("]):not([style*=";background:var(--cms-only-dark,"]) { background: transparent !important; }
+/* Unedited legacy and dark-only projections keep the transparent light baseline. */
 .benri-workflow .feature-grid__item[style*="--fg-appearance-background:"] { background: light-dark(transparent, var(--fg-appearance-background)) !important; }
 .benri-workflow .feature-grid__item-description { color: #57695f; }
 .benri-workflow .feature-grid__icon-wrapper { width: 2.6rem; height: 2.6rem; background: #dee9ce; border-radius: 50%; display: grid; place-items: center; }

@@ -682,6 +682,23 @@ function dragBetweenRows(fromLabel: string, toLabel: string, key: string) {
   expect(dataTransfer.setData).toHaveBeenCalledWith('text/plain', key);
 }
 describe('Feature Grid authored content', () => {
+  it('records an explicit light background choice even when white is unchanged', () => {
+    const data = { card_background_color: '#ffffff', features: [{ title: 'Authored' }] };
+    const { onChange } = featureGrid({ type: 'feature', index: 0, element: 'general' }, data);
+    const form = lastForm();
+    act(() => form.onChange(form.data, { card_background_color: '#ffffff', _dark_colors: { card_background_color: 'theme' } }));
+    const saved = JSON.parse(JSON.stringify(onChange.mock.lastCall?.[0]));
+    expect(saved).toMatchObject({ card_background_color: '#ffffff', card_background_light_explicit: true, features: data.features });
+    act(() => form.onChange(form.data, { card_background_color: '' }));
+    expect(onChange.mock.lastCall?.[0].card_background_light_explicit).toBe(false);
+  });
+  it('does not mark legacy light backgrounds when only the dark choice changes', () => {
+    const { onChange } = featureGrid({ type: 'feature', index: 0, element: 'general' }, { card_background_color: '#ffffff', features: [{ title: 'Authored' }] });
+    const form = lastForm();
+    act(() => form.onChange(form.data, { _dark_colors: { card_background_color: '#123456' } }));
+    expect(onChange.mock.lastCall?.[0]).toMatchObject({ card_background_color: '#ffffff', card_background_light_explicit: false, _dark_colors: { card_background_color: '#123456' } });
+  });
+
   const features = [
     { title: 'First', description: 'First description', icon: 'star', icon_type: 'emoji', link_text: 'Read one', link_url: '/one' },
     { title: 'Second', description: 'Second description', icon: 'moon', icon_type: 'emoji', link_text: 'Read two', link_url: '/two' },

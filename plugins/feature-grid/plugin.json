@@ -232,6 +232,10 @@
         "default": "lift"
       },
       "card_background_color": { "type": "string", "default": "" },
+      "card_background_light_explicit": {
+        "type": "boolean",
+        "description": "Records an explicit light card background edit; omitted legacy content retains its existing theme styling"
+      },
       "card_padding": {
         "type": "string",
         "enum": ["none", "sm", "md", "lg", "xl"],
