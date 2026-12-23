@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyGridCardTemplate,
+  pickCardStyleFields,
   getCardTexts,
   getDefaultCardElementOrder,
   updateCardText,
@@ -61,4 +62,37 @@ describe('shared grid card icon design', () => {
     expect(result.icon_color).toBe('#FF0000');
     expect(result.icon_background).toBe(true);
   });
+});
+
+it('shares only relevant dark choices and preserves independent card metadata and content', () => {
+  const data = { background_color: '#ffffff', _dark_colors: { background_color: '#123456', title_color: '#abcdef', private_color: '#111111' } };
+  expect(pickCardStyleFields(data, ['background_color'])).toEqual({ background_color: '#ffffff', _dark_colors: { background_color: '#123456' } });
+  const updated = applyGridCardTemplate(data, { title: 'Authored', _dark_colors: { private_color: '#222222' } }, ['background_color', 'title_color']);
+  expect(updated).toMatchObject({ title: 'Authored', _dark_colors: { background_color: '#123456', title_color: '#abcdef', private_color: '#222222' } });
+});
+
+
+it('realigns a shared light field with omitted dark behavior while retaining unrelated card choices', () => {
+  const grid = { title_color: '#123456' };
+  const card = { title: 'Authored card', _dark_colors: { title_color: '#abcdef', private_color: '#222222' } };
+  const updated = applyGridCardTemplate(grid, card, ['title_color']);
+  expect(updated).toMatchObject({ title: 'Authored card', title_color: '#123456', _dark_colors: { private_color: '#222222' } });
+  expect(updated._dark_colors).not.toHaveProperty('title_color');
+  expect(card._dark_colors.title_color).toBe('#abcdef');
+  const shared = applyGridCardTemplate({ ...grid, _dark_colors: { title_color: '#fedcba' } }, card, ['title_color']);
+  expect(shared._dark_colors).toEqual({ private_color: '#222222', title_color: '#fedcba' });
+  expect(applyGridCardTemplate(grid, { _dark_colors: { title_color: '#abcdef' } }, ['title_color'])).not.toHaveProperty('_dark_colors');
+});
+
+
+it.each([{ text_color: '#abcdef' }, { _dark_colors: { text_color: '#123456' } }])('shares text styling %j without replacing sibling legacy paragraphs', (style) => {
+  const grid = { texts: [{ text: 'First paragraph', ...style }] };
+  const cards = ['First paragraph', 'Second paragraph'].map(description => ({ description, texts: [] }));
+  const saved = JSON.parse(JSON.stringify(cards.map(card => applyGridCardTemplate(grid, card, ['texts']))));
+  expect(saved.map((card: any) => card.texts)).toEqual([
+    [{ text: 'First paragraph', ...style }],
+    [{ text: 'Second paragraph', ...style }],
+  ]);
+  expect(saved.map((card: any) => card.description)).toEqual(['First paragraph', 'Second paragraph']);
+  expect(cards.every(card => card.texts.length === 0)).toBe(true);
 });

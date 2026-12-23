@@ -872,6 +872,8 @@ fn allowed<'a>(value: &'a str, options: &[&str], fallback: &'a str) -> &'a str {
 
 fn safe_color(value: &str) -> String {
     let value = value.trim();
+    if cms_plugin_utils::is_projected_color(value) { return value.to_string(); }
+    if value.starts_with("light-dark(") || value.starts_with("var(--cms-only") { return "transparent".into(); }
     if value.is_empty() || value.len() > 64 {
         return "transparent".into();
     }
@@ -953,6 +955,22 @@ bindings::export!(Component with_types_in bindings);
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn projected_question_color_preserves_light_inheritance_and_dark_override() {
+        let color = "var(--cms-only-dark, revert-layer) var(--cms-only-light, #abcdef)";
+        let html = render_faq(&serde_json::json!({"question_color":color}).to_string(), "{}");
+        assert!(html.contains(&format!("--faq-question-color: {color}")));
+        assert!(!html.contains("--faq-question-color: transparent"));
+        for invalid in ["light-dark(#fff, url(x))", "light-dark(#fff, #000);color:red"] {
+            assert_eq!(safe_color(invalid), "transparent");
+        }
+        for field in ["answer_color", "heading_color", "description_color", "label_color", "label_background", "item_background_color", "border_color", "icon_color", "divider_color", "section_background_color", "header_overlay_color", "header_text_color"] {
+            let mut data = serde_json::json!({"section_background_type":"color"});
+            data[field] = serde_json::Value::String(color.into());
+            assert!(render_faq(&data.to_string(), "{}").contains(color), "{field}");
+        }
+    }
+
     use super::*;
 
     #[test]

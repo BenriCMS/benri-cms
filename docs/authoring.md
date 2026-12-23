@@ -199,3 +199,28 @@ legacy saved navy or pink values do not change that surface. Its gradients and
 per-card overrides retain their existing behavior. Old page-level
 `appearance` settings remain a fallback until navigation defines its own setting.
 Existing sites add the element explicitly; the Benri starter includes it by default.
+
+Adding the navigation appearance switch also enables **Light / Dark** tabs on
+solid-color controls in the sidebar, including section backgrounds and element
+colors. Selecting a tab previews that appearance without changing the visitor's
+default. In Dark, choose **Use dark theme colors**, **Custom dark color**, or
+**Keep light color**. Clearing a custom dark color returns to the dark theme.
+A new light-color edit defaults its dark counterpart to the theme; later light
+edits preserve an explicit dark choice. Existing colors keep their previous
+behavior until edited. Removing the switch hides these controls and renders the
+light appearance, while retaining saved dark choices for reuse. Gradients,
+images and authored rich-text colors retain their existing controls and behavior.
+Dark overrides are stored with their owning component/item in `_dark_colors`,
+and are projected into render-only CSS for both native and WASM components.
+Explicit light colors use `light-dark()`; uncolored fields retain their original
+light styling through CSS variable fallbacks and `revert-layer`. These features
+require a modern browser. Missing dark metadata is shown as
+**Existing appearance behavior**, distinct from explicitly choosing **Keep light
+color**; viewing the controls does not create an override. For older-version
+writer limitations, see [rollback guidance](self-hosted-alpha.md#backup-and-restore-boundary).
+
+Feature Grid records explicit light card-background edits separately. In the
+Benri workflow layout, legacy card backgrounds retain their transparent light
+appearance until that light background is edited; a dark-only edit preserves
+that baseline. Explicitly choosing white in Light makes the card white, even
+when its previously saved color was already white.

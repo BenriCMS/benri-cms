@@ -295,3 +295,85 @@ async fn consent_integrations_filter_category_placement_and_unsafe_urls() {
     assert!(body.contains("a=1&amp;b=2"));
     assert!(body.contains("data-consent-cleanup=\"cleanup\""));
 }
+
+
+#[tokio::test]
+async fn dark_colors_reach_native_renderer_without_mutating_saved_content() {
+    let saved = json!({"root":{"id":"root","type":"container","flex":{"backgroundColor":"#ffffff","_dark_colors":{"backgroundColor":"#101010"}},"children":[{"id":"text","type":"block","plugin":"text-block","data":{"content":"Hello","color":"#111111","_dark_colors":{"color":"#eeeeee"}}}]}});
+    let fixture = Fixture::new(saved.clone()).await;
+    let html = fixture.renderer.render_page("fixture", HashMap::new(), HashMap::new(), false).await.unwrap();
+    assert!(html.contains("light-dark(#111111, #eeeeee)"));
+    assert!(html.contains("light-dark(#ffffff, #101010)"));
+    assert!(html.contains("html{color-scheme:light;"));
+    assert!(!html.contains("color-scheme:dark"));
+    assert_eq!(fixture.content.0, saved);
+}
+
+#[tokio::test]
+#[ignore = "requires built Content Grid WASM artifact"]
+async fn appearance_metadata_cannot_replace_rendered_content_grid_children() {
+    let saved = json!({"root":{"id":"root","type":"container","flex":{},"children":[{
+        "id":"grid","type":"block","plugin":"content-grid",
+        "data":{"columns":"2","_dark_colors":{"_cell_html":"#123456"}},
+        "children":[{"id":"child","type":"block","plugin":"text-block","data":{"content":"Preserved rendered child"}}]
+    }]}});
+    let fixture = Fixture::new(saved.clone()).await;
+    let source = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../plugins/content-grid");
+    let manifest: Value = serde_json::from_slice(&std::fs::read(source.join("plugin.json")).unwrap()).unwrap();
+    let destination = fixture.directory.join("content-grid");
+    std::fs::create_dir_all(&destination).unwrap();
+    for name in ["plugin.json", manifest["wasm"].as_str().unwrap()] {
+        std::fs::copy(source.join(name), destination.join(name)).unwrap();
+    }
+    fixture.plugins.load_plugins().await.unwrap();
+    let html = fixture.renderer.render_page("fixture", HashMap::new(), HashMap::new(), false).await.unwrap();
+    assert!(html.contains("Preserved rendered child"));
+    assert_eq!(fixture.content.0, saved);
+}
+
+#[tokio::test]
+#[ignore = "requires built FAQ and Data Table WASM artifacts"]
+async fn projected_colors_reach_real_faq_and_comparison_headings() {
+    let saved = json!({"root":{"id":"root","type":"container","flex":{},"children":[
+        {"id":"faq","type":"block","plugin":"faq","data":{"question_color":"","_dark_colors":{"question_color":"#abcdef"},"items":[{"question":"Question","answer":"Answer"}]}},
+        {"id":"comparison","type":"block","plugin":"data-table","data":{"plans":[{"name":"Styled option"}],"heading_styles":{"option_name":{"color":"#112233","_dark_colors":{"color":"#abcdef"}}}}},
+        {"id":"kept","type":"block","plugin":"data-table","data":{"plans":[{"name":"Kept option"}],"heading_styles":{"option_name":{"color":"#445566","_dark_colors":{"color":"light"}}}}}
+    ]}});
+    let fixture = Fixture::new(saved.clone()).await;
+    for id in ["faq", "data-table"] {
+        let source = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../plugins").join(id);
+        let manifest: Value = serde_json::from_slice(&std::fs::read(source.join("plugin.json")).unwrap()).unwrap();
+        let destination = fixture.directory.join(id);
+        std::fs::create_dir_all(&destination).unwrap();
+        for name in ["plugin.json", manifest["wasm"].as_str().unwrap()] {
+            std::fs::copy(source.join(name), destination.join(name)).unwrap();
+        }
+    }
+    fixture.plugins.load_plugins().await.unwrap();
+    let html = fixture.renderer.render_page("fixture", HashMap::new(), HashMap::new(), false).await.unwrap();
+    assert!(html.contains("--faq-question-color: var(--cms-only-dark, revert-layer) var(--cms-only-light, #abcdef)"));
+    assert!(!html.contains("--faq-question-color: transparent"));
+    assert!(html.contains("color:light-dark(#112233, #abcdef)"));
+    assert!(html.contains("color:light-dark(#445566, #445566)"));
+    assert_eq!(fixture.content.0, saved);
+}
+
+
+#[tokio::test]
+#[ignore = "requires built Navbar WASM artifact"]
+async fn additional_navbar_color_overrides_reach_the_guest() {
+    let saved = json!({"root":{"id":"root","type":"container","flex":{},"children":[]},"localization":{"site_elements":{"navigation":{"logo_text":"Site","appearance":{"enabled":true,"default_mode":"light"},"additional_ctas":[{"cta_text":"Extra action","cta_url":"/extra","cta_style":"primary","cta_color":"#112233","_dark_colors":{"cta_color":"#abcdef","_cell_html":"#123456"}}]}}}});
+    let fixture = Fixture::new(saved.clone()).await;
+    let source = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../plugins/nav-bar");
+    let manifest: Value = serde_json::from_slice(&std::fs::read(source.join("plugin.json")).unwrap()).unwrap();
+    let destination = fixture.directory.join("nav-bar");
+    std::fs::create_dir_all(&destination).unwrap();
+    for name in ["plugin.json", manifest["wasm"].as_str().unwrap()] {
+        std::fs::copy(source.join(name), destination.join(name)).unwrap();
+    }
+    fixture.plugins.load_plugins().await.unwrap();
+    let html = fixture.renderer.render_page("fixture", HashMap::new(), HashMap::new(), false).await.unwrap();
+    assert!(html.contains("Extra action"));
+    assert!(html.contains("light-dark(#112233, #abcdef)"));
+    assert_eq!(fixture.content.0, saved);
+}

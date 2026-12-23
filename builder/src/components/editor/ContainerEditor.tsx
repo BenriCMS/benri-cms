@@ -1,7 +1,7 @@
 import { useI18n } from '../../i18n';
 import { useState } from 'react';
 import { ContainerNode, FlexProperties, LayoutNode, Plugin } from '../../api/client';
-import ColorPicker from '../ui/ColorPicker';
+import AppearanceColorPicker from '../ui/AppearanceColorPicker';
 import { Input } from '../ui/primitives';
 import { sectionFragment } from './pageEditor/sectionNavigation';
 import NestedLayoutElements from './pageEditor/NestedLayoutElements';
@@ -188,12 +188,13 @@ export default function ContainerEditor({
           </div>
         ) : backgroundOnly ? (
           <div className="form-field">
-            <ColorPicker
+            <AppearanceColorPicker
               label={text("Background color")}
-              value={container.flex.backgroundColor || ''}
+              data={container.flex}
+              field="backgroundColor"
               defaultColor="#ffffff"
               showAlpha
-              onChange={(backgroundColor) => updateFlex({ backgroundColor })}
+              onChange={updateFlex}
             />
           </div>
         ) : (
@@ -292,12 +293,13 @@ export default function ContainerEditor({
             </FormField>
 
             <div className="form-field">
-              <ColorPicker
+              <AppearanceColorPicker
                 label={text("Background color")}
-                value={container.flex.backgroundColor || ''}
+                data={container.flex}
+                field="backgroundColor"
                 defaultColor="#ffffff"
                 showAlpha
-                onChange={(backgroundColor) => updateFlex({ backgroundColor })}
+                onChange={updateFlex}
               />
             </div>
 

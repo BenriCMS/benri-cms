@@ -430,3 +430,13 @@ describe('LayoutCanvas Feature Grid card reordering', () => {
   await mount('hero', '<h1>Example</h1>', {}, { siteNavigationData: { appearance: { enabled: true, default_mode: 'light' } } });
   expect(host.querySelector('.block-content-shadow-host')!.shadowRoot!.querySelector('style')!.textContent).not.toContain('--theme-background:#0f172a;');
  });
+
+ it('keeps an uncolored container light background inherited while projecting its dark choice', async () => {
+  const layout = container([{ type: 'block', id: 'block-1', plugin: 'hero', data: {} }]);
+  if (layout.type !== 'container') throw new Error('Expected container');
+  layout.flex._dark_colors = { backgroundColor: 'theme' };
+  const view = await mount('hero', '<h1>Example</h1>', {}, { root: layout, siteNavigationData: { appearance: { enabled: true, default_mode: 'light' } } });
+  expect(host.querySelector('.layout-container')?.getAttribute('style')).toContain('var(--cms-only-dark, revert-layer) var(--cms-only-light, var(--cms-appearance-surface))');
+  expect(view.shadow.querySelector('style')?.textContent).toContain('--cms-only-dark:initial;');
+  expect(view.shadow.querySelector('style')?.textContent).toContain('--cms-appearance-text:var(--theme-text);');
+ });

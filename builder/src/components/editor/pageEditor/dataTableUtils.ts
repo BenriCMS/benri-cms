@@ -2,6 +2,7 @@ export type FeatureValueType = 'boolean' | 'text' | 'number' | 'price' | 'link' 
 export type TableAlignment = 'left' | 'center' | 'right';
 
 export interface ComparisonPlan {
+  _dark_colors?: Record<string, string>;
   name: string;
   primary_value_label: string;
   primary_value: string;
@@ -193,6 +194,7 @@ export function normalizeComparison(plansValue: unknown, featuresValue: unknown)
     ? plansValue.map((item, index) => {
         const source = record(item);
         return {
+          ...(source._dark_colors && typeof source._dark_colors === 'object' && !Array.isArray(source._dark_colors) ? { _dark_colors: { ...source._dark_colors } } : {}),
           name: stringValue(source.name, `Option ${index + 1}`),
           primary_value_label: stringValue(source.primary_value_label),
           primary_value: stringValue(source.primary_value, stringValue(source.price)),

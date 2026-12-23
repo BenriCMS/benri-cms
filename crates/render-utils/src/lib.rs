@@ -1,3 +1,5 @@
+mod projected_color;
+pub use projected_color::is_projected_color;
 /// Shared utilities for CMS plugins.
 ///
 /// Provides escape functions, value mappings, and a style builder

@@ -1,10 +1,11 @@
 import { localizeSampleData, translateSampleText } from '../../../../utils/sampleContent';
+import { useColorAppearance } from '../../../../contexts/ColorAppearanceContext';
 import { useI18n } from "../../../../i18n";
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Plugin } from '../../../../api/client';
 import DynamicForm from '../../../form/DynamicForm';
 import SliderControl from '../../../ui/SliderControl';
-import ColorPicker from '../../../ui/ColorPicker';
+import AppearanceColorPicker from '../../../ui/AppearanceColorPicker';
 import { ActionButton, Input, NativeSelect, Textarea } from '../../../ui/primitives';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '../../../ui/tabs';
 import PluginElementTree from '../PluginElementTree';
@@ -90,6 +91,10 @@ const BADGE_UI = {
 
 export default function DataTableSettingsEditor({ plugin, data, selectedOptionIndex, selectedOptionTextField, selectedOptionRevision, onOptionSelect, onChange, onDelete }: DataTableSettingsEditorProps) {
   const { text, language } = useI18n();
+  const colorAppearance = useColorAppearance();
+  const inheritedColorPatch = (owner: Record<string, any>, field: string) => colorAppearance.enabled && colorAppearance.mode === 'dark'
+    ? { _dark_colors: { ...owner._dark_colors, [field]: 'theme' } }
+    : { [field]: '' };
   const [activeSection, setActiveSection] = useState<'options' | 'details' | null>(selectedOptionIndex === null ? null : 'options');
   const [activeOptionSection, setActiveOptionSection] = useState<'general' | 'elements'>(selectedOptionTextField ? 'elements' : 'general');
   const [activeHeadingStyle, setActiveHeadingStyle] = useState<{ planIndex: number; element: string } | null>(selectedOptionIndex !== null && selectedOptionTextField ? { planIndex: selectedOptionIndex, element: selectedOptionTextField } : null);
@@ -241,8 +246,8 @@ export default function DataTableSettingsEditor({ plugin, data, selectedOptionIn
         />
         {!activeTableTextStyle && <>
         <div className="data-table-settings-editor__field-grid"><label className="data-table-settings-editor__field"><span>{text("Text size (px)")}</span><Input className="ui-field-input" type="number" min="0" max="64" value={headingStyle.font_size || ''} onChange={(event) => updateHeadingStyle(activeStyleElement, { font_size: Number(event.target.value) || 0 })} /></label><label className="data-table-settings-editor__field"><span>{text("Weight")}</span><NativeSelect className="ui-field-input" value={headingStyle.font_weight || '400'} onChange={(event) => updateHeadingStyle(activeStyleElement, { font_weight: event.target.value })}><option value="400">{text("Regular")}</option><option value="500">{text("Medium")}</option><option value="600">{text("Semibold")}</option><option value="700">{text("Bold")}</option></NativeSelect></label></div>
-        <ColorPicker label={text("Text color")} value={headingStyle.color || ''} onChange={(color) => updateHeadingStyle(activeStyleElement, { color })} />
-        <ActionButton type="button" variant="outline" size="sm" onClick={() => updateHeadingStyle(activeStyleElement, { color: '' })}>{text("Use inherited color")}</ActionButton>
+        <AppearanceColorPicker label={text("Text color")} data={headingStyle} field="color" onChange={(patch) => updateHeadingStyle(activeStyleElement, patch)} />
+        <ActionButton type="button" variant="outline" size="sm" onClick={() => updateHeadingStyle(activeStyleElement, inheritedColorPatch(headingStyle, 'color'))}>{text("Use inherited color")}</ActionButton>
         <fieldset className="data-table-settings-editor__value"><legend>{text("Text decoration")}</legend>{[['bold', 'Bold'], ['italic', 'Italic'], ['underline', 'Underline'], ['line-through', 'Strikethrough']].map(([key, label]) => <label className="data-table-settings-editor__check" key={key}><Input type="checkbox" checked={(headingStyle.text_decoration || []).includes(key)} onChange={(event) => { const current = headingStyle.text_decoration || []; updateHeadingStyle(activeStyleElement, { text_decoration: event.target.checked ? [...current, key] : current.filter((item: string) => item !== key) }); }} /><span>{text(label)}</span></label>)}</fieldset>
         <label className="data-table-settings-editor__field"><span>{text("Alignment")}</span><NativeSelect className="ui-field-input" value={headingStyle.alignment || ''} onChange={(event) => updateHeadingStyle(activeStyleElement, { alignment: event.target.value })}><option value="">{text("Theme default")}</option><option value="left">{text("Left")}</option><option value="center">{text("Center")}</option><option value="right">{text("Right")}</option></NativeSelect></label>
         </>}
@@ -306,13 +311,13 @@ export default function DataTableSettingsEditor({ plugin, data, selectedOptionIn
             const elements = headingOrder(selectedOption);
             updateSelectedOption({ highlighted: event.target.checked, heading_elements: event.target.checked ? [...elements, ...(!elements.includes('badge') ? ['badge'] : [])] : elements.filter((element) => element !== 'badge') });
           }} /><span>{text("Highlight this option")}</span></label>
-          <ColorPicker label={text("Background color")} value={selectedOption.background_color || ''} onChange={(background_color) => updateSelectedOption({ background_color })} />
-          <ActionButton type="button" variant="outline" size="sm" onClick={() => updateSelectedOption({ background_color: '' })}>{text("Use inherited background")}</ActionButton>
-          <ColorPicker label={text("Text color")} value={selectedOption.text_color || ''} onChange={(text_color) => updateSelectedOption({ text_color })} />
-          <ActionButton type="button" variant="outline" size="sm" onClick={() => updateSelectedOption({ text_color: '' })}>{text("Use inherited text color")}</ActionButton>
+          <AppearanceColorPicker label={text("Background color")} data={selectedOption} field="background_color" onChange={updateSelectedOption} />
+          <ActionButton type="button" variant="outline" size="sm" onClick={() => updateSelectedOption(inheritedColorPatch(selectedOption, 'background_color'))}>{text("Use inherited background")}</ActionButton>
+          <AppearanceColorPicker label={text("Text color")} data={selectedOption} field="text_color" onChange={updateSelectedOption} />
+          <ActionButton type="button" variant="outline" size="sm" onClick={() => updateSelectedOption(inheritedColorPatch(selectedOption, 'text_color'))}>{text("Use inherited text color")}</ActionButton>
           <SliderControl label={text("Padding")} value={Math.max(0, Math.min(64, selectedOption.padding || 0))} min={0} max={64} step={1} displayValue={selectedOption.padding ? `${selectedOption.padding} px` : 'Theme default'} onChange={(value) => updateSelectedOption({ padding: value })} />
-          <ColorPicker label={text("Border color")} value={selectedOption.border_color || ''} onChange={(border_color) => updateSelectedOption({ border_color })} />
-          <ActionButton type="button" variant="outline" size="sm" onClick={() => updateSelectedOption({ border_color: '' })}>{text("Use inherited border color")}</ActionButton>
+          <AppearanceColorPicker label={text("Border color")} data={selectedOption} field="border_color" onChange={updateSelectedOption} />
+          <ActionButton type="button" variant="outline" size="sm" onClick={() => updateSelectedOption(inheritedColorPatch(selectedOption, 'border_color'))}>{text("Use inherited border color")}</ActionButton>
           <SliderControl label={text("Border width")} value={Math.max(0, OPTION_BORDER_WIDTHS.indexOf(selectedOption.border_width))} min={0} max={OPTION_BORDER_WIDTHS.length - 1} step={1} displayValue={OPTION_BORDER_WIDTH_LABELS[OPTION_BORDER_WIDTHS.indexOf(selectedOption.border_width)] || OPTION_BORDER_WIDTH_LABELS[0]} onChange={(value) => updateSelectedOption({ border_width: OPTION_BORDER_WIDTHS[value] || 'theme' })} />
           <SliderControl label={text("Corner radius")} value={Math.max(0, OPTION_BORDER_RADII.indexOf(selectedOption.border_radius))} min={0} max={OPTION_BORDER_RADII.length - 1} step={1} displayValue={OPTION_BORDER_RADIUS_LABELS[OPTION_BORDER_RADII.indexOf(selectedOption.border_radius)] || OPTION_BORDER_RADIUS_LABELS[0]} onChange={(value) => updateSelectedOption({ border_radius: OPTION_BORDER_RADII[value] || 'theme' })} />
           <div className="data-table-settings-editor__actions">

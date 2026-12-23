@@ -74,6 +74,7 @@ struct FeatureGridData {
     card_hover: bool,
     card_hover_effect: String,
     card_background_color: String,
+    card_background_light_explicit: bool,
     card_padding: String,
     card_border_color: String,
     card_border_width: String,
@@ -147,6 +148,7 @@ impl Guest for Component {
             .add_if(grid.incomplete_row == "space", "feature-grid--lastrow-space")
             // Background type (structural — affects rendering)
             .add_if(grid.background_type == "color", "feature-grid--bg-color")
+            .add_if(grid.background_color.starts_with("light-dark(") || grid.background_color.starts_with("var(--cms-only-dark,"), "feature-grid--custom-appearance")
             .add_if(grid.background_type == "gradient", "feature-grid--bg-gradient")
             .add_if(grid.background_type == "none", "feature-grid--bg-none")
             // Card style (structural — affects rendering)
@@ -493,6 +495,7 @@ fn render_feature_item(feature: &FeatureItem, index: usize, grid: &FeatureGridDa
     };
     
     let item_classes = ClassBuilder::new("feature-grid__item")
+        .add_if(grid.card_background_light_explicit, "feature-grid__item--explicit-light-background")
         .add_if(grid.card_hover && grid.card_hover_effect == "none", "feature-grid__item--hover-none")
         .add_if(grid.card_hover && grid.card_hover_effect == "lift", "feature-grid__item--hover-lift")
         .add_if(grid.card_hover && grid.card_hover_effect == "scale", "feature-grid__item--hover-scale")
@@ -508,6 +511,13 @@ fn render_feature_item(feature: &FeatureItem, index: usize, grid: &FeatureGridDa
     }
     if !grid.card_background_color.is_empty() {
         item_style = item_style.prop("background", &adaptive_background(&grid.card_background_color));
+        // Preserve the legacy workflow baseline only until the light background
+        // is explicitly edited. A color value alone cannot identify author intent.
+        let unedited_projection = !grid.card_background_light_explicit
+            && cms_plugin_utils::is_projected_color(&grid.card_background_color);
+        if grid.card_background_color.starts_with("var(--cms-only-dark,") || unedited_projection {
+            item_style = item_style.var("--fg-appearance-background", &grid.card_background_color);
+        }
     }
     if !grid.card_padding.is_empty() {
         item_style = item_style.prop("padding", &spacing_to_css(&grid.card_padding));
@@ -728,6 +738,44 @@ mod icon_image_position_tests {
 
 #[cfg(test)]
 mod appearance_surface_tests {
+    #[test]
+    fn dark_only_card_background_exposes_theme_hook_without_changing_background() {
+        let color = "var(--cms-only-dark, revert-layer) var(--cms-only-light, #123456)";
+        let html = Component::render(serde_json::json!({"card_background_color":color,"features":[{"title":"A"}]}).to_string(), "{}".into());
+        assert!(html.contains(&format!("background: {color}")));
+        assert!(html.contains(&format!("--fg-appearance-background: {color}")));
+        for color in ["", "#abcdef"] {
+            let html = Component::render(serde_json::json!({"card_background_color":color,"features":[{"title":"A"}]}).to_string(), "{}".into());
+            assert!(!html.contains("--fg-appearance-background"));
+        }
+    }
+
+    #[test]
+    fn unedited_projected_cards_expose_transparent_light_baseline_hook() {
+        for light in ["#ffffff", "#FFFFFF", "#fff", "white", "#ffffffff", "#abcdef"] {
+            let color = format!("light-dark({light}, #123456)");
+            let html = Component::render(serde_json::json!({"card_background_color":color,"features":[{"title":"A"}]}).to_string(), "{}".into());
+            assert!(html.contains(&format!("--fg-appearance-background: {color}")));
+            assert!(html.contains(&format!("background: {color}")));
+        }
+        let html = Component::render(serde_json::json!({"card_background_color":"#ffffff","features":[{"title":"A"}]}).to_string(), "{}".into());
+        assert!(!html.contains("--fg-appearance-background"));
+    }
+
+    #[test]
+    fn explicit_light_white_is_distinct_from_legacy_white_and_dark_only() {
+        for color in ["#ffffff", "light-dark(#ffffff, #123456)", "light-dark(#ffffff, #ffffff)", "light-dark(#abcdef, #123456)"] {
+            let html = Component::render(serde_json::json!({"card_background_color":color,"card_background_light_explicit":true,"features":[{"title":"A"}]}).to_string(), "{}".into());
+            assert!(html.contains("feature-grid__item--explicit-light-background"));
+            assert!(!html.contains("--fg-appearance-background"));
+        }
+        let legacy = Component::render(serde_json::json!({"card_background_color":"#ffffff","features":[{"title":"A"}]}).to_string(), "{}".into());
+        assert!(!legacy.contains("feature-grid__item--explicit-light-background"));
+        let dark_only = Component::render(serde_json::json!({"card_background_color":"var(--cms-only-dark, revert-layer) var(--cms-only-light, #123456)","features":[{"title":"A"}]}).to_string(), "{}".into());
+        assert!(!dark_only.contains("feature-grid__item--explicit-light-background"));
+        assert!(dark_only.contains("--fg-appearance-background"));
+    }
+
     use super::*;
     #[test]
     fn neutral_gradients_and_cards_adapt_while_custom_colors_remain() {
@@ -737,5 +785,12 @@ mod appearance_surface_tests {
         assert!(html.contains("background: var(--cms-dark-surface-elevated, #ffffff)"));
         let branded = Component::render(serde_json::json!({"background_type":"color","background_color":"#146c4c","features":[]}).to_string(), "{}".into());
         assert!(branded.contains("--fg-bg-color: #146c4c"));
+        assert!(!branded.contains("feature-grid--custom-appearance"));
+        let explicit = Component::render(serde_json::json!({"background_type":"color","background_color":"light-dark(#ffffff, #123456)","features":[]}).to_string(), "{}".into());
+        assert!(explicit.contains("feature-grid--custom-appearance"));
+        assert!(explicit.contains("--fg-bg-color: light-dark(#ffffff, #123456)"));
+        let dark_only = Component::render(serde_json::json!({"background_type":"color","background_color":"var(--cms-only-dark, revert-layer) var(--cms-only-light, #123456)","features":[]}).to_string(), "{}".into());
+        assert!(dark_only.contains("feature-grid--custom-appearance"));
+        assert!(dark_only.contains("--fg-bg-color: var(--cms-only-dark, revert-layer) var(--cms-only-light, #123456)"));
     }
 }

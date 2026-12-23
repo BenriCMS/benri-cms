@@ -72,6 +72,12 @@ odwiedzającego zapamięta jego wybór jasnego lub ciemnego wyglądu.
 Publiczny przełącznik ma ikonę słońca i księżyca. Usuń element z nawigacji, aby go ukryć.
 Sprawdź własne kolory w obu wariantach.
 
+Gdy nawigacja zawiera ten przełącznik, pola jednolitego koloru w panelu bocznym
+pokazują zakładki **Jasny / Ciemny**. Wybierz zakładkę, aby zobaczyć dany wygląd.
+W ciemnym wariancie możesz użyć kolorów motywu, wybrać własny kolor albo zachować
+jasny kolor. Oba warianty zapisują się osobno. Usunięcie przełącznika ukrywa te
+pola, ale zachowuje ciemne kolory na wypadek ponownego dodania przełącznika.
+
 ## Ponowne użycie sekcji
 
 Zaznacz sekcję na podglądzie lub w drzewie elementów. **Powiel sekcję** wstawia
