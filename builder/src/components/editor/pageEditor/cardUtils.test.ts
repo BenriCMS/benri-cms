@@ -83,3 +83,16 @@ it('realigns a shared light field with omitted dark behavior while retaining unr
   expect(shared._dark_colors).toEqual({ private_color: '#222222', title_color: '#fedcba' });
   expect(applyGridCardTemplate(grid, { _dark_colors: { title_color: '#abcdef' } }, ['title_color'])).not.toHaveProperty('_dark_colors');
 });
+
+
+it.each([{ text_color: '#abcdef' }, { _dark_colors: { text_color: '#123456' } }])('shares text styling %j without replacing sibling legacy paragraphs', (style) => {
+  const grid = { texts: [{ text: 'First paragraph', ...style }] };
+  const cards = ['First paragraph', 'Second paragraph'].map(description => ({ description, texts: [] }));
+  const saved = JSON.parse(JSON.stringify(cards.map(card => applyGridCardTemplate(grid, card, ['texts']))));
+  expect(saved.map((card: any) => card.texts)).toEqual([
+    [{ text: 'First paragraph', ...style }],
+    [{ text: 'Second paragraph', ...style }],
+  ]);
+  expect(saved.map((card: any) => card.description)).toEqual(['First paragraph', 'Second paragraph']);
+  expect(cards.every(card => card.texts.length === 0)).toBe(true);
+});

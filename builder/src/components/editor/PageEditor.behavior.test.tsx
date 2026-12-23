@@ -638,6 +638,21 @@ describe('PageEditor section appearance controls', () => {
 });
 
 describe('PageEditor shared card dark colors', () => {
+  it.each([{ text_color: '#abcdef' }, { _dark_colors: { text_color: '#123456' } }])('saves shared text styling %j while retaining each legacy paragraph', async (style) => {
+    api.plugins.mockResolvedValue(['content-grid', 'card'].map(id => ({ id, name: id, schema: { type: 'object', properties: {} } })));
+    page.layout!.root = layoutContainer('root', [{ type: 'block', id: 'grid', plugin: 'content-grid', data: { same_design_for_all_cards: true }, children: ['a', 'b'].map(id => ({ type: 'block' as const, id, plugin: 'card', data: { title: id, description: `Paragraph ${id}`, texts: [] } })) }]);
+    await mount();
+    act(() => state.canvas!.onCardElementSelect!('a', { type: 'text', index: 0 }));
+    act(() => state.settings!.onChange({ ...state.settings!.data, texts: [{ text: 'Paragraph a', ...style }] }));
+    await click('Save Page');
+    const grid = JSON.parse(JSON.stringify(api.update.mock.lastCall![1])).root.children[0];
+    expect(grid.children.map((card: any) => card.data.texts)).toEqual([
+      [{ text: 'Paragraph a', ...style }],
+      [{ text: 'Paragraph b', ...style }],
+    ]);
+    expect(grid.children.map((card: any) => card.data.description)).toEqual(['Paragraph a', 'Paragraph b']);
+  });
+
   it('clears independent shared-field dark choices when sharing is re-enabled and saves consistent cards', async () => {
     api.plugins.mockResolvedValue(['content-grid', 'card'].map(id => ({ id, name: id, schema: { type: 'object', properties: {} } })));
     page.layout!.root = layoutContainer('root', [{ type: 'block', id: 'grid', plugin: 'content-grid', data: { same_design_for_all_cards: false, title_color: '#123456' }, children: ['a', 'b'].map(id => ({ type: 'block' as const, id, plugin: 'card', data: { title: id, _dark_colors: { title_color: id === 'a' ? '#abcdef' : '#fedcba', private_color: '#222222' } } })) }]);

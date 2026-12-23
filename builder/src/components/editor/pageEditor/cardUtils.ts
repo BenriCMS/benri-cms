@@ -60,7 +60,7 @@ export function applyGridCardTemplate(
     next.badges = mergeTemplateItems(gridData.badges, cardData.badges);
   }
   if (hasGridField('texts')) {
-    next.texts = mergeTemplateItems(gridData.texts, cardData.texts);
+    next.texts = mergeTemplateItems(gridData.texts, getCardTexts(cardData));
   }
   if (hasGridField('buttons')) {
     next.buttons = mergeTemplateItems(gridData.buttons, cardData.buttons, {
